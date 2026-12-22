@@ -104,8 +104,9 @@ function pintarInicio() {
     const dia = sumarDias(lunes, i);
     const estudiado = minutosDelDia(dia) > 0;
     const salvado = salvados.includes(dia);
-    const clase = (estudiado ? "on " : "") + (salvado ? "salvado " : "") + (dia === hoy() ? "today" : "");
-    semana += '<div>' + letras[i] + '<i class="' + clase + '">' + (estudiado ? "✓" : salvado ? "🛡️" : "") + '</i></div>';
+    const congelado = diaCongelado(dia);   // vacaciones.js
+    const clase = (estudiado ? "on " : "") + (congelado ? "congelado " : "") + (salvado ? "salvado " : "") + (dia === hoy() ? "today" : "");
+    semana += '<div>' + letras[i] + '<i class="' + clase + '">' + (estudiado ? "✓" : congelado ? "❄️" : salvado ? "🛡️" : "") + '</i></div>';
   }
 
   const examenes = proximosExamenes().slice(0, 3);
@@ -125,6 +126,7 @@ function pintarInicio() {
       '<button class="btn-sec" data-act="estudio-rapido">▶ 25 min ya</button></div>' +
     '</div>' +
     tarjetaRepasoExpres() +      // planificador.js
+    tarjetaOfrecerVacaciones() +   // vacaciones.js
     tarjetaAvisoEvaluacion() +   // curso.js
     tarjetaRecusInicio() +     // recuperaciones.js
     tarjetaHorarioHoy() +
@@ -139,7 +141,7 @@ function pintarInicio() {
     '<div class="card stack tight"><h2>Tu progreso</h2>' +
       bloqueRango() +   // rangos.js
       '<div class="week" style="margin-top:8px">' + semana + '</div>' +
-      '<button class="btn-txt protector" data-act="info-protector">' + (protectorDisponible() ? "🛡️ Protector de racha: te queda 1 esta semana" : "🛡️ Protector de racha: ya usado esta semana") + '</button>' +
+      lineaProtector() +   // vacaciones.js
     '</div>' +
     '</div>';
 }

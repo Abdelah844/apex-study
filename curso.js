@@ -75,6 +75,7 @@ function tarjetaFechasCurso() {
       const elegida = n === cuantasEvaluaciones();
       return '<button class="chip ' + (elegida ? "on" : "") + '" data-act="num-evaluaciones" data-n="' + n + '" aria-pressed="' + elegida + '">' + n + ' evaluaciones</button>';
     }).join("") + '</div>' +
+    '<button class="btn-sec full" data-act="ver-vacaciones">❄️ Vacaciones: congelar la racha</button>' +
     '<p class="muted small">Estas fechas son aproximadas. Pon las de tu instituto para que la cuenta atrás y tu resumen de cada evaluación cuadren.</p>' +
     '<div class="dos">' + campo("fin1", "Fin 1ª evaluación") + campo("fin2", "Fin 2ª evaluación") + '</div>' +
     '<div class="dos">' + (cuantasEvaluaciones() === 3 ? campo("fin3", "Fin 3ª evaluación") : '') + (estado.nivel === "bachillerato" ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
@@ -107,10 +108,14 @@ function programarAvisoRacha() {
   const claveManana = "racha-" + manana;
   if (!configAvisos().rachaAviso) { cancelarAvisoNube(claveHoy); cancelarAvisoNube(claveManana); return; }
   const dias = rachaActual();
+  // De vacaciones la racha no corre peligro
+  if (vacacionesDe(hoy())) cancelarAvisoNube(claveHoy);
+  if (vacacionesDe(manana)) cancelarAvisoNube(claveManana);
   if (minutosDelDia(hoy()) > 0) {
     cancelarAvisoNube(claveHoy);
+    if (vacacionesDe(manana)) return;
     avisoNube(claveManana, new Date(manana + "T20:00:00"), "Apix 🔥", textoAvisoRacha(dias, false));
-  } else if (dias > 0) {
+  } else if (dias > 0 && !vacacionesDe(hoy())) {
     avisoNube(claveHoy, new Date(hoy() + "T20:00:00"), "Apix 🔥", textoAvisoRacha(dias, protectorDisponible()));
   }
 }
@@ -123,6 +128,7 @@ function mejorRachaEntre(desde, hasta) {
   let mejor = 0;
   let seguidos = 0;
   for (let d = desde; d <= hasta; d = sumarDias(d, 1)) {
+    if (!dias[d] && vacacionesDe(d)) continue;   // congelado: ni suma ni corta
     seguidos = dias[d] ? seguidos + 1 : 0;
     mejor = Math.max(mejor, seguidos);
   }

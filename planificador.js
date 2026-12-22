@@ -241,7 +241,7 @@ function queEstudioHoy(fechaHoy) {
   }
 
   // Lo que se te está quedando atrás (si no ha salido ya arriba)
-  const aviso = apixTeConoce(fechaHoy);
+  const aviso = vacacionesDe(fechaHoy) ? null : apixTeConoce(fechaHoy);
   if (aviso && !cosas.some(function (c) { return c.asignatura === aviso.asignatura; })) {
     cosas.push({ tipo: "conoce", puntos: 65, titulo: aviso.asignatura, texto: aviso.mensaje, boton: aviso.boton });
   }

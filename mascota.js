@@ -144,7 +144,8 @@ function estadoMascota() {
   }
 
   // 4d. Lo que se te está quedando atrás (planificador.js)
-  const aviso = apixTeConoce(hoyF);
+  const deVacaciones = vacacionesDe(hoyF);   // vacaciones.js: esos días no te regaña
+  const aviso = deVacaciones ? null : apixTeConoce(hoyF);
   if (aviso) return { humor: "anima", mensaje: aviso.mensaje, boton: aviso.boton };
 
   // 4e. Tarjetas que tocan hoy
@@ -160,6 +161,10 @@ function estadoMascota() {
   const perdida = rachaPerdida();
   if (perdida >= 2) {
     return { humor: "enfadado", mensaje: "¡¿Cómo que has perdido la racha?! " + perdida + " días seguidos… Hoy la recuperamos, ¿vale?" };
+  }
+
+  if (deVacaciones) {
+    return { humor: "contento", mensaje: "¡Disfruta de las vacaciones! Tu racha está congelada hasta el " + fechaCorta(deVacaciones.hasta) + ". Si te apetece estudiar un rato, suma igual." };
   }
 
   // 6. Normal

@@ -879,6 +879,46 @@ prueba("Rangos", "los tests antiguos conservan su XP", function () {
   igual(xpTotal(), 24);
 });
 
+// ---------- Vacaciones ----------
+function estudia() { for (const n of arguments) estado.sesiones.push({ fecha: sumarDias(hoy(), -n), min: 30, asignatura: "Som" }); }
+prueba("Vacaciones", "la racha no se pierde, y esos días no suman", function () {
+  estudia(10, 11, 12);
+  igual(rachaActual(), 0);
+  estado.vacaciones = [{ id: "v", desde: sumarDias(hoy(), -9), hasta: sumarDias(hoy(), 3) }];
+  igual(rachaActual(), 3);
+  estudia(5, 0);
+  igual(rachaActual(), 5, "si estudias, suma");
+});
+prueba("Vacaciones", "al volver, la racha sigue y luego se puede perder", function () {
+  estudia(10, 11);
+  estado.vacaciones = [{ id: "v", desde: sumarDias(hoy(), -9), hasta: sumarDias(hoy(), -2) }];
+  igual(rachaActual(), 2, "ayer lo salva el protector");
+  estado.vacaciones[0].hasta = sumarDias(hoy(), -4);
+  igual(rachaActual(), 0, "tres días sin estudiar tras volver");
+});
+prueba("Vacaciones", "no sirven para revivir una racha perdida", function () {
+  cierto(errorVacaciones(sumarDias(hoy(), -5), sumarDias(hoy(), 5), "").includes("como mucho"));
+  igual(errorVacaciones(sumarDias(hoy(), -2), sumarDias(hoy(), 5), ""), "");
+  cierto(errorVacaciones(hoy(), sumarDias(hoy(), 200), "") !== "");
+  cierto(errorVacaciones(sumarDias(hoy(), 3), hoy(), "") !== "");
+  estado.vacaciones = [{ id: "v", desde: hoy(), hasta: sumarDias(hoy(), 5) }];
+  cierto(errorVacaciones(sumarDias(hoy(), 4), sumarDias(hoy(), 9), "").includes("otras"));
+  igual(errorVacaciones(hoy(), sumarDias(hoy(), 9), "v"), "");
+});
+prueba("Vacaciones", "Apix las ofrece a su tiempo", function () {
+  igual(vacacionesParaOfrecer("2026-12-10"), null);
+  igual(vacacionesParaOfrecer("2026-12-22").nombre, "Navidad");
+  igual(vacacionesParaOfrecer("2027-01-02").nombre, "Navidad");
+  igual(domingoPascua(2027), "2027-03-28");
+  igual([2024, 2025, 2026].map(domingoPascua), ["2024-03-31", "2025-04-20", "2026-04-05"]);
+  igual(vacacionesParaOfrecer("2027-03-20").nombre, "Semana Santa");
+  estado.vacacionesVistas = ["2026-navidad"];
+  igual(vacacionesParaOfrecer("2026-12-22"), null);
+});
+prueba("Vacaciones", "una copia con fechas raras no bloquea la app", function () {
+  igual(limpiarIds({ vacaciones: [{ id: "a", desde: "0001-01-01", hasta: "2027-01-01" }, { id: "b", desde: "x", hasta: "y" }] }).vacaciones, []);
+});
+
 // ---------- Boletín ----------
 function filaDePrueba(ev1, ev2, ev3, final) { return { id: "f", curso: cursoActual(), asignatura: "Inglés", ev1: ev1, ev2: ev2, ev3: ev3, final: final }; }
 prueba("Boletín", "la final es la media, y la de verdad manda", function () {

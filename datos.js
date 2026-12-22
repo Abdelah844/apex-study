@@ -21,6 +21,7 @@ function datosVacios() {
     boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
     diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
+    vacaciones: [],      // días con la racha congelada (ver vacaciones.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
@@ -150,8 +151,10 @@ function calcularRacha(dia) {
   const semanasUsadas = [];
   while (true) {
     if (minutosDelDia(dia) > 0) { dias++; dia = sumarDias(dia, -1); continue; }
-    // Día sin estudiar: ¿lo salva el protector?
-    const antes = sumarDias(dia, -1);
+    if (diaCongelado(dia)) { dia = sumarDias(dia, -1); continue; }   // vacaciones.js: ni suma ni resta
+    // Día sin estudiar: ¿lo salva el protector? (miramos el día anterior que no sea de vacaciones)
+    let antes = sumarDias(dia, -1);
+    while (diaCongelado(antes)) antes = sumarDias(antes, -1);
     const semana = lunesDe(dia);
     if (minutosDelDia(antes) > 0 && !semanasUsadas.includes(semana)) {
       semanasUsadas.push(semana);
@@ -316,7 +319,7 @@ function tocaRecordarCopia(e, fechaHoy) {
 // Limpia una copia que viene de un archivo: los "id" solo pueden tener letras, números, "-" y "_".
 // Así un archivo trucado no puede meter código en la app a través de los id.
 function limpiarIds(datos) {
-  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones", "boletin"];
+  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones", "boletin", "vacaciones"];
   for (const nombre of listas) {
     if (!Array.isArray(datos[nombre])) { datos[nombre] = []; continue; }
     for (const x of datos[nombre]) {
@@ -328,6 +331,11 @@ function limpiarIds(datos) {
   }
   if (!Array.isArray(datos.boletinQuitadas)) datos.boletinQuitadas = [];
   if (!Array.isArray(datos.diasEstudio) || !datos.diasEstudio.length) datos.diasEstudio = null;
+  // Unas vacaciones con fechas raras podrían bloquear la racha: fuera
+  datos.vacaciones = datos.vacaciones.filter(function (v) {
+    const bien = /^\d{4}-\d{2}-\d{2}$/;
+    return bien.test(v.desde) && bien.test(v.hasta) && v.desde <= v.hasta && diasEntre(v.desde, v.hasta) <= MAX_DIAS_VACACIONES;
+  });
   for (const f of datos.boletin) {
     f.curso = Number(f.curso) || 0;
     for (const clave of ["ev1", "ev2", "ev3", "final"]) if (typeof f[clave] !== "number") f[clave] = null;
