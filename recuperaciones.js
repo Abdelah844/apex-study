@@ -159,7 +159,7 @@ function tarjetaRecusAgenda() {
 }
 
 // ---------- 3. FORMULARIO ----------
-// datos = { asignatura, evaluacion, nota } para rellenarlo solo (cuando vienes de Mis notas)
+// datos = { asignatura, evaluacion, nota } para rellenarlo solo (cuando vienes de Boletín o Exámenes)
 function hojaRecu(id, datos) {
   const r = id ? buscarRecu(id) : null;
   const ex = r ? examenDeRecu(r) : null;

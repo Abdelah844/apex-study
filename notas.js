@@ -15,7 +15,7 @@
 // Las notas antiguas sin porcentaje usan "peso" (0,5 / 1 / 2) como antes.
 // =====================================================
 
-let vistaProgreso = "estudio";   // "estudio" o "notas"
+let vistaProgreso = "estudio";   // "estudio", "boletin" o "notas" (exámenes y trabajos)
 let filtroEvaluacion = "todas";  // "todas", 1, 2 o 3 (qué notas se ven)
 
 // Desplegable de evaluación. conVacio = true añade "Sin evaluación"
@@ -128,16 +128,48 @@ function textoNecesitas(lista, objetivo) {
 }
 
 // ---------- Vista de notas (dentro de Progreso) ----------
+// Tu objetivo: sale en Boletín y en Exámenes, porque los dos lo usan
+function tarjetaObjetivo() {
+  const objetivo = estado.objetivoNota || 5;
+  const chips = [5, 6, 7, 8, 9].map(function (o) {
+    return '<button class="chip ' + (o === objetivo ? "on" : "") + '" data-act="objetivo-nota" data-o="' + o + '" aria-label="Objetivo: sacar un ' + o + '">' + o + '</button>';
+  }).join("");
+  return '<div class="card stack tight"><p class="label">Tu objetivo: ' + (objetivo === 5 ? "aprobar" : "sacar un " + objetivo) + '</p><div class="chips">' + chips + '</div></div>';
+}
+
+// ---------- Notas sin evaluación ----------
+function notasSinEvaluacion() {
+  return (estado.notas || []).filter(function (n) { return !n.evaluacion; });
+}
+
+// Pone la misma evaluación a todas. Devuelve cuántas ha cambiado.
+// Si en alguna asignatura los porcentajes pasarían del 100 %, esa nota se queda como estaba
+function ponerEvaluacionATodas(evaluacion) {
+  let cambiadas = 0;
+  for (const n of notasSinEvaluacion()) {
+    const usado = porcentajeUsado(otrasNotas(n.asignatura, evaluacion, n.id));
+    if (n.porcentaje && usado + n.porcentaje > 100) continue;
+    n.evaluacion = evaluacion;
+    cambiadas++;
+  }
+  return cambiadas;
+}
+
+function avisoSinEvaluacion() {
+  const cuantas = notasSinEvaluacion().length;
+  if (!cuantas) return "";
+  return '<div class="card stack tight consejo"><p><b>' + (cuantas === 1 ? "1 nota" : cuantas + " notas") + ' sin evaluación.</b> ¿De cuál ' + (cuantas === 1 ? "es" : "son") + '?</p>' +
+    '<div class="chips">' + numerosEvaluacion().map(function (ev) {
+      return '<button class="chip" data-act="evaluacion-a-todas" data-ev="' + ev + '">' + ev + 'ª eval.</button>';
+    }).join("") + '</div>' +
+    (cuantas > 1 ? '<p class="muted small">Si no son todas de la misma, toca cada nota para cambiarla.</p>' : '') + '</div>';
+}
+
 function vistaNotasHTML() {
   const objetivo = estado.objetivoNota || 5;
   const asigs = asignaturasConNotas().filter(function (a) { return notasVisibles(a).length > 0; });
 
-  let chips = "";
-  for (const o of [5, 6, 7, 8, 9]) {
-    chips += '<button class="chip ' + (o === objetivo ? "on" : "") + '" data-act="objetivo-nota" data-o="' + o + '">' + (o === 5 ? "5 · Aprobar" : o) + '</button>';
-  }
-  let html = '<div class="card stack tight"><p class="label">Tu objetivo</p><div class="chips">' + chips + '</div></div>';
-  html += tarjetaBoletin() + '<h2>Exámenes y trabajos</h2>';   // boletin.js
+  let html = tarjetaObjetivo() + avisoSinEvaluacion();
 
   // Elegir evaluación (solo si alguna nota tiene evaluación puesta)
   if ((estado.notas || []).some(function (n) { return n.evaluacion; })) {
@@ -315,6 +347,15 @@ document.addEventListener("change", function (ev) {
 const ACCIONES_NOTAS = {
   "vista-progreso": function (b) { vistaProgreso = b.dataset.v; pintarProgreso(); },
   "objetivo-nota": function (b) { estado.objetivoNota = Number(b.dataset.o); guardar(); pintarProgreso(); },
+  "evaluacion-a-todas": function (b) {
+    const ev = Number(b.dataset.ev);
+    const total = notasSinEvaluacion().length;
+    if (total > 1 && !confirm("¿Poner las " + total + " notas en la " + ev + "ª evaluación?")) return;
+    const cambiadas = ponerEvaluacionATodas(ev);
+    guardar(); pintarProgreso();
+    if (cambiadas === total) toast("✓ Hecho");
+    else toast("Faltan " + (total - cambiadas) + ": sus porcentajes pasarían del 100 %");
+  },
   "filtro-evaluacion": function (b) { filtroEvaluacion = b.dataset.f === "todas" ? "todas" : Number(b.dataset.f); pintarProgreso(); },
   "nueva-nota": function (b) { hojaNota(b.dataset.asig, null, null); },
   "editar-nota": function (b) { hojaNota(null, null, b.dataset.id); },

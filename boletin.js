@@ -1,7 +1,7 @@
 // =====================================================
 // APIX STUDY · MI BOLETÍN
 // Las notas oficiales: 1ª, 2ª y 3ª evaluación y la final.
-// Van aparte de "Mis notas" (exámenes y trabajos) porque el profesor
+// Van aparte de los exámenes y trabajos (notas.js) porque el profesor
 // puede redondear o contar más cosas.
 // Cada fila: { id, curso, asignatura, ev1, ev2, ev3, final }
 //   curso: el año en que empieza (2026 = curso 2026/27)
@@ -128,7 +128,7 @@ function resumenEvaluacion(curso, ev) {
   return cuantas ? { media: suma / cuantas, suspensas: suspensas } : null;
 }
 
-// ---------- 2. LA TABLA (Progreso → Mis notas) ----------
+// ---------- 2. LA TABLA (Progreso → Boletín) ----------
 // Una línea por cada evaluación con notas: "1ª evaluación: media 4,67 · 3 suspensas"
 function lineasResumen(curso) {
   let html = "";

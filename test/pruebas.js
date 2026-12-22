@@ -976,6 +976,14 @@ prueba("Boletín", "un curso anterior con 3 evaluaciones se sigue viendo entero"
   crearFilaBoletin("Latín", 2020).ev3 = 6;
   igual([evaluacionesDe(2020).length, evaluacionesDe(cursoActual()).length], [3, 2]);
 });
+prueba("Notas", "pone la evaluación a todas las que no la tienen, sin pasar del 100 %", function () {
+  estado.notas = [
+    { id: "a", asignatura: "Inglés", nota: 4, porcentaje: 60, evaluacion: 1 }, { id: "b", asignatura: "Inglés", nota: 8, porcentaje: 50 },
+    { id: "c", asignatura: "Som", nota: 8 }, { id: "d", asignatura: "Som", nota: 5, evaluacion: 2 }
+  ];
+  igual(ponerEvaluacionATodas(1), 1);
+  igual(estado.notas.map(function (n) { return n.evaluacion || 0; }), [1, 0, 1, 2]);
+});
 prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
   const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);

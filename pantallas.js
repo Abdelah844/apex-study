@@ -272,9 +272,14 @@ function vistaCalendarioHTML() {
 function pintarProgreso() {
   const seg = '<div class="seg">' +
     '<button class="' + (vistaProgreso === "estudio" ? "on" : "") + '" data-act="vista-progreso" data-v="estudio">Estudio</button>' +
-    '<button class="' + (vistaProgreso === "notas" ? "on" : "") + '" data-act="vista-progreso" data-v="notas">Mis notas</button></div>';
+    '<button class="' + (vistaProgreso === "boletin" ? "on" : "") + '" data-act="vista-progreso" data-v="boletin">Boletín</button>' +
+    '<button class="' + (vistaProgreso === "notas" ? "on" : "") + '" data-act="vista-progreso" data-v="notas">Exámenes</button></div>';
+  if (vistaProgreso === "boletin") {
+    $("app").innerHTML = '<div class="stack">' + cabecera("Progreso", "Tus notas de cada evaluación") + seg + tarjetaBoletin() + tarjetaObjetivo() + '</div>';   // boletin.js
+    return;
+  }
   if (vistaProgreso === "notas") {
-    $("app").innerHTML = '<div class="stack">' + cabecera("Progreso", "Tus notas") + seg + vistaNotasHTML() + '</div>';
+    $("app").innerHTML = '<div class="stack">' + cabecera("Progreso", "Exámenes y trabajos") + seg + vistaNotasHTML() + '</div>';
     return;
   }
   // Minutos de los últimos 7 días
