@@ -910,6 +910,40 @@ prueba("Notas", "los porcentajes se cuentan por separado en cada evaluación", f
   igual(mediaAsignatura(notasDe("Inglés")), 6);
 });
 
+// ---------- Boletín ----------
+function filaDePrueba(ev1, ev2, ev3, final) { return { id: "f", curso: cursoActual(), asignatura: "Inglés", ev1: ev1, ev2: ev2, ev3: ev3, final: final }; }
+prueba("Boletín", "la final es la media, y la de verdad manda", function () {
+  igual(finalBoletin(filaDePrueba(4, 6, null, null)), { nota: 5, aproximada: true });
+  igual(finalBoletin(filaDePrueba(4, 6, 8, 7)), { nota: 7, aproximada: false });
+  igual(finalBoletin(filaDePrueba(null, null, null, null)).nota, null);
+  igual(finalBoletin(filaDePrueba(0, 6, null, null)).nota, 3);
+});
+prueba("Boletín", "si recuperas, cuenta la nota más alta y solo en su curso", function () {
+  estado.recuperaciones = [{ id: "r", asignatura: "Inglés", evaluacion: 1, recuperada: true, notaFinal: 6, temas: [] }];
+  igual(notasQueCuentan(filaDePrueba(4, 7, null, null)), [6, 7]);
+  igual(notasQueCuentan(Object.assign(filaDePrueba(4, 7, null, null), { curso: 2020 })), [4, 7]);
+  estado.recuperaciones[0].recuperada = false;
+  igual(notasQueCuentan(filaDePrueba(4, 7, null, null)), [4, 7]);
+});
+prueba("Boletín", "dice qué necesitas para la final", function () {
+  cierto(textoFinal(filaDePrueba(4, 6, null, null), 5).includes("necesitas un 5 en la que queda"));
+  cierto(textoFinal(filaDePrueba(4, null, null, null), 5).includes("un 5,5 de media"));
+  cierto(textoFinal(filaDePrueba(8, 7, null, null), 5).includes("asegurado"));
+  cierto(textoFinal(filaDePrueba(1, 1, null, null), 5).includes("no llegas"));
+});
+prueba("Boletín", "cada curso va por separado", function () {
+  crearFilaBoletin("Inglés", 2020).ev1 = 3;
+  crearFilaBoletin("Música", cursoActual()).ev1 = 8;
+  igual(asignaturasBoletin(2020), ["Inglés"]);
+  igual(asignaturasBoletin(cursoActual()), ["Música"]);
+  igual(crearFilaBoletin("Música", cursoActual()).ev1, 8);
+  igual(estado.boletin.length, 2);
+});
+prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
+  const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
+  igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);
+});
+
 // ---------- Ejecutar todas ----------
 function ejecutarPruebas() {
   const guardado = estado;

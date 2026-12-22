@@ -17,6 +17,7 @@ function datosVacios() {
     deberes: [],     // { id, titulo, asignatura, fecha, hecho } (ver deberes.js)
     notas: [],       // { id, asignatura, nombre, nota, porcentaje, evaluacion, examenId } (ver notas.js)
     recuperaciones: [],  // evaluaciones por recuperar (ver recuperaciones.js)
+    boletin: [],         // notas de la 1ª, 2ª, 3ª evaluación y final (ver boletin.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
@@ -312,7 +313,7 @@ function tocaRecordarCopia(e, fechaHoy) {
 // Limpia una copia que viene de un archivo: los "id" solo pueden tener letras, números, "-" y "_".
 // Así un archivo trucado no puede meter código en la app a través de los id.
 function limpiarIds(datos) {
-  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones"];
+  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones", "boletin"];
   for (const nombre of listas) {
     if (!Array.isArray(datos[nombre])) { datos[nombre] = []; continue; }
     for (const x of datos[nombre]) {
@@ -321,6 +322,10 @@ function limpiarIds(datos) {
       if (x.recuId) x.recuId = String(x.recuId).replace(/[^a-zA-Z0-9_-]/g, "");
       if (x.evaluacion !== undefined) x.evaluacion = Number(x.evaluacion) || 0;
     }
+  }
+  for (const f of datos.boletin) {
+    f.curso = Number(f.curso) || 0;
+    for (const clave of ["ev1", "ev2", "ev3", "final"]) if (typeof f[clave] !== "number") f[clave] = null;
   }
   for (const r of datos.recuperaciones) {
     if (!Array.isArray(r.temas)) r.temas = [];

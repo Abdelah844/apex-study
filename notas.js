@@ -135,6 +135,7 @@ function vistaNotasHTML() {
     chips += '<button class="chip ' + (o === objetivo ? "on" : "") + '" data-act="objetivo-nota" data-o="' + o + '">' + (o === 5 ? "5 · Aprobar" : o) + '</button>';
   }
   let html = '<div class="card stack tight"><p class="label">Tu objetivo</p><div class="chips">' + chips + '</div></div>';
+  html += tarjetaBoletin() + '<h2>Exámenes y trabajos</h2>';   // boletin.js
 
   // Elegir evaluación (solo si alguna nota tiene evaluación puesta)
   if ((estado.notas || []).some(function (n) { return n.evaluacion; })) {

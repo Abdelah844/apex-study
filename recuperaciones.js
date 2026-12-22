@@ -5,8 +5,8 @@
 //   temas: [{ texto, hecho }]
 //   examenId: su examen, que se guarda con los demás exámenes (estado.examenes).
 //             Así tiene avisos, calendario y cuenta atrás sin hacer nada más.
-// La nota de la recuperación se guarda aparte: no cambia tu media,
-// porque cada instituto la calcula de una manera.
+// La nota de la recuperación se guarda aparte: no cambia la media de tus exámenes.
+// En el boletín sí cuenta para la final aproximada (ver boletin.js).
 // =====================================================
 
 // ---------- 1. CÁLCULOS ----------
@@ -38,8 +38,12 @@ function recusPendientes() {
     .sort(function (a, b) { return fecha(a) < fecha(b) ? -1 : 1; });
 }
 
+// Curso de la recuperación (las primeras que se crearon no lo guardaban: son del actual)
+function cursoDeRecu(r) { return r.curso || fechasCurso(hoy()).curso; }
+
 function hayRecu(asignatura, evaluacion) {
-  return (estado.recuperaciones || []).some(function (r) { return r.asignatura === asignatura && r.evaluacion === evaluacion; });
+  const curso = fechasCurso(hoy()).curso;
+  return (estado.recuperaciones || []).some(function (r) { return r.asignatura === asignatura && r.evaluacion === evaluacion && cursoDeRecu(r) === curso; });
 }
 
 // Lo normal es recuperar la evaluación anterior (en verano, la 3ª)
@@ -194,7 +198,7 @@ function guardarRecu(id) {
   if (fecha && fecha !== fechaAntes && fecha < hoy()) { $("reErr").textContent = "Esa fecha ya ha pasado."; return; }
 
   if (!r) {
-    r = { id: nuevoId(), temas: [], examenId: null, recuperada: false, notaFinal: null };
+    r = { id: nuevoId(), curso: fechasCurso(hoy()).curso, temas: [], examenId: null, recuperada: false, notaFinal: null };
     estado.recuperaciones = (estado.recuperaciones || []).concat([r]);
   }
   r.asignatura = asignatura;
@@ -391,7 +395,7 @@ function hojaNotaRecu(id) {
   abrirHoja('<div class="row between"><h2>¿Qué has sacado?</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
     '<p class="muted">Recuperación de ' + esc(r.asignatura) + ' · ' + r.evaluacion + 'ª evaluación</p>' +
     '<label class="f">Nota (0 a 10)<input id="rnNota" inputmode="decimal" placeholder="Ej: 6,5" maxlength="5"></label>' +
-    '<p class="muted small">No cambia tu media de «Mis notas»: cada instituto calcula la nota final a su manera.</p>' +
+    '<p class="muted small">No cambia la media de tus exámenes. En tu boletín cuenta la más alta de las dos.</p>' +
     '<p class="err" id="rnErr"></p>' +
     '<button class="btn" data-act="guardar-nota-recu" data-id="' + id + '">Guardar nota</button>');
 }
@@ -431,7 +435,7 @@ function ponerNotaRecu(r, nota) {
 // ---------- 7. PREGUNTA AL APUNTAR UN SUSPENSO ----------
 // Solo una vez por asignatura y evaluación
 function preguntarRecu(asignatura, evaluacion, nota) {
-  const clave = asignatura + "|" + evaluacion;
+  const clave = fechasCurso(hoy()).curso + "|" + asignatura + "|" + evaluacion;
   const preguntadas = estado.recusPreguntadas || [];
   if (nota >= 5 || hayRecu(asignatura, evaluacion) || preguntadas.includes(clave)) return;
   estado.recusPreguntadas = preguntadas.concat([clave]);
