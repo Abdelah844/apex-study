@@ -350,6 +350,15 @@ function tarjetaRepasoExpres() {
   if (!e) return "";
   const cuando = e.fecha === hoy() ? "hoy" : "mañana";
   const tarjetas = (estado.tarjetas || []).filter(function (t) { return t.asignatura === e.asignatura; }).length;
+  // Si es una recuperación, lo primero son los temas que te faltan
+  const recu = recuDelExamen(e.id);
+  const faltan = recu ? temasPendientes(recu) : [];
+  if (faltan.length) {
+    const nombres = faltan.slice(0, 3).map(function (t) { return t.texto; }).join(", ");
+    return '<div class="card stack tight expres"><p class="label">Repaso de última hora</p>' +
+      '<p>La recuperación de <b>' + esc(e.asignatura) + '</b> es ' + cuando + '. Te ' + (faltan.length === 1 ? "falta" : "faltan") + ': <b>' + esc(nombres) + '</b>' + (faltan.length > 3 ? ' y ' + (faltan.length - 3) + ' más' : '') + '.</p>' +
+      '<div class="acciones"><button class="btn auto" data-act="estudiar-recu" data-id="' + recu.id + '">▶ Estudiar ' + esc(faltan[0].texto) + '</button></div></div>';
+  }
   let boton = "";
   if (tarjetas) boton = '<button class="btn auto" data-act="repaso-expres" data-asig="' + esc(e.asignatura) + '">⚡ Repasar ' + tarjetas + (tarjetas === 1 ? ' tarjeta' : ' tarjetas') + '</button>';
   else if (apuntesDe(e.asignatura)) boton = '<button class="btn auto" data-act="ir-test-asig" data-asig="' + esc(e.asignatura) + '">📝 Hacer un test</button>';

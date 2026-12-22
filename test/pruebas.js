@@ -932,6 +932,14 @@ prueba("Recuperaciones", "varias recuperaciones no se pisan", function () {
     cierto(aMinutos(p.hora) >= aMinutos(q.hora) + q.min || aMinutos(q.hora) >= aMinutos(p.hora) + p.min, p.fecha + " " + p.hora + " choca con " + q.hora);
   }
 });
+prueba("Recuperaciones", "el día antes propone los temas que faltan", function () {
+  const r = recuDePrueba();
+  estado.examenes[0].fecha = sumarDias(hoy(), 1);
+  cierto(tarjetaRepasoExpres().includes("Polinomios, Ecuaciones"));
+  cierto(tarjetaRepasoExpres().includes("estudiar-recu"));
+  for (const t of r.temas) t.hecho = true;
+  cierto(!tarjetaRepasoExpres().includes("estudiar-recu"), "sin temas pendientes, lo de siempre");
+});
 prueba("Planificador", "busca una hora libre: después, y si no antes", function () {
   const dia = sumarDias(hoy(), 3);
   igual(horaLibre(dia, "18:00", 45, []), "18:00");

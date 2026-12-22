@@ -40,6 +40,10 @@ function pintarBienvenida() {
         ? '<p class="small">Escribe tus módulos (uno por línea). Podrás cambiarlos en Ajustes:</p>' +
           '<textarea id="biModulos" rows="4" placeholder="Redes Locales&#10;Sistemas Operativos en Red&#10;Seguridad Informática">' + esc((estado.misAsignaturas || []).join("\n")) + '</textarea>'
         : '') +
+      '<div class="stack tight" style="width:100%"><p class="small">¿Cuántas evaluaciones tiene tu curso?</p><div class="dos">' + [2, 3].map(function (n) {
+        const elegida = n === cuantasEvaluaciones();
+        return '<button class="opcion ' + (elegida ? "on" : "") + '" data-act="bienvenida-evaluaciones" data-n="' + n + '" aria-pressed="' + elegida + '">' + n + ' evaluaciones</button>';
+      }).join("") + '</div></div>' +
       '<button class="btn" data-act="bienvenida-siguiente">Siguiente</button>';
   }
 
@@ -115,6 +119,15 @@ const ACCIONES_BIENVENIDA = {
     estado.nivel = b.dataset.n;
     guardar();
     pintarBienvenida();
+  },
+  "bienvenida-evaluaciones": function (b) {
+    estado.numEvaluaciones = Number(b.dataset.n);
+    guardar();
+    // Solo cambiamos los botones: si repintamos todo, se pierden los módulos que estés escribiendo
+    for (const x of document.querySelectorAll('[data-act="bienvenida-evaluaciones"]')) {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-pressed", x === b);
+    }
   },
   "bienvenida-avisos": function () {
     Notification.requestPermission().then(function (p) {
