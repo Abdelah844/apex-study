@@ -124,6 +124,9 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .explicacion-test.bien { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
 .explicacion-test.mal { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
 .frase-tocar { font-size: 1.15rem; line-height: 1.5; margin: 0; }
+.fila-asig .bar { width: 100%; margin: 6px 0 4px; }
+.flecha-lado { color: var(--muted); font-size: 1.4rem; }
+input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: none; border: 0; accent-color: var(--accent); }
 .palabra { display: inline-block; min-height: 38px; padding: 4px 6px; margin: 1px -1px; border-radius: 8px; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; }
 .palabra.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .opcion-crear { display: flex; gap: 14px; align-items: center; text-align: left; width: 100%; }
@@ -423,6 +426,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="planificador.js"></script>
 <script src="recuperaciones.js"></script>
 <script src="boletin.js"></script>
+<script src="pau.js"></script>
 <script src="lector.js"></script>
 <script src="apuntes.js"></script>
 <script src="app.js"></script>

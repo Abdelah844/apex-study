@@ -127,6 +127,7 @@ function pintarInicio() {
     '</div>' +
     tarjetaRepasoExpres() +      // planificador.js
     tarjetaOfrecerVacaciones() +   // vacaciones.js
+    tarjetaOfrecerPau() +        // pau.js
     tarjetaAvisoEvaluacion() +   // curso.js
     tarjetaRecusInicio() +     // recuperaciones.js
     tarjetaHorarioHoy() +
@@ -151,7 +152,12 @@ function pintarEstudiar() {
   const paraHoy = tarjetasParaHoy(null).length;
   const seg = '<div class="seg">' +
     '<button class="' + (vistaEstudiar === "sesion" ? "on" : "") + '" data-act="vista-estudiar" data-v="sesion">⏱️ Sesión</button>' +
-    '<button class="' + (vistaEstudiar === "tarjetas" ? "on" : "") + '" data-act="vista-estudiar" data-v="tarjetas">🃏 Tarjetas' + (paraHoy ? ' (' + paraHoy + ')' : '') + '</button></div>';
+    '<button class="' + (vistaEstudiar === "tarjetas" ? "on" : "") + '" data-act="vista-estudiar" data-v="tarjetas">🃏 Tarjetas' + (paraHoy ? ' (' + paraHoy + ')' : '') + '</button>' +
+    (pauActiva() ? '<button class="' + (vistaEstudiar === "pau" ? "on" : "") + '" data-act="vista-estudiar" data-v="pau">🎓 PAU</button>' : '') + '</div>';
+  if (vistaEstudiar === "pau" && pauActiva()) {
+    $("app").innerHTML = '<div class="stack">' + cabecera("Estudiar", "Modo PAU") + seg + vistaPauHTML() + '</div>';   // pau.js
+    return;
+  }
   if (vistaEstudiar === "tarjetas") {
     $("app").innerHTML = '<div class="stack">' + cabecera("Estudiar", "Tarjetas de repaso") + seg + vistaTarjetasHTML() + '</div>';
     return;

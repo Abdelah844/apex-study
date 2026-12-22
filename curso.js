@@ -56,7 +56,7 @@ function tarjetaCuentaAtras() {
     const dias = diasEntre(hoy(), ev.fin);
     partes.push('<span>📅 Fin de la ' + ev.numero + 'ª evaluación: <b>' + (dias === 0 ? "hoy" : dias + (dias === 1 ? " día" : " días")) + '</b></span>');
   }
-  if (estado.nivel === "bachillerato" && f.pau >= hoy()) {
+  if (pauActiva() && f.pau >= hoy()) {
     const dias = diasEntre(hoy(), f.pau);
     partes.push('<span>🎓 PAU: <b>' + dias + (dias === 1 ? " día" : " días") + '</b></span>');
   }
@@ -78,8 +78,8 @@ function tarjetaFechasCurso() {
     '<button class="btn-sec full" data-act="ver-vacaciones">❄️ Vacaciones: congelar la racha</button>' +
     '<p class="muted small">Estas fechas son aproximadas. Pon las de tu instituto para que la cuenta atrás y tu resumen de cada evaluación cuadren.</p>' +
     '<div class="dos">' + campo("fin1", "Fin 1ª evaluación") + campo("fin2", "Fin 2ª evaluación") + '</div>' +
-    '<div class="dos">' + (cuantasEvaluaciones() === 3 ? campo("fin3", "Fin 3ª evaluación") : '') + (estado.nivel === "bachillerato" ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
-    (estado.nivel === "bachillerato" ? '<p class="muted small">La fecha de la PAU es la del año pasado. Cámbiala cuando tu comunidad publique la oficial.</p>' : '') +
+    '<div class="dos">' + (cuantasEvaluaciones() === 3 ? campo("fin3", "Fin 3ª evaluación") : '') + (pauActiva() ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
+    (estado.nivel === "bachillerato" ? '<button class="btn-sec full" data-act="config-pau">🎓 ' + (pauActiva() ? "Cambiar mi PAU" : "Activar modo PAU (2º)") + '</button>' : '') +
     '</div>';
 }
 

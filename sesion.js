@@ -199,7 +199,7 @@ function terminarSesion() {
   let plan = estado.planes.find(function (p) { return p.id === s.planId; });
   if (!plan) plan = planesDelDia(hoy()).find(function (p) { return !p.hecho && esPlanEstudio(p); });
   if (plan) { plan.hecho = true; cancelarAvisosPlan(plan.id); }
-  const textoRecu = temasDeLaSesion(s);   // recuperaciones.js: marca el tema como repasado
+  const textoRecu = temasDeLaSesion(s) || temaPauDeLaSesion(s);   // recuperaciones.js y pau.js: marcan el tema
 
   estado.sesionActual = null;
   rondasSeguidas++;

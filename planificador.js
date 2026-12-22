@@ -240,6 +240,13 @@ function queEstudioHoy(fechaHoy) {
     cosas.push({ tipo: "recu", puntos: puntos, id: r.id, titulo: tema.texto, asignatura: r.asignatura, texto: texto });
   }
 
+  // PAU: el siguiente tema, si esta semana aún te quedan
+  if (pauActiva() && diasEntre(fechaHoy, fechaPau()) >= 0) {
+    const plan = planPau(fechaHoy);
+    const s = siguientesPau(1)[0];
+    if (plan && plan.quedan && s) cosas.push({ tipo: "pau", puntos: 56, titulo: s.tema.texto, asignatura: s.asig.nombre, texto: "PAU de " + s.asig.nombre + ": esta semana te " + (plan.quedan === 1 ? "queda 1 tema" : "quedan " + plan.quedan + " temas") });
+  }
+
   // Lo que se te está quedando atrás (si no ha salido ya arriba)
   const aviso = vacacionesDe(fechaHoy) ? null : apixTeConoce(fechaHoy);
   if (aviso && !cosas.some(function (c) { return c.asignatura === aviso.asignatura; })) {
@@ -266,13 +273,14 @@ function abrirQueEstudio() {
       '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
     return;
   }
-  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁", conoce: "👀" };
+  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁", conoce: "👀", pau: "🎓" };
   const lista = cosas.map(function (c, i) {
     let boton = "";
     if (c.tipo === "plan") boton = '<button class="btn auto" data-act="empezar-plan" data-id="' + c.id + '">▶ Empezar</button>';
     if (c.tipo === "deber") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Hacer: " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="25">▶ Hacerlo</button>';
     if (c.tipo === "examen") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Repasar " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="45">▶ Repasar</button>';
     if (c.tipo === "conoce") boton = c.boton;
+    if (c.tipo === "pau") boton = '<button class="btn auto" data-act="estudiar-pau">▶ Estudiar</button>';
     if (c.tipo === "recu") boton = '<button class="btn auto" data-act="estudiar-recu" data-id="' + c.id + '">▶ Estudiar</button>';
     if (c.tipo === "tarjetas") boton = '<button class="btn auto" data-act="repasar-ya">▶ Repasar</button>';
     return '<div class="item"><div class="dia-caja"><b>' + (i + 1) + '</b></div>' +

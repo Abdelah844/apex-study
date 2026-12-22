@@ -919,6 +919,48 @@ prueba("Vacaciones", "una copia con fechas raras no bloquea la app", function ()
   igual(limpiarIds({ vacaciones: [{ id: "a", desde: "0001-01-01", hasta: "2027-01-01" }, { id: "b", desde: "x", hasta: "y" }] }).vacaciones, []);
 });
 
+// ---------- Modo PAU ----------
+function pauDePrueba(temas) {
+  estado.nivel = "bachillerato";
+  estado.fechasCurso = { curso: fechasCurso(hoy()).curso, pau: sumarDias(lunesDe(hoy()), 70) };   // 10 semanas
+  estado.pau = { comunidad: "Aragón", media: 7, objetivo: 7, asignaturas: Object.keys(temas).map(function (n) {
+    return { id: n, nombre: n, subir: false, temas: temas[n].map(function (h, i) { return { texto: n + i, hecho: h, dia: h ? "2020-01-01" : "" }; }) };
+  }) };
+}
+prueba("PAU", "calcula la nota que necesitas", function () {
+  igual(notaPauNecesaria(7.5, 7), 6.25);
+  igual(notaPauNecesaria(7, 7), 7);
+  igual(notaPauNecesaria(9, 5), 4, "el mínimo es un 4");
+  igual(textoNotaPau(5, 9).grande, "No llegas");
+  igual(textoNotaPau(5, 9).texto, "Con un 10 en la PAU tendrías un 7.");
+});
+prueba("PAU", "reparte los temas y deja dos semanas para repasar", function () {
+  pauDePrueba({ A: Array(12).fill(false), B: Array(12).fill(false) });
+  const p = planPau(hoy());
+  igual([p.porSemana, p.quedan, p.repaso], [3, 3, 2]);
+  estado.pau.asignaturas[0].temas[0].hecho = true; estado.pau.asignaturas[0].temas[0].dia = hoy();
+  igual([planPau(hoy()).porSemana, planPau(hoy()).quedan], [3, 2]);
+});
+prueba("PAU", "primero la asignatura más atrasada, y se van alternando", function () {
+  pauDePrueba({ A: [true, true, false, false], B: [false, false], C: [] });
+  igual(siguientesPau(9).map(function (s) { return s.tema.texto; }), ["B0", "A2", "B1", "A3"]);
+  pauDePrueba({ A: [true], B: [] });
+  igual([planPau(hoy()), siguientesPau(3).length], [null, 0]);
+});
+prueba("PAU", "al terminar la sesión marca el tema", function () {
+  pauDePrueba({ A: [false, false] });
+  cierto(temaPauDeLaSesion({ pauId: "A", pauTema: "A0" }).includes("PAU"));
+  igual([temasPau(true), temaPauDeLaSesion({ pauId: "A", pauTema: "A0" }), temaPauDeLaSesion({})], [1, "", ""]);
+});
+prueba("PAU", "solo sale en Bachillerato, y las copias viejas funcionan", function () {
+  igual(pauActiva(), false);
+  pauDePrueba({ A: [false] });
+  igual(pauActiva(), true);
+  estado.nivel = "eso";
+  igual(pauActiva(), false);
+  igual(limpiarIds({ pau: { asignaturas: [{ id: "<x>", nombre: "A" }] } }).pau.asignaturas[0].id, "x");
+});
+
 // ---------- Boletín ----------
 function filaDePrueba(ev1, ev2, ev3, final) { return { id: "f", curso: cursoActual(), asignatura: "Inglés", ev1: ev1, ev2: ev2, ev3: ev3, final: final }; }
 prueba("Boletín", "la final es la media, y la de verdad manda", function () {

@@ -21,6 +21,7 @@ function datosVacios() {
     boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
     diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
+    pau: null,           // modo PAU de 2º de Bachillerato (ver pau.js)
     vacaciones: [],      // días con la racha congelada (ver vacaciones.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
@@ -331,6 +332,16 @@ function limpiarIds(datos) {
   }
   if (!Array.isArray(datos.boletinQuitadas)) datos.boletinQuitadas = [];
   if (!Array.isArray(datos.diasEstudio) || !datos.diasEstudio.length) datos.diasEstudio = null;
+  if (datos.pau) {
+    const p = datos.pau;
+    p.media = Number(p.media) || 7;
+    p.objetivo = Number(p.objetivo) || 7;
+    p.asignaturas = Array.isArray(p.asignaturas) ? p.asignaturas : [];
+    for (const a of p.asignaturas) {
+      a.id = String(a.id).replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!Array.isArray(a.temas)) a.temas = [];
+    }
+  }
   // Unas vacaciones con fechas raras podrían bloquear la racha: fuera
   datos.vacaciones = datos.vacaciones.filter(function (v) {
     const bien = /^\d{4}-\d{2}-\d{2}$/;
