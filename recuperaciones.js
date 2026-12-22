@@ -46,10 +46,10 @@ function hayRecu(asignatura, evaluacion) {
   return (estado.recuperaciones || []).some(function (r) { return r.asignatura === asignatura && r.evaluacion === evaluacion && cursoDeRecu(r) === curso; });
 }
 
-// Lo normal es recuperar la evaluación anterior (en verano, la 3ª)
+// Lo normal es recuperar la evaluación anterior (en verano, la última)
 function evaluacionARecuperar(fechaHoy) {
   const actual = evaluacionActual(fechaHoy);
-  if (!actual) return 3;
+  if (!actual) return cuantasEvaluaciones();
   return Math.max(1, actual.numero - 1);
 }
 

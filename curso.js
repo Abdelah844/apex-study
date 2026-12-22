@@ -25,14 +25,21 @@ function fechasCurso(fechaHoy) {
   return Object.assign(porDefecto, delCurso, { curso: anio });
 }
 
-// Las tres evaluaciones del curso: { numero, inicio, fin }
+// Cuántas evaluaciones tiene el curso: 3 (lo normal) o 2. Se elige en Ajustes
+function cuantasEvaluaciones() { return estado.numEvaluaciones === 2 ? 2 : 3; }
+
+// [1, 2, 3] o [1, 2]
+function numerosEvaluacion() { return [1, 2, 3].slice(0, cuantasEvaluaciones()); }
+
+// Las evaluaciones del curso: { numero, inicio, fin }
 function evaluaciones(fechaHoy) {
   const f = fechasCurso(fechaHoy);
-  return [
+  const todas = [
     { numero: 1, inicio: f.inicio, fin: f.fin1 },
     { numero: 2, inicio: sumarDias(f.fin1, 1), fin: f.fin2 },
     { numero: 3, inicio: sumarDias(f.fin2, 1), fin: f.fin3 }
   ];
+  return todas.slice(0, cuantasEvaluaciones());
 }
 
 // La evaluación en la que estamos (o null en verano)
@@ -63,10 +70,14 @@ function tarjetaFechasCurso() {
   const campo = function (clave, texto) {
     return '<label class="f">' + texto + '<input type="date" data-cambio="fecha-curso" data-clave="' + clave + '" value="' + f[clave] + '"></label>';
   };
-  return '<div class="card stack tight"><h3>Fechas del curso</h3>' +
-    '<p class="muted small">Son aproximadas. Pon las de tu instituto para que la cuenta atrás y tu resumen de cada evaluación cuadren.</p>' +
+  return '<div class="card stack tight"><h3>Tu curso</h3>' +
+    '<p class="label">¿Cuántas evaluaciones tienes?</p><div class="chips">' + [2, 3].map(function (n) {
+      const elegida = n === cuantasEvaluaciones();
+      return '<button class="chip ' + (elegida ? "on" : "") + '" data-act="num-evaluaciones" data-n="' + n + '" aria-pressed="' + elegida + '">' + n + ' evaluaciones</button>';
+    }).join("") + '</div>' +
+    '<p class="muted small">Estas fechas son aproximadas. Pon las de tu instituto para que la cuenta atrás y tu resumen de cada evaluación cuadren.</p>' +
     '<div class="dos">' + campo("fin1", "Fin 1ª evaluación") + campo("fin2", "Fin 2ª evaluación") + '</div>' +
-    '<div class="dos">' + campo("fin3", "Fin 3ª evaluación") + (estado.nivel === "bachillerato" ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
+    '<div class="dos">' + (cuantasEvaluaciones() === 3 ? campo("fin3", "Fin 3ª evaluación") : '') + (estado.nivel === "bachillerato" ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
     (estado.nivel === "bachillerato" ? '<p class="muted small">La fecha de la PAU es la del año pasado. Cámbiala cuando tu comunidad publique la oficial.</p>' : '') +
     '</div>';
 }
@@ -371,6 +382,15 @@ async function compartirImagen() {
 
 // ---------- Botones ----------
 const ACCIONES_CURSO = {
+  "num-evaluaciones": function (b) {
+    estado.numEvaluaciones = Number(b.dataset.n);
+    if (filtroEvaluacion === 3) filtroEvaluacion = "todas";
+    guardar(); pintar();
+    const bajado = document.querySelector("#hoja .sheet").scrollTop;   // para seguir en el mismo sitio de Ajustes
+    hojaAjustes();
+    document.querySelector("#hoja .sheet").style.animation = "none";
+    document.querySelector("#hoja .sheet").scrollTop = bajado;
+  },
   "compartir-semana": function () { prepararImagen(datosImagenSemana(), "mi-semana-apix.png"); },
   "ver-evaluacion": function (b) { abrirResumenEvaluacion(Number(b.dataset.n)); },
   "compartir-evaluacion": function (b) {

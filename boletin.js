@@ -11,6 +11,13 @@
 let cursoVisto = null;   // qué curso se ve (null = el actual)
 
 // ---------- 1. CÁLCULOS ----------
+// Evaluaciones que se ven. Si un curso anterior tuvo 3, se siguen viendo las 3
+function evaluacionesDe(curso) {
+  const tuvoTres = (estado.boletin || []).some(function (f) { return f.curso === curso && f.ev3 !== null; });
+  if (curso !== cursoActual() && tuvoTres) return [1, 2, 3];
+  return numerosEvaluacion();   // curso.js
+}
+
 function cursoActual() { return fechasCurso(hoy()).curso; }
 
 function filaBoletin(asignatura, curso) {
@@ -37,7 +44,7 @@ function recuAprobada(asignatura, evaluacion, curso) {
 // Notas que cuentan para la final. Si recuperaste, vale la más alta de las dos
 function notasQueCuentan(fila) {
   const notas = [];
-  for (const ev of [1, 2, 3]) {
+  for (const ev of evaluacionesDe(fila.curso)) {
     const nota = fila["ev" + ev];
     if (nota === null) continue;
     const recu = recuAprobada(fila.asignatura, ev, fila.curso);
@@ -62,12 +69,13 @@ function textoFinal(fila, objetivo) {
   if (f.nota === null) return "";
   if (!f.aproximada) return "Nota final: " + formatoNota(f.nota) + (f.nota >= 5 ? ". ¡Aprobada! 🎉" : ".");
   const notas = notasQueCuentan(fila);
-  const quedan = 3 - notas.length;
+  const total = evaluacionesDe(fila.curso).length;
+  const quedan = total - notas.length;
   if (!quedan) return "Final aproximada: " + formatoNota(f.nota) + ". Cuando te den la de verdad, ponla.";
 
   let suma = 0;
   for (const n of notas) suma += n;
-  const necesitas = (objetivo * 3 - suma) / quedan;
+  const necesitas = (objetivo * total - suma) / quedan;
   if (necesitas <= 0) return "✓ Ya tienes el " + objetivo + " final asegurado.";
   if (necesitas > 10) return "😬 Con las evaluaciones que quedan no llegas a un " + objetivo + " final.";
   const redondeada = Math.ceil(necesitas * 100 - 0.000001) / 100;   // hacia arriba, para no quedarse corto
@@ -124,7 +132,7 @@ function resumenEvaluacion(curso, ev) {
 // Una línea por cada evaluación con notas: "1ª evaluación: media 4,67 · 3 suspensas"
 function lineasResumen(curso) {
   let html = "";
-  for (const ev of [1, 2, 3, "final"]) {
+  for (const ev of evaluacionesDe(curso).concat(["final"])) {
     const r = resumenEvaluacion(curso, ev);
     if (!r) continue;
     let texto = "todo aprobado 🎉";
@@ -159,27 +167,29 @@ function tarjetaBoletin() {
   }
 
   html += lineasResumen(curso);
+  const evs = evaluacionesDe(curso);
+  const clase = evs.length === 2 ? "fila-boletin dos-ev" : "fila-boletin";
   let hayAproximada = false;
   const filas = asigs.map(function (a) {
     const fila = filaBoletin(a, curso) || { asignatura: a, curso: curso, ev1: null, ev2: null, ev3: null, final: null };
     const f = finalBoletin(fila);
     if (f.nota !== null && f.aproximada) hayAproximada = true;
     let recus = "";
-    for (const ev of [1, 2, 3]) {
+    for (const ev of evaluacionesDe(curso)) {
       const r = recuAprobada(a, ev, curso);
       if (r) recus += '<span class="muted small">' + ev + 'ª recuperada: ' + formatoNota(r.notaFinal) + '</span>';
     }
-    return '<button class="fila-boletin" data-act="editar-boletin" data-asig="' + esc(a) + '">' +
+    return '<button class="' + clase + '" data-act="editar-boletin" data-asig="' + esc(a) + '">' +
       '<span class="asig-boletin"><span>' + esc(a) + '</span>' + recus + '</span>' +
-      '<span>' + celdaNota(fila.ev1) + '</span><span>' + celdaNota(fila.ev2) + '</span><span>' + celdaNota(fila.ev3) + '</span>' +
+      evs.map(function (ev) { return '<span>' + celdaNota(fila["ev" + ev]) + '</span>'; }).join("") +
       '<span class="final-boletin">' + celdaNota(f.nota, f.aproximada) + '</span></button>';
   }).join("");
 
-  html += '<div><div class="fila-boletin titulos muted small"><span class="asig-boletin">Asignatura</span><span>1ª</span><span>2ª</span><span>3ª</span><span>Final</span></div>' + filas + '</div>';
+  html += '<div><div class="' + clase + ' titulos muted small"><span class="asig-boletin">Asignatura</span>' + evs.map(function (ev) { return '<span>' + ev + 'ª</span>'; }).join("") + '<span>Final</span></div>' + filas + '</div>';
   if (hayAproximada) html += '<p class="muted small">* Aproximada: la media de tus evaluaciones. Pon la final cuando te la den.</p>';
 
   // Meter el boletín entero de una vez
-  html += '<p class="label">Poner todas las notas de</p><div class="chips">' + [1, 2, 3, "final"].map(function (ev) {
+  html += '<p class="label">Poner todas las notas de</p><div class="chips">' + evaluacionesDe(curso).concat(["final"]).map(function (ev) {
     return '<button class="chip" data-act="rellenar-boletin" data-ev="' + ev + '">' + (ev === "final" ? "Final" : ev + "ª eval.") + '</button>';
   }).join("") + '</div>';
   return html + '</div>';
@@ -259,7 +269,7 @@ function hojaBoletin(asignatura) {
   // Evaluaciones suspensas sin recuperación apuntada
   let recus = "";
   if (fila && curso === cursoActual()) {
-    for (const ev of [1, 2, 3]) {
+    for (const ev of evaluacionesDe(curso)) {
       const nota = fila["ev" + ev];
       if (nota !== null && nota < 5 && !hayRecu(asignatura, ev)) recus += botonRecuBoletin(asignatura, ev, nota);
     }
@@ -267,7 +277,7 @@ function hojaBoletin(asignatura) {
   abrirHoja('<div class="row between"><h2>' + esc(asignatura) + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
     '<p class="muted small">Las notas de tu boletín. Deja vacías las que aún no tengas.</p>' +
     '<div class="dos">' + caja("ev1", "1ª evaluación") + caja("ev2", "2ª evaluación") + '</div>' +
-    '<div class="dos">' + caja("ev3", "3ª evaluación") + caja("final", "Final") + '</div>' +
+    '<div class="dos">' + (evaluacionesDe(curso).length === 3 ? caja("ev3", "3ª evaluación") : '') + caja("final", "Final") + '</div>' +
     (fila && textoFinal(fila, estado.objetivoNota || 5) ? '<p class="small necesitas">' + textoFinal(fila, estado.objetivoNota || 5) + '</p>' : '') +
     recus +
     '<p class="err" id="boErr"></p>' +
@@ -279,6 +289,7 @@ function guardarBoletin(asignatura) {
   const curso = cursoVisto || cursoActual();
   const notas = {};
   for (const clave of ["ev1", "ev2", "ev3", "final"]) {
+    if (!$("bo-" + clave)) continue;   // con 2 evaluaciones no hay caja de la 3ª: se queda como estaba
     notas[clave] = leerNotaBoletin("bo-" + clave);
     if (notas[clave] === "mal") { $("boErr").textContent = "Las notas van de 0 a 10."; return; }
   }
@@ -289,7 +300,7 @@ function guardarBoletin(asignatura) {
 
   // Suspensos nuevos
   const suspensos = [];
-  for (const ev of [1, 2, 3]) {
+  for (const ev of evaluacionesDe(curso)) {
     if (fila["ev" + ev] !== antes["ev" + ev]) suspensos.push({ asignatura: asignatura, evaluacion: ev, nota: fila["ev" + ev] });
   }
   ofrecerRecus(suspensos, curso);

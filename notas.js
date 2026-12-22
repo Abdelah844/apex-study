@@ -22,7 +22,9 @@ let filtroEvaluacion = "todas";  // "todas", 1, 2 o 3 (qué notas se ven)
 function selectorEvaluacion(id, valor, conVacio) {
   let html = '<select id="' + id + '">';
   if (conVacio) html += '<option value="0"' + (valor ? '' : ' selected') + '>Sin evaluación</option>';
-  for (const n of [1, 2, 3]) html += '<option value="' + n + '"' + (n === valor ? ' selected' : '') + '>' + n + 'ª evaluación</option>';
+  const numeros = numerosEvaluacion();             // curso.js: [1, 2, 3] o [1, 2]
+  if (valor === 3 && !numeros.includes(3)) numeros.push(3);   // algo que ya estaba guardado en la 3ª
+  for (const n of numeros) html += '<option value="' + n + '"' + (n === valor ? ' selected' : '') + '>' + n + 'ª evaluación</option>';
   return html + '</select>';
 }
 
@@ -139,7 +141,7 @@ function vistaNotasHTML() {
 
   // Elegir evaluación (solo si alguna nota tiene evaluación puesta)
   if ((estado.notas || []).some(function (n) { return n.evaluacion; })) {
-    html += '<div class="chips">' + ["todas", 1, 2, 3].map(function (f) {
+    html += '<div class="chips">' + ["todas"].concat(numerosEvaluacion()).map(function (f) {
       return '<button class="chip ' + (f === filtroEvaluacion ? "on" : "") + '" data-act="filtro-evaluacion" data-f="' + f + '">' + (f === "todas" ? "Todas" : f + "ª eval.") + '</button>';
     }).join("") + '</div>';
   }

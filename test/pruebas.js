@@ -961,6 +961,21 @@ prueba("Boletín", "el resumen cuenta las suspensas, menos las recuperadas", fun
   estado.recuperaciones = [{ id: "r", asignatura: "Python", evaluacion: 1, recuperada: true, notaFinal: 6, temas: [] }];
   igual(resumenEvaluacion(cursoActual(), 1).suspensas, 2);
 });
+prueba("Boletín", "con 2 evaluaciones, los cálculos van sobre 2", function () {
+  estado.numEvaluaciones = 2;
+  igual(evaluaciones("2026-11-22").length, 2);
+  igual(evaluacionARecuperar("2027-07-01"), 2);
+  cierto(textoFinal(filaDePrueba(4, null, null, null), 5).includes("necesitas un 6 en la que queda"));
+  cierto(textoFinal(filaDePrueba(4, 7, null, null), 5).includes("Final aproximada: 5,5"));
+  igual(notasQueCuentan(filaDePrueba(4, 7, 1, null)), [4, 7]);
+  cierto(!selectorEvaluacion("x", 1, false).includes("3ª"));
+  cierto(selectorEvaluacion("x", 3, false).includes("3ª"), "algo ya guardado en la 3ª se conserva");
+});
+prueba("Boletín", "un curso anterior con 3 evaluaciones se sigue viendo entero", function () {
+  estado.numEvaluaciones = 2;
+  crearFilaBoletin("Latín", 2020).ev3 = 6;
+  igual([evaluacionesDe(2020).length, evaluacionesDe(cursoActual()).length], [3, 2]);
+});
 prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
   const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);

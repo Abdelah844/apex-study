@@ -19,6 +19,7 @@ function datosVacios() {
     recuperaciones: [],  // evaluaciones por recuperar (ver recuperaciones.js)
     boletin: [],         // notas de la 1ª, 2ª, 3ª evaluación y final (ver boletin.js)
     boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
+    numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
