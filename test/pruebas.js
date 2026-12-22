@@ -851,6 +851,65 @@ prueba("Curso", "solo avisa del resumen cerca del fin y si no lo has visto", fun
   igual(evaluacionParaAvisar("2026-12-20"), null);
 });
 
+// ---------- Recuperaciones ----------
+function recuDePrueba(datos) {
+  const r = Object.assign({ id: "r1", asignatura: "Matemáticas", evaluacion: 1, notaAnterior: 4, temas: [{ texto: "Polinomios", hecho: false }, { texto: "Ecuaciones", hecho: false }], examenId: "e1", recuperada: false, notaFinal: null }, datos);
+  estado.recuperaciones = [r];
+  estado.examenes = [{ id: "e1", recuId: "r1", asignatura: "Matemáticas", tema: "Recuperación 1ª evaluación", fecha: sumarDias(hoy(), 5), hora: "" }];
+  return r;
+}
+prueba("Recuperaciones", "reparte un tema por sesión y deja el último día para repasar", function () {
+  const s = repartirTemas(["A", "B", "C", "D"], "2026-12-23", "2027-01-14");
+  igual(s.map(function (x) { return x.fecha; }), ["2026-12-23", "2026-12-28", "2027-01-02", "2027-01-07", "2027-01-13"]);
+  igual(s.map(function (x) { return x.temas.join(); }), ["A", "B", "C", "D", ""]);
+  cierto(s[4].final);
+});
+prueba("Recuperaciones", "si hay más temas que días, los junta y no se deja ninguno", function () {
+  const s = repartirTemas(["A", "B", "C", "D", "E"], "2027-01-11", "2027-01-14");
+  igual(s.map(function (x) { return x.temas.length; }), [3, 2, 0]);
+  igual(repartirTemas(["A", "B"], "2027-01-13", "2027-01-14").map(function (x) { return x.temas.join(); }), ["A,B"]);
+  igual(repartirTemas(["A"], "2027-01-14", "2027-01-14"), []);
+});
+prueba("Recuperaciones", "al editar los temas se conservan los ya repasados", function () {
+  const t = leerTemas("Polinomios\n\n Ecuaciones \nPolinomios\nFunciones", [{ texto: "Ecuaciones", hecho: true }]);
+  igual(t, [{ texto: "Polinomios", hecho: false }, { texto: "Ecuaciones", hecho: true }, { texto: "Funciones", hecho: false }]);
+});
+prueba("Recuperaciones", "propone recuperar la evaluación anterior", function () {
+  igual(["2026-12-10", "2027-01-15", "2027-04-10", "2027-07-01"].map(evaluacionARecuperar), [1, 1, 2, 3]);
+});
+prueba("Recuperaciones", "con un 5 está recuperada; con menos, sigue pendiente", function () {
+  let r = recuDePrueba();
+  ponerNotaRecu(r, 5);
+  igual([r.recuperada, recusPendientes().length, notaDeExamen("e1").nota], [true, 0, 5]);
+  r = recuDePrueba({ temas: [{ texto: "Polinomios", hecho: true }] });
+  ponerNotaRecu(r, 4.9);
+  igual([r.recuperada, r.examenId, r.temas[0].hecho, recusPendientes().length], [false, null, false, 1]);
+});
+prueba("Recuperaciones", "la nota de recuperación no cambia la media", function () {
+  estado.notas = [{ id: "n", asignatura: "Matemáticas", nota: 4, evaluacion: 1 }];
+  ponerNotaRecu(recuDePrueba(), 8);
+  igual(mediaAsignatura(notasDe("Matemáticas")), 4);
+});
+prueba("Recuperaciones", "al terminar la sesión se marca solo el tema estudiado", function () {
+  const r = recuDePrueba();
+  temasDeLaSesion({ recuId: "r1", temas: ["Polinomios"], planId: null });
+  igual(r.temas.map(function (t) { return t.hecho; }), [true, false]);
+  igual(temasDeLaSesion({ planId: null }), "");
+});
+prueba("Recuperaciones", "«¿Qué estudio hoy?» propone el tema que toca, sin repetir el examen", function () {
+  recuDePrueba();
+  const c = queEstudioHoy(hoy());
+  igual(c.map(function (x) { return x.tipo + ":" + x.titulo; }), ["recu:Polinomios"]);
+});
+prueba("Recuperaciones", "una copia de seguridad antigua (sin recuperaciones) funciona", function () {
+  igual(limpiarIds({ sesiones: [], notas: [{ id: "a", nota: 5 }] }).recuperaciones, []);
+});
+prueba("Notas", "los porcentajes se cuentan por separado en cada evaluación", function () {
+  estado.notas = [{ id: "a", asignatura: "Inglés", nota: 4, porcentaje: 100, evaluacion: 1 }, { id: "b", asignatura: "Inglés", nota: 8, porcentaje: 40, evaluacion: 2 }];
+  igual([1, 2, 3].map(function (ev) { return porcentajeUsado(otrasNotas("Inglés", ev, "")); }), [100, 40, 0]);
+  igual(mediaAsignatura(notasDe("Inglés")), 6);
+});
+
 // ---------- Ejecutar todas ----------
 function ejecutarPruebas() {
   const guardado = estado;

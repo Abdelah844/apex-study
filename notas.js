@@ -1,6 +1,8 @@
 // =====================================================
 // APIX STUDY · MIS NOTAS
-// Cada nota: { id, asignatura, nombre, nota, porcentaje, examenId }
+// Cada nota: { id, asignatura, nombre, nota, porcentaje, evaluacion, examenId }
+//   evaluacion: 1, 2 o 3 (0 = sin evaluación, como las notas antiguas).
+//               Los porcentajes se cuentan por separado en cada evaluación.
 //   nota: de 0 a 10
 //   porcentaje: cuánto cuenta en la nota final (ej: 30 = 30 %).
 //               Viene en los criterios de evaluación de cada asignatura.
@@ -14,6 +16,38 @@
 // =====================================================
 
 let vistaProgreso = "estudio";   // "estudio" o "notas"
+let filtroEvaluacion = "todas";  // "todas", 1, 2 o 3 (qué notas se ven)
+
+// Desplegable de evaluación. conVacio = true añade "Sin evaluación"
+function selectorEvaluacion(id, valor, conVacio) {
+  let html = '<select id="' + id + '">';
+  if (conVacio) html += '<option value="0"' + (valor ? '' : ' selected') + '>Sin evaluación</option>';
+  for (const n of [1, 2, 3]) html += '<option value="' + n + '"' + (n === valor ? ' selected' : '') + '>' + n + 'ª evaluación</option>';
+  return html + '</select>';
+}
+
+// Separa las notas por evaluación: [[notas de la 1ª], [notas de la 2ª]...]
+function porEvaluacion(lista) {
+  const grupos = [];
+  for (const ev of [0, 1, 2, 3]) {
+    const grupo = lista.filter(function (n) { return (n.evaluacion || 0) === ev; });
+    if (grupo.length) grupos.push(grupo);
+  }
+  return grupos;
+}
+
+// Media de una asignatura: la media de sus evaluaciones
+function mediaAsignatura(lista) {
+  const grupos = porEvaluacion(lista);
+  let suma = 0;
+  for (const g of grupos) suma += mediaDe(g);
+  return grupos.length ? suma / grupos.length : 0;
+}
+
+// Las notas que se ven según el filtro
+function notasVisibles(asignatura) {
+  return notasDe(asignatura).filter(function (n) { return filtroEvaluacion === "todas" || n.evaluacion === filtroEvaluacion; });
+}
 
 function notasDe(asignatura) {
   return (estado.notas || []).filter(function (n) { return n.asignatura === asignatura; });
@@ -94,7 +128,7 @@ function textoNecesitas(lista, objetivo) {
 // ---------- Vista de notas (dentro de Progreso) ----------
 function vistaNotasHTML() {
   const objetivo = estado.objetivoNota || 5;
-  const asigs = asignaturasConNotas();
+  const asigs = asignaturasConNotas().filter(function (a) { return notasVisibles(a).length > 0; });
 
   let chips = "";
   for (const o of [5, 6, 7, 8, 9]) {
@@ -102,6 +136,17 @@ function vistaNotasHTML() {
   }
   let html = '<div class="card stack tight"><p class="label">Tu objetivo</p><div class="chips">' + chips + '</div></div>';
 
+  // Elegir evaluación (solo si alguna nota tiene evaluación puesta)
+  if ((estado.notas || []).some(function (n) { return n.evaluacion; })) {
+    html += '<div class="chips">' + ["todas", 1, 2, 3].map(function (f) {
+      return '<button class="chip ' + (f === filtroEvaluacion ? "on" : "") + '" data-act="filtro-evaluacion" data-f="' + f + '">' + (f === "todas" ? "Todas" : f + "ª eval.") + '</button>';
+    }).join("") + '</div>';
+  }
+
+  if (!asigs.length && filtroEvaluacion !== "todas") {
+    return html + '<div class="card"><p class="vacio">No tienes notas de la ' + filtroEvaluacion + 'ª evaluación.</p></div>' +
+      '<button class="btn" data-act="nueva-nota">+ Añadir nota</button>';
+  }
   if (!asigs.length) {
     return html + '<div class="card stack tight"><p class="vacio">Apunta las notas de tus exámenes y trabajos con lo que cuenta cada una (%). Te digo qué necesitas sacar para aprobar.</p></div>' +
       '<button class="btn" data-act="nueva-nota">+ Añadir nota</button>';
@@ -109,9 +154,9 @@ function vistaNotasHTML() {
 
   // Media general: la media de las medias de cada asignatura
   let sumaMedias = 0;
-  for (const a of asigs) sumaMedias += mediaDe(notasDe(a));
+  for (const a of asigs) sumaMedias += mediaAsignatura(notasVisibles(a));
   const general = sumaMedias / asigs.length;
-  const suspensas = asigs.filter(function (a) { return mediaDe(notasDe(a)) < 5; }).length;
+  const suspensas = asigs.filter(function (a) { return mediaAsignatura(notasVisibles(a)) < 5; }).length;
 
   html += '<div class="grid3">' +
     '<div class="card"><p class="label">Media</p><p class="big-num num" style="color:' + colorNota(general) + '">' + formatoNota(general) + '</p><p class="muted small">general</p></div>' +
@@ -121,13 +166,15 @@ function vistaNotasHTML() {
 
   // Una tarjeta por asignatura
   for (const a of asigs) {
-    const lista = notasDe(a);
-    const media = mediaDe(lista);
+    const lista = notasVisibles(a);
+    const media = mediaAsignatura(lista);
+    const grupos = porEvaluacion(lista);
+    const unaSola = grupos.length === 1;   // con varias evaluaciones a la vez no se puede calcular qué necesitas
     const usado = porcentajeUsado(lista);
 
     // Barra con el % de la nota que ya está decidido
     let barra = "";
-    if (usaPorcentaje(lista)) {
+    if (unaSola && usaPorcentaje(lista)) {
       barra = '<p class="muted small">Decidido el <b>' + usado + ' %</b> de la nota · queda el ' + Math.max(0, 100 - usado) + ' %</p>' +
         '<div class="bar"><i style="width:' + Math.min(100, usado) + '%;background:' + colorAsig(a) + '"></i></div>';
     }
@@ -139,38 +186,66 @@ function vistaNotasHTML() {
       '<div class="list">' + lista.map(function (n) {
         let cuenta = "Toca para poner cuánto cuenta (%)";
         if (n.porcentaje) cuenta = "Cuenta el " + n.porcentaje + " %";
+        if (n.evaluacion) cuenta = n.evaluacion + "ª eval. · " + cuenta;
         return '<div class="item nota-fila"><button class="grow nota-editar" data-act="editar-nota" data-id="' + n.id + '"><span class="name">' + esc(n.nombre) + '</span>' +
           '<span class="muted small">' + cuenta + '</span></button>' +
           '<b class="num" style="color:' + colorNota(n.nota) + '">' + formatoNota(n.nota) + '</b>' +
           '<button class="icon-btn mini" data-act="borrar-nota" data-id="' + n.id + '" aria-label="Borrar nota">×</button></div>';
       }).join("") + '</div>' +
-      '<p class="small necesitas">' + textoNecesitas(lista, objetivo) + '</p>' +
+      (unaSola ? '<p class="small necesitas">' + textoNecesitas(lista, objetivo) + '</p>' : '<p class="muted small">Elige una evaluación arriba para ver qué nota necesitas.</p>') +
+      avisoRecuNotas(a, grupos) +
       '<button class="btn-txt" data-act="nueva-nota" data-asig="' + esc(a) + '">+ Nota de ' + esc(a) + '</button></div>';
   }
   return html + '<button class="btn" data-act="nueva-nota">+ Añadir nota</button>';
 }
 
+// Debajo de cada asignatura: evaluaciones recuperadas y botón para apuntar las suspensas
+function avisoRecuNotas(asignatura, grupos) {
+  let html = "";
+  for (const r of estado.recuperaciones || []) {
+    const seVe = filtroEvaluacion === "todas" || r.evaluacion === filtroEvaluacion;
+    if (r.asignatura === asignatura && r.recuperada && seVe) html += '<p class="small">✓ ' + r.evaluacion + 'ª evaluación recuperada con un <b>' + formatoNota(r.notaFinal) + '</b></p>';
+  }
+  for (const g of grupos) {
+    const ev = g[0].evaluacion;
+    if (!ev || mediaDe(g) >= 5 || hayRecu(asignatura, ev)) continue;
+    html += '<button class="btn-txt" data-act="nueva-recu" data-asig="' + esc(asignatura) + '" data-ev="' + ev + '" data-nota="' + mediaDe(g).toFixed(2) + '">🔁 Apuntar recuperación de la ' + ev + 'ª</button>';
+  }
+  return html;
+}
+
 // ---------- Formulario (nueva nota o editar) ----------
+// Cuánto % queda libre en esa asignatura y evaluación (para ayudar)
+function ayudaPorcentaje(asig, evaluacion, id) {
+  const usado = porcentajeUsado(otrasNotas(asig, evaluacion, id));
+  if (!asig || !usado) return "Míralo en los criterios de evaluación (ej: exámenes 60 %, trabajos 30 %…). Si no lo sabes, déjalo vacío.";
+  return "En " + asig + (evaluacion ? " (" + evaluacion + "ª evaluación)" : "") + " ya llevas un " + usado + " % puesto. Te queda un " + Math.max(0, 100 - usado) + " %.";
+}
+
+// Las demás notas de la misma asignatura y evaluación
+function otrasNotas(asig, evaluacion, id) {
+  return notasDe(asig).filter(function (x) { return x.id !== id && (x.evaluacion || 0) === evaluacion; });
+}
+
 function hojaNota(asignatura, examen, id) {
   const n = id ? estado.notas.find(function (x) { return x.id === id; }) : null;
   let nombre = examen ? "Examen" + (examen.tema ? " · " + examen.tema : "") : "";
   if (n) nombre = n.nombre;
   const asig = n ? n.asignatura : (asignatura || "");
 
-  // Cuánto % queda libre en esa asignatura (para ayudar)
-  let ayuda = "Míralo en los criterios de evaluación (ej: exámenes 60 %, trabajos 30 %…). Si no lo sabes, déjalo vacío.";
-  if (asig) {
-    const otras = notasDe(asig).filter(function (x) { return !n || x.id !== n.id; });
-    const usado = porcentajeUsado(otras);
-    if (usado) ayuda = "En " + asig + " ya llevas un " + usado + " % puesto. Te queda un " + Math.max(0, 100 - usado) + " %.";
-  }
+  // Evaluación: la que tenía, la del día del examen o la de ahora
+  const deEntonces = evaluacionActual(examen ? examen.fecha : hoy());
+  let ev = deEntonces ? deEntonces.numero : 0;
+  if (n) ev = n.evaluacion || 0;
+  else if (!examen && filtroEvaluacion !== "todas") ev = filtroEvaluacion;
 
   abrirHoja('<div class="row between"><h2>' + (n ? "Editar nota" : "Nueva nota") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
     '<label class="f">Asignatura' + selectorAsig("noAsig", asig) + '</label>' +
+    '<label class="f">Evaluación' + selectorEvaluacion("noEval", ev, true) + '</label>' +
     '<label class="f">¿De qué es?<input id="noNombre" value="' + esc(nombre) + '" placeholder="Ej: examen tema 3, trabajo, exposición..." maxlength="50"></label>' +
     '<div class="dos"><label class="f">Nota (0 a 10)<input id="noNota" inputmode="decimal" placeholder="Ej: 7,5" maxlength="5" value="' + (n ? formatoNota(n.nota) : '') + '"></label>' +
     '<label class="f">Cuenta (%)<input id="noPorcentaje" inputmode="decimal" placeholder="Ej: 30" maxlength="5" value="' + (n && n.porcentaje ? formatoNota(n.porcentaje) : '') + '"></label></div>' +
-    '<p class="muted small">' + esc(ayuda) + '</p>' +
+    '<p class="muted small" id="noAyuda">' + esc(ayudaPorcentaje(asig, ev, n ? n.id : "")) + '</p>' +
     '<p class="err" id="noErr"></p>' +
     '<button class="btn" data-act="guardar-nota" data-examen="' + (examen ? examen.id : "") + '" data-id="' + (n ? n.id : "") + '">' + (n ? "Guardar cambios" : "Guardar nota") + '</button>');
 }
@@ -186,15 +261,15 @@ function guardarNota(examenId, id) {
   const asignatura = leerAsig("noAsig");
   const nota = leerNumero("noNota");
   const porcentaje = leerNumero("noPorcentaje");
+  const evaluacion = Number($("noEval").value);
 
   if (!asignatura) { $("noErr").textContent = "Elige la asignatura."; return; }
   if (nota === null || isNaN(nota) || nota < 0 || nota > 10) { $("noErr").textContent = "Escribe una nota entre 0 y 10."; return; }
   if (porcentaje !== null && (isNaN(porcentaje) || porcentaje <= 0 || porcentaje > 100)) { $("noErr").textContent = "El porcentaje tiene que ser entre 1 y 100."; return; }
 
-  // Los porcentajes de una asignatura no pueden pasar del 100 %
+  // Los porcentajes de una asignatura no pueden pasar del 100 % en cada evaluación
   if (porcentaje) {
-    const otras = notasDe(asignatura).filter(function (x) { return x.id !== id; });
-    const usado = porcentajeUsado(otras);
+    const usado = porcentajeUsado(otrasNotas(asignatura, evaluacion, id));
     if (usado + porcentaje > 100) {
       $("noErr").textContent = "En " + asignatura + " ya llevas un " + usado + " %. Esta nota puede contar como mucho un " + (100 - usado) + " %.";
       return;
@@ -204,34 +279,49 @@ function guardarNota(examenId, id) {
   estado.notas = estado.notas || [];
   if (id) {
     const n = estado.notas.find(function (x) { return x.id === id; });
-    Object.assign(n, { asignatura: asignatura, nombre: $("noNombre").value.trim() || "Nota", nota: nota, porcentaje: porcentaje });
+    Object.assign(n, { asignatura: asignatura, nombre: $("noNombre").value.trim() || "Nota", nota: nota, porcentaje: porcentaje, evaluacion: evaluacion });
     toast("✓ Nota cambiada");
   } else {
     estado.notas.push({
       id: nuevoId(), asignatura: asignatura, nombre: $("noNombre").value.trim() || "Nota",
-      nota: nota, porcentaje: porcentaje, peso: 1, examenId: examenId || null
+      nota: nota, porcentaje: porcentaje, evaluacion: evaluacion, peso: 1, examenId: examenId || null
     });
     toast(nota >= 5 ? "🎉 ¡Un " + formatoNota(nota) + "! Bien hecho" : "💪 Apuntado. El próximo lo sacas");
   }
   guardar(); cerrarHoja();
   vistaProgreso = "notas";
+  if (filtroEvaluacion !== evaluacion) filtroEvaluacion = "todas";   // para que se vea la nota que acabas de guardar
   irA("progreso");
+  if (!id) preguntarRecu(asignatura, evaluacion, nota);   // recuperaciones.js
 }
 
 // Nota que se puso a un examen (si la hay)
 function notaDeExamen(id) {
+  // Los exámenes de recuperación guardan su nota en el propio examen
+  const recu = estado.examenes.find(function (e) { return e.id === id && e.notaRecu !== undefined; });
+  if (recu) return { nota: recu.notaRecu };
   return (estado.notas || []).find(function (n) { return n.examenId === id; });
 }
+
+// Al cambiar la asignatura o la evaluación, actualiza cuánto % queda
+document.addEventListener("change", function (ev) {
+  if (ev.target.id !== "noAsig" && ev.target.id !== "noEval") return;
+  const asig = $("noAsig").value === "otra" ? "" : $("noAsig").value;
+  $("noAyuda").textContent = ayudaPorcentaje(asig, Number($("noEval").value), document.querySelector('[data-act="guardar-nota"]').dataset.id);
+});
 
 // ---------- Botones ----------
 const ACCIONES_NOTAS = {
   "vista-progreso": function (b) { vistaProgreso = b.dataset.v; pintarProgreso(); },
   "objetivo-nota": function (b) { estado.objetivoNota = Number(b.dataset.o); guardar(); pintarProgreso(); },
+  "filtro-evaluacion": function (b) { filtroEvaluacion = b.dataset.f === "todas" ? "todas" : Number(b.dataset.f); pintarProgreso(); },
   "nueva-nota": function (b) { hojaNota(b.dataset.asig, null, null); },
   "editar-nota": function (b) { hojaNota(null, null, b.dataset.id); },
   "nota-de-examen": function (b) {
     const e = estado.examenes.find(function (x) { return x.id === b.dataset.id; });
     cerrarCapa();
+    const recu = recuDelExamen(e.id);
+    if (recu) { hojaNotaRecu(recu.id); return; }
     hojaNota(e.asignatura, e, null);
   },
   "guardar-nota": function (b) { guardarNota(b.dataset.examen, b.dataset.id); },

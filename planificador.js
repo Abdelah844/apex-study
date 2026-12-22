@@ -129,12 +129,30 @@ function queEstudioHoy(fechaHoy) {
   for (const e of proximosExamenes()) {
     const dias = diasEntre(fechaHoy, e.fecha);
     if (dias > 7) continue;
+    const recu = recuDelExamen(e.id);
+    if (recu && temasPendientes(recu).length) continue;   // sale abajo, con el tema que toca
     const conPlanHoy = planesDelDia(fechaHoy).some(function (p) { return p.examenId === e.id && !p.hecho; });
     if (conPlanHoy) continue;
     cosas.push({
       tipo: "examen", puntos: 90 - dias * 4, titulo: e.tema || e.asignatura, asignatura: e.asignatura,
       texto: "Examen de " + e.asignatura + " " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : "en " + dias + " días")
     });
+  }
+
+  // Recuperaciones: el siguiente tema sin repasar
+  for (const r of recusPendientes()) {
+    const tema = temasPendientes(r)[0];
+    if (!tema) continue;
+    const conPlanHoy = planesDelDia(fechaHoy).some(function (p) { return p.recuId === r.id; });
+    if (conPlanHoy) continue;
+    const e = examenDeRecu(r);
+    const dias = e ? diasEntre(fechaHoy, e.fecha) : null;
+    if (dias !== null && dias < 0) continue;
+    let puntos = 50;
+    if (dias !== null && dias <= 7) puntos = 90 - dias * 4;
+    let texto = "Recuperación de " + r.asignatura;
+    if (dias !== null) texto += " " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : "en " + dias + " días");
+    cosas.push({ tipo: "recu", puntos: puntos, id: r.id, titulo: tema.texto, asignatura: r.asignatura, texto: texto });
   }
 
   // Tarjetas que tocan repasar hoy
@@ -157,12 +175,13 @@ function abrirQueEstudio() {
       '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
     return;
   }
-  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏" };
+  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁" };
   const lista = cosas.map(function (c, i) {
     let boton = "";
     if (c.tipo === "plan") boton = '<button class="btn auto" data-act="empezar-plan" data-id="' + c.id + '">▶ Empezar</button>';
     if (c.tipo === "deber") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Hacer: " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="25">▶ Hacerlo</button>';
     if (c.tipo === "examen") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Repasar " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="45">▶ Repasar</button>';
+    if (c.tipo === "recu") boton = '<button class="btn auto" data-act="estudiar-recu" data-id="' + c.id + '">▶ Estudiar</button>';
     if (c.tipo === "tarjetas") boton = '<button class="btn auto" data-act="repasar-ya">▶ Repasar</button>';
     return '<div class="item"><div class="dia-caja"><b>' + (i + 1) + '</b></div>' +
       '<div class="grow"><span class="name">' + iconos[c.tipo] + ' ' + esc(c.titulo) + '</span><p class="muted small">' + esc(c.texto) + '</p></div>' +

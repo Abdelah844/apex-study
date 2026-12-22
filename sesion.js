@@ -199,6 +199,7 @@ function terminarSesion() {
   let plan = estado.planes.find(function (p) { return p.id === s.planId; });
   if (!plan) plan = planesDelDia(hoy()).find(function (p) { return !p.hecho && esPlanEstudio(p); });
   if (plan) { plan.hecho = true; cancelarAvisosPlan(plan.id); }
+  const textoRecu = temasDeLaSesion(s);   // recuperaciones.js: marca el tema como repasado
 
   estado.sesionActual = null;
   rondasSeguidas++;
@@ -217,6 +218,7 @@ function terminarSesion() {
   const subida = comprobarSubida();   // "¡Subes a Oro I!" o ""
   mostrarCapa('<div class="msg">' + apixSVG("campeon", "xl") + '<p class="label">Sesión completada</p><h1>¡Objetivo cumplido!</h1>' +
     '<p><b>' + s.min + ' min</b> de «' + esc(s.objetivo) + '»</p><p class="muted">' + extra + '</p>' +
+    (textoRecu ? '<p class="small">' + esc(textoRecu) + '</p>' : '') +
     '<p class="big-num">🔥 ' + rachaActual() + ' ' + (rachaActual() === 1 ? "día" : "días") + '</p>' +
     '<p><span class="pill ok">+' + xpGanada + ' XP</span>' + (xpGanada === 0 ? ' <span class="muted small">(ya llegaste al máximo de hoy)</span>' : '') + '</p>' +
     (subida ? '<p class="subida">' + subida + '</p>' : '') +

@@ -117,7 +117,11 @@ const ACCIONES = {
   "vista-agenda": function (b) { vistaAgenda = b.dataset.v; pintarAgenda(); },
   "nuevo-examen": function (b) { hojaExamen(b.dataset.fecha, null); },
   "guardar-examen": function (b) { guardarExamen(b.dataset.id); },
-  "editar-examen": function (b) { hojaExamen(null, b.dataset.id); },
+  "editar-examen": function (b) {
+    const recu = recuDelExamen(b.dataset.id);
+    if (recu) hojaRecu(recu.id);   // es una recuperación: tiene su propio formulario
+    else hojaExamen(null, b.dataset.id);
+  },
   "editar-plan": function (b) { hojaPlan(null, null, b.dataset.id); },
   "antes-plan": function (b) {
     antesElegido = Number(b.dataset.a);
@@ -125,6 +129,9 @@ const ACCIONES = {
   },
   "borrar-examen": function (b) {
     if (!confirm("¿Borrar este examen?")) return;
+    const recu = recuDelExamen(b.dataset.id);
+    if (recu) quitarPlanesDeRecu(recu.id);   // la recuperación se queda, pero sin fecha
+    if (recu) recu.examenId = null;
     estado.examenes = estado.examenes.filter(function (e) { return e.id !== b.dataset.id; });
     cancelarAvisosExamenNube(b.dataset.id);
     guardar(); pintar();
@@ -132,6 +139,8 @@ const ACCIONES = {
   "nuevo-plan": function (b) { hojaPlan(b.dataset.fecha, null); },
   "plan-de-examen": function (b) {
     cerrarCapa();
+    const recu = recuDelExamen(b.dataset.id);
+    if (recu && temasPendientes(recu).length) { abrirPlanRecu(recu.id); return; }   // reparte sus temas
     abrirPlanExamen(b.dataset.id);   // Apix propone un plan de varias sesiones (planificador.js)
   },
   "tiempo-plan": function (b) {
@@ -192,7 +201,7 @@ const ACCIONES = {
 };
 
 // Añadimos los botones del horario semanal (están en horario.js)
-Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_GENERADOR, ACCIONES_LECTOR, ACCIONES_CURSO);
+Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_GENERADOR, ACCIONES_LECTOR, ACCIONES_CURSO, ACCIONES_RECUPERACIONES);
 
 // Un solo "escuchador" para todos los clics de la app
 document.addEventListener("click", function (ev) {

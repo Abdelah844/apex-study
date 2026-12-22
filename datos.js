@@ -15,7 +15,8 @@ function datosVacios() {
     planes: [],      // { id, objetivo, asignatura, fecha, hora, min, hecho, avisado }
     horario: [],     // { id, titulo, tipo, asignatura, dia, inicio, fin } (ver horario.js)
     deberes: [],     // { id, titulo, asignatura, fecha, hecho } (ver deberes.js)
-    notas: [],       // { id, asignatura, nombre, nota, peso, examenId } (ver notas.js)
+    notas: [],       // { id, asignatura, nombre, nota, porcentaje, evaluacion, examenId } (ver notas.js)
+    recuperaciones: [],  // evaluaciones por recuperar (ver recuperaciones.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
@@ -311,13 +312,19 @@ function tocaRecordarCopia(e, fechaHoy) {
 // Limpia una copia que viene de un archivo: los "id" solo pueden tener letras, números, "-" y "_".
 // Así un archivo trucado no puede meter código en la app a través de los id.
 function limpiarIds(datos) {
-  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas"];
+  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones"];
   for (const nombre of listas) {
     if (!Array.isArray(datos[nombre])) { datos[nombre] = []; continue; }
     for (const x of datos[nombre]) {
       x.id = String(x.id || nuevoId()).replace(/[^a-zA-Z0-9_-]/g, "");
       if (x.examenId) x.examenId = String(x.examenId).replace(/[^a-zA-Z0-9_-]/g, "");
+      if (x.recuId) x.recuId = String(x.recuId).replace(/[^a-zA-Z0-9_-]/g, "");
+      if (x.evaluacion !== undefined) x.evaluacion = Number(x.evaluacion) || 0;
     }
+  }
+  for (const r of datos.recuperaciones) {
+    if (!Array.isArray(r.temas)) r.temas = [];
+    if (r.notaAnterior === undefined) r.notaAnterior = null;
   }
   if (!Array.isArray(datos.sesiones)) datos.sesiones = [];
   return datos;

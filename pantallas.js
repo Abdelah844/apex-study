@@ -116,6 +116,7 @@ function pintarInicio() {
       '<div class="dos" style="margin-top:10px"><button class="btn" data-act="ir" data-tab="estudiar">Estudiar</button>' +
       '<button class="btn-sec" data-act="estudio-rapido">▶ 25 min ya</button></div>' +
     '</div>' +
+    tarjetaRecusInicio() +     // recuperaciones.js
     tarjetaHorarioHoy() +
     tarjetaDeberesInicio() +
     '<div class="card"><div class="row between"><h2>Planes</h2><button class="btn-txt" data-act="nuevo-plan">+ Nuevo</button></div>' +
@@ -182,6 +183,7 @@ function pintarAgenda() {
       (futuros.length ? futuros.map(function (e) { return filaExamen(e, true); }).join("") : '<p class="vacio">No tienes exámenes apuntados.</p>') +
       '</div></div>' +
       '<button class="btn" data-act="nuevo-examen">+ Añadir examen</button>' +
+      tarjetaRecusAgenda() +   // recuperaciones.js
       (pasados.length ? '<div class="card"><p class="label">Ya pasados</p><div class="list">' + pasados.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '');
   } else if (vistaAgenda === "deberes") {
     contenido = vistaDeberesHTML();
