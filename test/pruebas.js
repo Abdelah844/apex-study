@@ -939,6 +939,20 @@ prueba("Boletín", "cada curso va por separado", function () {
   igual(crearFilaBoletin("Música", cursoActual()).ev1, 8);
   igual(estado.boletin.length, 2);
 });
+prueba("Boletín", "tus asignaturas salen solas y «Todas» no cuenta como asignatura", function () {
+  estado.misAsignaturas = ["Python", "Todas", "Som"];
+  igual(asignaturasBoletin(cursoActual()), ["Python", "Som"]);
+  igual(gruposAsignaturas()["Mis asignaturas"], ["Python", "Som"]);
+  igual(anadirMiAsignatura("todas"), false);
+});
+prueba("Boletín", "quitar una asignatura no borra sus notas", function () {
+  estado.misAsignaturas = ["Python"];
+  crearFilaBoletin("Python", cursoActual()).ev1 = 7;
+  igual(cambiarAsigBoletin("Python"), false);
+  igual(asignaturasBoletin(cursoActual()), []);
+  igual(cambiarAsigBoletin("Python"), true);
+  igual(filaBoletin("Python", cursoActual()).ev1, 7);
+});
 prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
   const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);

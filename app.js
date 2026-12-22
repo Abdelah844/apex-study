@@ -56,6 +56,7 @@ const ACCIONES = {
   "anadir-mi-asig": function () {
     const nombre = $("nuevaAsig").value.trim();
     if (!nombre) { $("asigErr").textContent = "Escribe el nombre de la asignatura."; return; }
+    if (esPalabraTodas(nombre)) { $("asigErr").textContent = "Escribe una asignatura concreta."; return; }
     if (!anadirMiAsignatura(nombre)) { $("asigErr").textContent = "Esa ya la tienes."; return; }
     guardar(); hojaAjustes();
     toast("📘 " + nombre + " añadida");

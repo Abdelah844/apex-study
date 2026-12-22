@@ -18,6 +18,7 @@ function datosVacios() {
     notas: [],       // { id, asignatura, nombre, nota, porcentaje, evaluacion, examenId } (ver notas.js)
     recuperaciones: [],  // evaluaciones por recuperar (ver recuperaciones.js)
     boletin: [],         // notas de la 1ª, 2ª, 3ª evaluación y final (ver boletin.js)
+    boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
@@ -246,7 +247,7 @@ const ASIGNATURAS = {
 //   Primero "Mis asignaturas"; luego ESO y/o Bachillerato (en FP solo las tuyas)
 function gruposAsignaturas() {
   const grupos = {};
-  const mias = estado.misAsignaturas || [];
+  const mias = (estado.misAsignaturas || []).filter(function (a) { return !esPalabraTodas(a); });
   if (mias.length) grupos["Mis asignaturas"] = mias;
   const nivel = estado.nivel || "todos";
   if (nivel === "eso" || nivel === "todos") grupos["ESO"] = ASIGNATURAS["ESO"];
@@ -286,7 +287,7 @@ function leerAsig(id) {
 
 // Añade una asignatura a "Mis asignaturas" (si no estaba ya)
 function anadirMiAsignatura(nombre) {
-  if (!nombre) return false;
+  if (!nombre || esPalabraTodas(nombre)) return false;   // "Todas" no es una asignatura (boletin.js)
   estado.misAsignaturas = estado.misAsignaturas || [];
   const yaEsta = estado.misAsignaturas.some(function (a) { return a.toLowerCase() === nombre.toLowerCase(); });
   if (yaEsta) return false;
@@ -323,6 +324,7 @@ function limpiarIds(datos) {
       if (x.evaluacion !== undefined) x.evaluacion = Number(x.evaluacion) || 0;
     }
   }
+  if (!Array.isArray(datos.boletinQuitadas)) datos.boletinQuitadas = [];
   for (const f of datos.boletin) {
     f.curso = Number(f.curso) || 0;
     for (const clave of ["ev1", "ev2", "ev3", "final"]) if (typeof f[clave] !== "number") f[clave] = null;

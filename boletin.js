@@ -74,12 +74,15 @@ function textoFinal(fila, objetivo) {
   return "Para un " + objetivo + " final necesitas un " + formatoNota(redondeada) + (quedan > 1 ? " de media en las que quedan." : " en la que queda.");
 }
 
-// Asignaturas de este curso: las del boletín y las que ya usas en notas y recuperaciones
+// Asignaturas de este curso. Salen solas: las tuyas, las del boletín
+// y las que ya usas en notas y recuperaciones (menos las que hayas quitado)
 function asignaturasBoletin(curso) {
   const lista = [];
-  function anadir(nombre) { if (nombre && !lista.includes(nombre)) lista.push(nombre); }
+  const quitadas = curso === cursoActual() ? (estado.boletinQuitadas || []) : [];
+  function anadir(nombre) { if (nombre && !lista.includes(nombre) && !quitadas.includes(nombre)) lista.push(nombre); }
   for (const f of estado.boletin || []) if (f.curso === curso) anadir(f.asignatura);
   if (curso === cursoActual()) {
+    for (const a of estado.misAsignaturas || []) if (!esPalabraTodas(a)) anadir(a);
     for (const n of estado.notas || []) anadir(n.asignatura);
     for (const r of estado.recuperaciones || []) if (cursoDeRecu(r) === curso) anadir(r.asignatura);
   }
@@ -113,7 +116,8 @@ function tarjetaBoletin() {
   const curso = cursoVisto || cursoActual();
   const asigs = asignaturasBoletin(curso);
   const cursos = cursosConBoletin();
-  let html = '<div class="card stack tight"><div class="row between"><h2>Mi boletín</h2><button class="btn-txt" data-act="nueva-boletin">+ Asignatura</button></div>';
+  let html = '<div class="card stack tight"><div class="row between"><h2>Mi boletín</h2>' +
+    (curso === cursoActual() ? '<button class="btn-txt" data-act="elegir-boletin">Asignaturas</button>' : '') + '</div>';
 
   if (cursos.length > 1) {
     html += '<div class="chips">' + cursos.map(function (c) {
@@ -121,7 +125,8 @@ function tarjetaBoletin() {
     }).join("") + '</div>';
   }
   if (!asigs.length) {
-    return html + '<p class="vacio">Añade tus asignaturas y pon la nota de cada evaluación. Apix te dice cómo va la final.</p></div>';
+    return html + '<p class="vacio">Elige tus asignaturas y pon la nota de cada evaluación. Apix te dice cómo va la final.</p>' +
+      '<button class="btn" data-act="elegir-boletin">Elegir mis asignaturas</button></div>';
   }
 
   let hayAproximada = false;
@@ -150,10 +155,73 @@ function tarjetaBoletin() {
   return html + '</div>';
 }
 
+// ---------- ELEGIR ASIGNATURAS ----------
+// "Todas" no es una asignatura, aunque alguien la escriba en "Otra…"
+function esPalabraTodas(nombre) {
+  return ["todas", "todos", "todo", "todas las asignaturas"].includes(nombre.trim().toLowerCase());
+}
+
+// Pone o quita una asignatura del boletín. Al quitarla, sus notas no se borran.
+// Devuelve true si ahora está puesta
+function cambiarAsigBoletin(nombre) {
+  const curso = cursoActual();
+  const quitadas = estado.boletinQuitadas || [];
+  if (asignaturasBoletin(curso).includes(nombre)) {
+    estado.boletinQuitadas = quitadas.concat([nombre]);
+    return false;
+  }
+  estado.boletinQuitadas = quitadas.filter(function (a) { return a !== nombre; });
+  crearFilaBoletin(nombre, curso);
+  return true;
+}
+
+// Todas las asignaturas a la vista: un toque la pone y otro la quita
+function hojaElegirBoletin() {
+  const puestas = asignaturasBoletin(cursoActual());
+  const grupos = gruposAsignaturas();   // datos.js
+  const vistas = [];
+  function chips(lista) {
+    return '<div class="chips">' + lista.map(function (a) {
+      vistas.push(a);
+      const puesta = puestas.includes(a);
+      return '<button class="chip chip-asig' + (puesta ? " on" : "") + '" data-act="poner-asig-boletin" data-asig="' + esc(a) + '" aria-pressed="' + puesta + '">' + esc(a) + '</button>';
+    }).join("") + '</div>';
+  }
+  let html = "";
+  for (const g in grupos) {
+    const lista = grupos[g].filter(function (a) { return !vistas.includes(a) && !esPalabraTodas(a); });
+    if (lista.length) html += '<p class="label">' + g + '</p>' + chips(lista);
+  }
+  // Las que están en el boletín pero no en las listas
+  const resto = puestas.filter(function (a) { return !vistas.includes(a); });
+  if (resto.length) html = '<p class="label">En tu boletín</p>' + chips(resto) + html;
+
+  abrirHoja('<div class="row between"><h2>Tus asignaturas</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    '<p class="muted small">Toca para ponerlas o quitarlas del boletín. Si quitas una, sus notas no se borran.</p>' + html +
+    '<div class="row"><input id="boNueva" class="grow" maxlength="40" placeholder="¿Falta alguna? Escríbela" aria-label="Asignatura nueva"><button class="btn-sec" data-act="anadir-asig-boletin">Añadir</button></div>' +
+    '<p class="err" id="boErr"></p>' +
+    '<button class="btn" data-act="cerrar-hoja">Listo</button>');
+}
+
+function anadirAsigBoletin() {
+  const nombre = $("boNueva").value.trim();
+  if (!nombre) { $("boErr").textContent = "Escribe el nombre de la asignatura."; return; }
+  if (esPalabraTodas(nombre)) { $("boErr").textContent = "Escribe una asignatura concreta."; return; }
+  anadirMiAsignatura(nombre);   // datos.js: también sale en el resto de la app
+  // Si ya la tenías escrita de otra forma ("inglés" / "Inglés"), usamos la que ya estaba
+  const guardada = estado.misAsignaturas.find(function (a) { return a.toLowerCase() === nombre.toLowerCase(); });
+  if (!asignaturasBoletin(cursoActual()).includes(guardada)) cambiarAsigBoletin(guardada);
+  guardar(); pintar(); hojaElegirBoletin();
+}
+
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Enter" && ev.target.id === "boNueva") anadirAsigBoletin();
+});
+
 // ---------- 3. UNA ASIGNATURA ----------
 function hojaBoletin(asignatura) {
   const curso = cursoVisto || cursoActual();
-  const fila = asignatura ? filaBoletin(asignatura, curso) : null;
+  const fila = filaBoletin(asignatura, curso);
   function caja(clave, texto) {
     const nota = fila ? fila[clave] : null;
     return '<label class="f">' + texto + '<input id="bo-' + clave + '" inputmode="decimal" maxlength="5" placeholder="Aún no" value="' + (nota === null ? '' : formatoNota(nota)) + '"></label>';
@@ -166,37 +234,33 @@ function hojaBoletin(asignatura) {
       if (nota !== null && nota < 5 && !hayRecu(asignatura, ev)) recus += botonRecuBoletin(asignatura, ev, nota);
     }
   }
-  abrirHoja('<div class="row between"><h2>' + (asignatura ? esc(asignatura) : "Nueva asignatura") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    (asignatura ? '' : '<label class="f">Asignatura' + selectorAsig("boAsig", "") + '</label>') +
+  abrirHoja('<div class="row between"><h2>' + esc(asignatura) + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
     '<p class="muted small">Las notas de tu boletín. Deja vacías las que aún no tengas.</p>' +
     '<div class="dos">' + caja("ev1", "1ª evaluación") + caja("ev2", "2ª evaluación") + '</div>' +
     '<div class="dos">' + caja("ev3", "3ª evaluación") + caja("final", "Final") + '</div>' +
     (fila && textoFinal(fila, estado.objetivoNota || 5) ? '<p class="small necesitas">' + textoFinal(fila, estado.objetivoNota || 5) + '</p>' : '') +
     recus +
     '<p class="err" id="boErr"></p>' +
-    '<button class="btn" data-act="guardar-boletin" data-asig="' + esc(asignatura || "") + '">Guardar</button>' +
+    '<button class="btn" data-act="guardar-boletin" data-asig="' + esc(asignatura) + '">Guardar</button>' +
     (fila ? '<button class="btn-sec btn-danger full" data-act="borrar-boletin" data-asig="' + esc(asignatura) + '">Quitar estas notas</button>' : ''));
 }
 
 function guardarBoletin(asignatura) {
   const curso = cursoVisto || cursoActual();
-  const nombre = asignatura || leerAsig("boAsig");
-  if (!nombre) { $("boErr").textContent = "Elige la asignatura."; return; }
-  if (!asignatura && filaBoletin(nombre, curso)) { $("boErr").textContent = "Esa ya está en tu boletín. Tócala para cambiarla."; return; }
   const notas = {};
   for (const clave of ["ev1", "ev2", "ev3", "final"]) {
     notas[clave] = leerNotaBoletin("bo-" + clave);
     if (notas[clave] === "mal") { $("boErr").textContent = "Las notas van de 0 a 10."; return; }
   }
-  const antes = Object.assign({}, filaBoletin(nombre, curso));
-  const fila = Object.assign(crearFilaBoletin(nombre, curso), notas);
+  const antes = Object.assign({}, filaBoletin(asignatura, curso));
+  const fila = Object.assign(crearFilaBoletin(asignatura, curso), notas);
   guardar(); cerrarHoja(); pintar();
   toast("✓ Boletín guardado");
 
   // Suspensos nuevos
   const suspensos = [];
   for (const ev of [1, 2, 3]) {
-    if (fila["ev" + ev] !== antes["ev" + ev]) suspensos.push({ asignatura: nombre, evaluacion: ev, nota: fila["ev" + ev] });
+    if (fila["ev" + ev] !== antes["ev" + ev]) suspensos.push({ asignatura: asignatura, evaluacion: ev, nota: fila["ev" + ev] });
   }
   ofrecerRecus(suspensos, curso);
 }
@@ -216,7 +280,7 @@ function hojaRellenar(ev) {
       '<input id="rb-' + i + '" class="caja-nota" data-asig="' + esc(a) + '" inputmode="decimal" maxlength="5" placeholder="–" value="' + (nota === null ? '' : formatoNota(nota)) + '"></div>';
   }).join("");
   abrirHoja('<div class="row between"><h2>' + (ev === "final" ? "Notas finales" : ev + "ª evaluación") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    '<p class="muted small">Copia aquí las notas de tu boletín. ¿Falta una asignatura? Añádela antes con «+ Asignatura».</p>' +
+    '<p class="muted small">Copia aquí las notas de tu boletín. ¿Falta una asignatura? Añádela antes en «Asignaturas».</p>' +
     '<div class="card list">' + filas + '</div>' +
     '<p class="err" id="rbErr"></p>' +
     '<button class="btn" data-act="guardar-rellenar" data-ev="' + ev + '">Guardar notas</button>');
@@ -264,7 +328,14 @@ function ofrecerRecus(cambios, curso) {
 
 // ---------- Botones ----------
 const ACCIONES_BOLETIN = {
-  "nueva-boletin": function () { hojaBoletin(""); },
+  "elegir-boletin": function () { hojaElegirBoletin(); },
+  "poner-asig-boletin": function (b) {
+    const puesta = cambiarAsigBoletin(b.dataset.asig);
+    guardar(); pintar();
+    b.classList.toggle("on", puesta);
+    b.setAttribute("aria-pressed", puesta);
+  },
+  "anadir-asig-boletin": function () { anadirAsigBoletin(); },
   "editar-boletin": function (b) { hojaBoletin(b.dataset.asig); },
   "guardar-boletin": function (b) { guardarBoletin(b.dataset.asig); },
   "borrar-boletin": function (b) {
