@@ -953,6 +953,14 @@ prueba("Boletín", "quitar una asignatura no borra sus notas", function () {
   igual(cambiarAsigBoletin("Python"), true);
   igual(filaBoletin("Python", cursoActual()).ev1, 7);
 });
+prueba("Boletín", "el resumen cuenta las suspensas, menos las recuperadas", function () {
+  const notas = { "Aplicaciones Web": 1, "Digitalización": 5, "Inglés": 6, "Ipe 2": 6, "Python": 3, "Redes Locales": 5, "Seguridad Informática": 3, "Som": 7, "Sostenibilidad": 6 };
+  for (const a in notas) crearFilaBoletin(a, cursoActual()).ev1 = notas[a];
+  igual(resumenEvaluacion(cursoActual(), 1), { media: 42 / 9, suspensas: 3 });
+  igual(resumenEvaluacion(cursoActual(), 2), null);
+  estado.recuperaciones = [{ id: "r", asignatura: "Python", evaluacion: 1, recuperada: true, notaFinal: 6, temas: [] }];
+  igual(resumenEvaluacion(cursoActual(), 1).suspensas, 2);
+});
 prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
   const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);

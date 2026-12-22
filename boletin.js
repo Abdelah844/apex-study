@@ -105,7 +105,36 @@ function leerNotaBoletin(id) {
   return n;
 }
 
+// Resumen de una evaluación: su media y cuántas te quedan suspensas (las recuperadas no cuentan).
+// Devuelve null si aún no tiene notas
+function resumenEvaluacion(curso, ev) {
+  let suma = 0, cuantas = 0, suspensas = 0;
+  for (const a of asignaturasBoletin(curso)) {
+    const fila = filaBoletin(a, curso);
+    const nota = fila ? fila[ev === "final" ? "final" : "ev" + ev] : null;
+    if (nota === null) continue;
+    suma += nota;
+    cuantas++;
+    if (nota < 5 && !recuAprobada(a, ev, curso)) suspensas++;
+  }
+  return cuantas ? { media: suma / cuantas, suspensas: suspensas } : null;
+}
+
 // ---------- 2. LA TABLA (Progreso → Mis notas) ----------
+// Una línea por cada evaluación con notas: "1ª evaluación: media 4,67 · 3 suspensas"
+function lineasResumen(curso) {
+  let html = "";
+  for (const ev of [1, 2, 3, "final"]) {
+    const r = resumenEvaluacion(curso, ev);
+    if (!r) continue;
+    let texto = "todo aprobado 🎉";
+    if (r.suspensas) texto = r.suspensas + (r.suspensas === 1 ? " suspensa" : " suspensas");
+    html += '<p class="small"><b>' + (ev === "final" ? "Final" : ev + "ª evaluación") + ':</b> media <b style="color:' + colorNota(r.media) + '">' + formatoNota(r.media) + '</b>' +
+      ' · <span style="color:' + (r.suspensas ? "var(--danger)" : "var(--good)") + '">' + texto + '</span></p>';
+  }
+  return html;
+}
+
 function celdaNota(nota, asterisco) {
   if (nota === null) return '<span class="muted">–</span>';
   const unDecimal = Math.floor(nota * 10 + 0.000001) / 10;   // hacia abajo: un 4,96 no debe parecer un 5
@@ -129,6 +158,7 @@ function tarjetaBoletin() {
       '<button class="btn" data-act="elegir-boletin">Elegir mis asignaturas</button></div>';
   }
 
+  html += lineasResumen(curso);
   let hayAproximada = false;
   const filas = asigs.map(function (a) {
     const fila = filaBoletin(a, curso) || { asignatura: a, curso: curso, ev1: null, ev2: null, ev3: null, final: null };

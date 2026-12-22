@@ -157,12 +157,10 @@ function vistaNotasHTML() {
   let sumaMedias = 0;
   for (const a of asigs) sumaMedias += mediaAsignatura(notasVisibles(a));
   const general = sumaMedias / asigs.length;
-  const suspensas = asigs.filter(function (a) { return mediaAsignatura(notasVisibles(a)) < 5; }).length;
 
-  html += '<div class="grid3">' +
+  html += '<div class="dos">' +
     '<div class="card"><p class="label">Media</p><p class="big-num num" style="color:' + colorNota(general) + '">' + formatoNota(general) + '</p><p class="muted small">general</p></div>' +
     '<div class="card"><p class="label">Asignaturas</p><p class="big-num num">' + asigs.length + '</p><p class="muted small">con notas</p></div>' +
-    '<div class="card"><p class="label">Suspensas</p><p class="big-num num" style="color:' + (suspensas ? "var(--danger)" : "var(--good)") + '">' + suspensas + '</p><p class="muted small">ahora mismo</p></div>' +
     '</div>';
 
   // Una tarjeta por asignatura
