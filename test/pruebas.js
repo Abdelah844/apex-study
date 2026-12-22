@@ -852,6 +852,7 @@ prueba("Curso", "solo avisa del resumen cerca del fin y si no lo has visto", fun
 });
 
 // ---------- Recuperaciones ----------
+const TODOS = [0, 1, 2, 3, 4, 5, 6];
 function recuDePrueba(datos) {
   const r = Object.assign({ id: "r1", asignatura: "Matemáticas", evaluacion: 1, notaAnterior: 4, temas: [{ texto: "Polinomios", hecho: false }, { texto: "Ecuaciones", hecho: false }], examenId: "e1", recuperada: false, notaFinal: null }, datos);
   estado.recuperaciones = [r];
@@ -859,16 +860,16 @@ function recuDePrueba(datos) {
   return r;
 }
 prueba("Recuperaciones", "reparte un tema por sesión y deja el último día para repasar", function () {
-  const s = repartirTemas(["A", "B", "C", "D"], "2026-12-23", "2027-01-14");
-  igual(s.map(function (x) { return x.fecha; }), ["2026-12-23", "2026-12-28", "2027-01-02", "2027-01-07", "2027-01-13"]);
+  const s = repartirTemas(["A", "B", "C", "D"], diasParaEstudiar("2026-12-23", "2027-01-14", TODOS), []);
+  igual(s.map(function (x) { return x.fecha; }), ["2026-12-23", "2026-12-28", "2027-01-03", "2027-01-08", "2027-01-13"]);
   igual(s.map(function (x) { return x.temas.join(); }), ["A", "B", "C", "D", ""]);
   cierto(s[4].final);
 });
 prueba("Recuperaciones", "si hay más temas que días, los junta y no se deja ninguno", function () {
-  const s = repartirTemas(["A", "B", "C", "D", "E"], "2027-01-11", "2027-01-14");
+  const s = repartirTemas(["A", "B", "C", "D", "E"], diasParaEstudiar("2027-01-11", "2027-01-14", TODOS), []);
   igual(s.map(function (x) { return x.temas.length; }), [3, 2, 0]);
-  igual(repartirTemas(["A", "B"], "2027-01-13", "2027-01-14").map(function (x) { return x.temas.join(); }), ["A,B"]);
-  igual(repartirTemas(["A"], "2027-01-14", "2027-01-14"), []);
+  igual(repartirTemas(["A", "B"], ["2027-01-13"], []).map(function (x) { return x.temas.join(); }), ["A,B"]);
+  igual(repartirTemas(["A"], [], []), []);
 });
 prueba("Recuperaciones", "al editar los temas se conservan los ya repasados", function () {
   const t = leerTemas("Polinomios\n\n Ecuaciones \nPolinomios\nFunciones", [{ texto: "Ecuaciones", hecho: true }]);
@@ -908,6 +909,35 @@ prueba("Notas", "los porcentajes se cuentan por separado en cada evaluación", f
   estado.notas = [{ id: "a", asignatura: "Inglés", nota: 4, porcentaje: 100, evaluacion: 1 }, { id: "b", asignatura: "Inglés", nota: 8, porcentaje: 40, evaluacion: 2 }];
   igual([1, 2, 3].map(function (ev) { return porcentajeUsado(otrasNotas("Inglés", ev, "")); }), [100, 40, 0]);
   igual(mediaAsignatura(notasDe("Inglés")), 6);
+});
+
+prueba("Recuperaciones", "respeta los días elegidos y evita las fiestas", function () {
+  igual(diasParaEstudiar("2026-12-31", "2027-01-08", [1, 3, 5]), ["2027-01-04"]);   // el 1 y el 6 son fiesta
+  igual(diasParaEstudiar("2027-01-01", "2027-01-02", TODOS), ["2027-01-01"], "si solo queda la fiesta, la usa");
+});
+prueba("Recuperaciones", "varias recuperaciones no se pisan", function () {
+  estado.examenes = []; estado.recuperaciones = [];
+  for (const id of ["a", "b", "c"]) {
+    estado.recuperaciones.push({ id: id, asignatura: id, evaluacion: 1, notaAnterior: 3, examenId: "e" + id, recuperada: false, notaFinal: null,
+      temas: ["1", "2", "3"].map(function (t) { return { texto: id + t, hecho: false }; }) });
+    estado.examenes.push({ id: "e" + id, asignatura: id, tema: "", fecha: sumarDias(hoy(), 16), hora: "" });
+  }
+  for (const r of estado.recuperaciones) {
+    planRecu = { id: r.id, hora: "18:00", min: 45 };
+    for (const s of sesionesRecu(r)) estado.planes.push({ id: nuevoId(), recuId: r.id, fecha: s.fecha, hora: s.hora, min: s.min, hecho: false });
+  }
+  igual(estado.planes.length, 12);
+  for (const p of estado.planes) for (const q of estado.planes) {
+    if (p === q || p.fecha !== q.fecha) continue;
+    cierto(aMinutos(p.hora) >= aMinutos(q.hora) + q.min || aMinutos(q.hora) >= aMinutos(p.hora) + p.min, p.fecha + " " + p.hora + " choca con " + q.hora);
+  }
+});
+prueba("Planificador", "busca una hora libre: después, y si no antes", function () {
+  const dia = sumarDias(hoy(), 3);
+  igual(horaLibre(dia, "18:00", 45, []), "18:00");
+  igual(horaLibre(dia, "18:00", 45, [{ fecha: dia, hora: "18:00", min: 45 }]), "18:45");
+  igual(horaLibre(dia, "18:00", 45, [{ fecha: dia, hora: "17:30", min: 300 }]), "16:00");
+  igual(horaLibre(dia, "18:00", 45, [{ fecha: sumarDias(dia, 1), hora: "18:00", min: 45 }]), "18:00");
 });
 
 // ---------- Boletín ----------

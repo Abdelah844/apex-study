@@ -67,15 +67,31 @@ function leerTemas(texto, antiguos) {
   return temas.slice(0, 30);
 }
 
-// Reparte los temas entre los días que quedan. El último día es para el repaso final.
-// Devuelve [{ fecha, temas: ["Polinomios"], final: false }]
-function repartirTemas(temas, primerDia, fechaExamen) {
-  const dias = [];
-  for (let d = primerDia; d < fechaExamen; d = sumarDias(d, 1)) dias.push(d);
-  if (!dias.length) return [];
+// Fiestas en las que no proponemos estudiar (si quedan más días)
+const FIESTAS = ["12-25", "01-01", "01-06"];
 
+// Días en los que se puede estudiar antes del examen.
+// semana: días de la semana elegidos (0 = domingo, 1 = lunes...)
+function diasParaEstudiar(primerDia, fechaExamen, semana) {
+  const dias = [];
+  for (let d = primerDia; d < fechaExamen; d = sumarDias(d, 1)) {
+    if (semana.includes(new Date(d + "T12:00:00").getDay())) dias.push(d);
+  }
+  const sinFiestas = dias.filter(function (d) { return !FIESTAS.includes(d.slice(5)); });
+  return sinFiestas.length ? sinFiestas : dias;
+}
+
+// Reparte los temas entre esos días. El último es para el repaso final.
+// ocupados: días que ya tienen otro plan de estudio (los evita si hay bastantes libres).
+// Devuelve [{ fecha, temas: ["Polinomios"], final: false }]
+function repartirTemas(temas, todos, ocupados) {
+  let dias = todos.slice();
+  if (!dias.length) return [];
   let diaFinal = null;
   if (dias.length > 1) diaFinal = dias.pop();
+
+  const libres = dias.filter(function (d) { return !ocupados.includes(d); });
+  if (libres.length >= temas.length) dias = libres;
 
   const sesiones = [];
   temas.forEach(function (tema, i) {
@@ -143,8 +159,10 @@ function filaRecu(r) {
 function tarjetaRecusInicio() {
   const pendientes = recusPendientes();
   if (!pendientes.length) return "";
-  return '<div class="card"><div class="row between"><h2>Recuperaciones</h2><button class="btn-txt" data-act="nueva-recu">+ Nueva</button></div>' +
-    '<div class="list">' + pendientes.map(filaRecu).join("") + '</div></div>';
+  let boton = '<button class="btn-txt" data-act="nueva-recu">+ Nueva</button>';
+  if (pendientes.length > 2) boton = '<button class="btn-txt" data-act="ir-examenes">Ver las ' + pendientes.length + '</button>';
+  return '<div class="card"><div class="row between"><h2>Recuperaciones</h2>' + boton + '</div>' +
+    '<div class="list">' + pendientes.slice(0, 2).map(filaRecu).join("") + '</div></div>';
 }
 
 // En Agenda → Exámenes sale siempre: es donde se añaden
@@ -324,17 +342,34 @@ function temasDeLaSesion(s) {
 // ---------- 5. REPARTIR LOS TEMAS ----------
 let planRecu = { id: null, hora: "18:00", min: 45 };
 
+// Días de la semana en los que estudias (al principio, todos)
+function semanaEstudio() { return estado.diasEstudio || [1, 2, 3, 4, 5, 6, 0]; }
+
 function sesionesRecu(r) {
   const ex = examenDeRecu(r);
   // Si la hora de hoy ya ha pasado, empezamos mañana
   const primerDia = planRecu.hora > horaActual() ? hoy() : sumarDias(hoy(), 1);
   const temas = temasPendientes(r).map(function (t) { return t.texto; });
-  return repartirTemas(temas, primerDia, ex.fecha).map(function (s) {
+  // Los demás planes que ya tienes (los de esta recuperación no, porque se cambian)
+  const otros = estado.planes.filter(function (p) { return !p.hecho && p.recuId !== r.id; });
+  const ocupados = otros.filter(esPlanEstudio).map(function (p) { return p.fecha; });
+  return repartirTemas(temas, diasParaEstudiar(primerDia, ex.fecha, semanaEstudio()), ocupados).map(function (s) {
     s.objetivo = s.final ? "Repaso final de " + r.asignatura : ("Repasar " + s.temas.join(" y ")).slice(0, 80);
     s.min = planRecu.min;
     if (s.temas.length > 1) s.min = Math.min(90, planRecu.min * s.temas.length);   // varios temas el mismo día
+    s.hora = horaLibre(s.fecha, planRecu.hora, s.min, otros);   // planificador.js
     return s;
   });
+}
+
+// Botones L M X J V S D para elegir qué días estudias
+function chipsSemana() {
+  const elegidos = semanaEstudio();
+  const nombres = [["L", 1, "lunes"], ["M", 2, "martes"], ["X", 3, "miércoles"], ["J", 4, "jueves"], ["V", 5, "viernes"], ["S", 6, "sábado"], ["D", 0, "domingo"]];
+  return '<div><p class="label" style="margin-bottom:8px">Días que estudias</p><div class="semana-chips">' + nombres.map(function (n) {
+    const puesto = elegidos.includes(n[1]);
+    return '<button class="chip ' + (puesto ? "on" : "") + '" data-act="dia-estudio" data-d="' + n[1] + '" aria-label="' + n[2] + '" aria-pressed="' + puesto + '">' + n[0] + '</button>';
+  }).join("") + '</div></div>';
 }
 
 function abrirPlanRecu(id) {
@@ -343,6 +378,13 @@ function abrirPlanRecu(id) {
   if (planRecu.id !== id) planRecu = { id: id, hora: configAvisos().tarde, min: 45 };
   cerrarHoja();
   const sesiones = sesionesRecu(r);
+  if (!sesiones.length && !diasParaEstudiar(hoy(), examenDeRecu(r).fecha, semanaEstudio()).length && diasEntre(hoy(), examenDeRecu(r).fecha) > 0) {
+    // Quedan días, pero ninguno de los que has elegido
+    mostrarCapa('<div class="msg">' + apixSVG("anima", "lg") + '<h1>Elige otro día</h1><p>Antes del examen no queda ninguno de los días que has marcado.</p>' +
+      '<div style="width:100%;text-align:left">' + chipsSemana() + '</div>' +
+      '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
+    return;
+  }
   if (!sesiones.length) {
     mostrarCapa('<div class="msg">' + apixSVG("anima", "lg") + '<h1>¡Es ya!</h1><p>No quedan días para repartir los temas. Lo mejor es ponerse ahora.</p>' +
       '<button class="btn" data-act="estudiar-recu" data-id="' + id + '">▶ Estudiar ahora</button>' +
@@ -351,8 +393,9 @@ function abrirPlanRecu(id) {
   }
   const lista = sesiones.map(function (s) {
     return '<div class="item"><div class="grow"><span class="name">' + esc(s.objetivo) + '</span>' +
-      '<p class="muted small">' + fechaCorta(s.fecha) + ' · ' + planRecu.hora + ' · ' + s.min + ' min</p></div></div>';
+      '<p class="muted small">' + fechaCorta(s.fecha) + ' · ' + s.hora + ' · ' + s.min + ' min</p></div></div>';
   }).join("");
+  const cambiaHora = sesiones.some(function (s) { return s.hora !== planRecu.hora; });
   const tiempos = [25, 45, 60].map(function (m) {
     return '<button class="chip ' + (m === planRecu.min ? "on" : "") + '" data-act="plan-recu-min" data-min="' + m + '">' + m + ' min</button>';
   }).join("");
@@ -360,7 +403,8 @@ function abrirPlanRecu(id) {
     '<p class="label">Recuperación de ' + esc(r.asignatura) + '</p><h1>Un poco cada día</h1>' +
     '<p class="muted">' + (planesDeRecu(id).length ? "Este reparto cambia el que tenías." : "Te reparto los temas para que no se junten al final.") + '</p>' +
     '<div class="card list" style="width:100%;text-align:left">' + lista + '</div>' +
-    '<div class="stack tight" style="width:100%;text-align:left"><label class="f">Hora de estudiar<input type="time" data-cambio="plan-recu-hora" value="' + planRecu.hora + '"></label>' +
+    (cambiaHora ? '<p class="muted small">Alguna hora cambia porque ya tenías otro plan.</p>' : '') +
+    '<div class="stack tight" style="width:100%;text-align:left">' + chipsSemana() + '<label class="f">Hora de estudiar<input type="time" data-cambio="plan-recu-hora" value="' + planRecu.hora + '"></label>' +
     '<div><p class="label" style="margin-bottom:8px">Duración por tema</p><div class="chips">' + tiempos + '</div></div></div>' +
     '<button class="btn" data-act="crear-plan-recu">✅ Sí, crear ' + sesiones.length + (sesiones.length === 1 ? ' sesión' : ' sesiones') + '</button>' +
     '<button class="btn-txt" data-act="cerrar-capa">Ahora no</button></div>');
@@ -374,7 +418,7 @@ function crearPlanRecu() {
   for (const s of sesiones) {
     const plan = {
       id: nuevoId(), hecho: false, avisado: false, examenId: r.examenId, recuId: r.id, temas: s.temas,
-      objetivo: s.objetivo, asignatura: r.asignatura, fecha: s.fecha, hora: planRecu.hora, min: s.min, antes: 10
+      objetivo: s.objetivo, asignatura: r.asignatura, fecha: s.fecha, hora: s.hora, min: s.min, antes: 10
     };
     estado.planes.push(plan);
     programarAvisoPlan(plan);
@@ -448,6 +492,7 @@ function preguntarRecu(asignatura, evaluacion, nota) {
 
 // ---------- Botones ----------
 const ACCIONES_RECUPERACIONES = {
+  "ir-examenes": function () { vistaAgenda = "examenes"; irA("agenda"); },
   "nueva-recu": function (b) {
     cerrarCapa();
     const datos = { asignatura: b.dataset.asig, evaluacion: Number(b.dataset.ev) };
@@ -471,6 +516,16 @@ const ACCIONES_RECUPERACIONES = {
   },
   "estudiar-recu": function (b) { estudiarRecu(b.dataset.id); },
   "plan-recu": function (b) { abrirPlanRecu(b.dataset.id); },
+  "dia-estudio": function (b) {
+    const dia = Number(b.dataset.d);
+    let dias = semanaEstudio();
+    if (dias.includes(dia)) dias = dias.filter(function (d) { return d !== dia; });
+    else dias = dias.concat([dia]);
+    if (!dias.length) { toast("Deja al menos un día"); return; }
+    estado.diasEstudio = dias;
+    guardar();
+    abrirPlanRecu(planRecu.id);
+  },
   "plan-recu-min": function (b) { planRecu.min = Number(b.dataset.min); abrirPlanRecu(planRecu.id); },
   "crear-plan-recu": function () { crearPlanRecu(); },
   "nota-recu": function (b) { hojaNotaRecu(b.dataset.id); },

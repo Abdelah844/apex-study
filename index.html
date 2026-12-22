@@ -27,7 +27,7 @@
   --bg: #F4F3F8; --surface: #FFFFFF; --surface2: #ECEAF3; --surface3: #DEDAEA;
   --fg: #15131C; --muted: #6B6779; --line: #E3E0EC; --edge: rgba(124,92,255,.14);
   --accent: #6D4BFF; --accent-soft: rgba(109,75,255,.12); --on-accent: #FFFFFF;
-  --exam: #C2255C; --fire: #E5701F; --good: #0B7A52; --warn: #8A5A0C; --danger: #D63B4E;
+  --exam: #C2255C; --fire: #E5701F; --good: #0B7A52; --warn: #8A5A0C; --danger: #BD2438;
   --glow: rgba(109,75,255,0); --on-good: #FFFFFF;
   --display: "Chakra Petch", "Bahnschrift", "Arial Narrow", sans-serif;
   --body: "Manrope", "Segoe UI", system-ui, sans-serif;
@@ -168,12 +168,12 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .dia-caja b { display: block; font-family: var(--display); font-size: 1.25rem; line-height: 1; }
 .dia-caja span { font-size: .65rem; text-transform: uppercase; font-weight: 800; color: var(--muted); }
 .dia-caja.exam { background: color-mix(in srgb, var(--exam) 15%, transparent); color: var(--exam); }
-.dia-caja.exam span { color: var(--exam); }
+.dia-caja.exam span { color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
 .pill { font-size: .68rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
-.pill.exam { background: color-mix(in srgb, var(--exam) 14%, transparent); color: var(--exam); }
-.pill.ok { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
-.pill.mal { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
-.pill.pend { background: var(--accent-soft); color: var(--accent); }
+.pill.exam { background: color-mix(in srgb, var(--exam) 14%, transparent); color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
+.pill.ok { background: color-mix(in srgb, var(--good) 14%, transparent); color: color-mix(in srgb, var(--good) 80%, var(--fg)); }
+.pill.mal { background: color-mix(in srgb, var(--danger) 14%, transparent); color: color-mix(in srgb, var(--danger) 80%, var(--fg)); }
+.pill.pend { background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 80%, var(--fg)); }
 .punto-asig { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .acciones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .vacio { text-align: center; padding: 18px 8px; color: var(--muted); font-size: .9rem; }
@@ -220,6 +220,8 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .fila-boletin b { font-family: var(--display); font-size: 1.05rem; }
 .asig-boletin { display: flex; flex-direction: column; text-align: left; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25; }
 .final-boletin { background: var(--accent-soft); border-radius: 8px; padding: 6px 0; }
+.semana-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.semana-chips .chip { padding: 0; min-width: 0; }
 .chip-asig { white-space: normal; text-align: left; }
 .caja-nota { width: 78px; text-align: center; flex: none; }
 .recu-fila { display: flex; flex-direction: column; gap: 5px; text-align: left; width: 100%; min-height: 44px; padding: 2px 0; }
@@ -295,7 +297,8 @@ button:active { transform: scale(.97); }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cal .dsem { text-align: center; font-size: .68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; padding-bottom: 4px; }
 .cal button { aspect-ratio: 1; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 700; font-size: .9rem; }
-.cal button.fuera { opacity: .3; }
+.cal button.fuera { color: var(--muted); font-weight: 400; }
+.cal button.fuera .puntos { opacity: .4; }
 .cal button.hoy { outline: 2px solid var(--fg); outline-offset: -2px; }
 .cal button.sel { background: var(--accent); color: var(--on-accent); }
 /* Marcas del calendario: cada tipo tiene su color Y su forma, para distinguirlas de un vistazo */

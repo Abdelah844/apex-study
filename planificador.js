@@ -8,6 +8,27 @@
 // 4. Estadísticas por asignatura (para la pestaña Progreso).
 // =====================================================
 
+// ---------- HORAS SIN CHOQUES ----------
+// Busca una hora libre ese día. Empieza por la que quieres; si está ocupada, prueba más tarde
+// (hasta las 22:00) y luego antes (desde las 16:00). Si no hay hueco, deja la que querías.
+function horaLibre(fecha, hora, min, planes) {
+  const querida = aMinutos(hora);   // horario.js: "18:00" → 1080
+  const ahora = fecha === hoy() ? aMinutos(horaActual()) : -1;
+  const intentos = [];
+  for (let m = querida; m <= 22 * 60; m += 15) intentos.push(m);
+  for (let m = 16 * 60; m < querida; m += 15) intentos.push(m);
+  const delDia = planes.filter(function (p) { return p.fecha === fecha; });
+  for (const m of intentos) {
+    if (m <= ahora) continue;
+    const choca = delDia.some(function (p) {
+      const inicio = aMinutos(p.hora);
+      return m < inicio + (p.min || 15) && inicio < m + min;
+    });
+    if (!choca) return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  }
+  return hora;
+}
+
 // ---------- 1. PLAN AUTOMÁTICO PARA UN EXAMEN ----------
 const DIAS_ANTES = [10, 7, 4, 2, 1];   // días antes del examen en los que se estudia
 
@@ -44,6 +65,8 @@ function abrirPlanExamen(examenId) {
   const sesiones = propuestaPlanExamen(ex, hoy(), planExamen.hora, horaActual());
   const titulo = esc(ex.asignatura) + (ex.tema ? " · " + esc(ex.tema) : "");
 
+  ponerHoras(sesiones);
+
   // Sin días libres: el examen es hoy (o ya tiene todas sus sesiones)
   if (!sesiones.length) {
     mostrarCapa('<div class="msg">' + apixSVG("anima", "lg") + '<h1>¡A repasar!</h1>' +
@@ -57,7 +80,7 @@ function abrirPlanExamen(examenId) {
 
   const lista = sesiones.map(function (s) {
     return '<div class="item"><div class="grow"><span class="name">' + esc(s.objetivo) + '</span>' +
-      '<p class="muted small">' + fechaCorta(s.fecha) + ' · ' + planExamen.hora + ' · ' + planExamen.min + ' min</p></div>' +
+      '<p class="muted small">' + fechaCorta(s.fecha) + ' · ' + s.hora + ' · ' + planExamen.min + ' min</p></div>' +
       '<span class="pill">' + (s.antes === 1 ? "1 día antes" : s.antes + " días antes") + '</span></div>';
   }).join("");
   const tiempos = [25, 45, 60].map(function (m) {
@@ -75,15 +98,22 @@ function abrirPlanExamen(examenId) {
     '<button class="btn-txt" data-act="cerrar-capa">Ahora no</button></div>');
 }
 
+// Pone a cada sesión una hora que no choque con tus otros planes
+function ponerHoras(sesiones) {
+  const pendientes = estado.planes.filter(function (p) { return !p.hecho; });
+  for (const s of sesiones) s.hora = horaLibre(s.fecha, planExamen.hora, planExamen.min, pendientes);
+}
+
 function crearPlanExamen() {
   const ex = estado.examenes.find(function (e) { return e.id === planExamen.id; });
   if (!ex) return;
   const sesiones = propuestaPlanExamen(ex, hoy(), planExamen.hora, horaActual());
+  ponerHoras(sesiones);
   for (const s of sesiones) {
     const plan = {
       id: nuevoId(), hecho: false, avisado: false, examenId: ex.id,
       objetivo: s.objetivo, asignatura: ex.asignatura,
-      fecha: s.fecha, hora: planExamen.hora, min: planExamen.min, antes: 10
+      fecha: s.fecha, hora: s.hora, min: planExamen.min, antes: 10
     };
     estado.planes.push(plan);
     programarAvisoPlan(plan);

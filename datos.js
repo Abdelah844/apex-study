@@ -19,6 +19,7 @@ function datosVacios() {
     recuperaciones: [],  // evaluaciones por recuperar (ver recuperaciones.js)
     boletin: [],         // notas de la 1ª, 2ª, 3ª evaluación y final (ver boletin.js)
     boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
+    diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
@@ -326,6 +327,7 @@ function limpiarIds(datos) {
     }
   }
   if (!Array.isArray(datos.boletinQuitadas)) datos.boletinQuitadas = [];
+  if (!Array.isArray(datos.diasEstudio) || !datos.diasEstudio.length) datos.diasEstudio = null;
   for (const f of datos.boletin) {
     f.curso = Number(f.curso) || 0;
     for (const clave of ["ev1", "ev2", "ev3", "final"]) if (typeof f[clave] !== "number") f[clave] = null;

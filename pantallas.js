@@ -26,7 +26,7 @@ function cabecera(titulo, sub) {
 // Tarjeta de Apix con su bocadillo
 function tarjetaApix(humor, titulo, mensaje, botones) {
   return '<div class="apix-card tono-' + humor + '"><div class="apix-con-medalla">' + apixSVG(humor) +
-    '<span class="medalla" aria-label="Tu rango">' + miRango().icono + '</span></div>' +
+    '<span class="medalla" role="img" aria-label="Tu rango">' + miRango().icono + '</span></div>' +
     '<div class="bocadillo"><p class="label">' + titulo + '</p><p>' + esc(mensaje) + '</p>' +
     (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div></div>';
 }
@@ -76,6 +76,17 @@ function filaPlan(p, conBotones) {
     (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div>';
 }
 
+// Un solo sitio para añadir lo que aún no tienes (en vez de una tarjeta vacía por cada cosa)
+function tarjetaApuntar(hayPlanes, hayExamenes) {
+  let chips = "";
+  if (!hayExamenes) chips += '<button class="chip" data-act="nuevo-examen">📅 Examen</button>';
+  if (!deberesPendientes().length) chips += '<button class="chip" data-act="nuevo-deber">✏️ Deberes</button>';
+  if (!hayPlanes) chips += '<button class="chip" data-act="nuevo-plan">🤝 Plan de estudio</button>';
+  if (!(estado.horario || []).length) chips += '<button class="chip" data-act="ir-horario">🕐 Horario</button>';
+  if (!chips) return "";
+  return '<div class="card stack tight"><h2>Apunta algo</h2><p class="muted small">Apix te lo recordará a su hora.</p><div class="chips">' + chips + '</div></div>';
+}
+
 // ===== Pestaña INICIO =====
 function pintarInicio() {
   const apix = estadoMascota();
@@ -103,9 +114,6 @@ function pintarInicio() {
   $("app").innerHTML = '<div class="stack">' +
     cabecera(estado.nombre ? "Hola, " + esc(estado.nombre) : "Apix Study", fechaLarga(hoy())) +
     tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix) +
-    tarjetaAvisoEvaluacion() +   // curso.js
-    tarjetaRepasoExpres() +   // planificador.js
-    tarjetaConsejo() +        // planificador.js
     '<div class="card hero stack tight">' +
       '<div class="grid3">' +
         '<div><p class="label">Racha</p><p class="big-num num">🔥 ' + rachaActual() + '</p><p class="muted small">días</p></div>' +
@@ -116,15 +124,17 @@ function pintarInicio() {
       '<div class="dos" style="margin-top:10px"><button class="btn" data-act="ir" data-tab="estudiar">Estudiar</button>' +
       '<button class="btn-sec" data-act="estudio-rapido">▶ 25 min ya</button></div>' +
     '</div>' +
+    tarjetaRepasoExpres() +      // planificador.js
+    tarjetaAvisoEvaluacion() +   // curso.js
     tarjetaRecusInicio() +     // recuperaciones.js
     tarjetaHorarioHoy() +
     tarjetaDeberesInicio() +
-    '<div class="card"><div class="row between"><h2>Planes</h2><button class="btn-txt" data-act="nuevo-plan">+ Nuevo</button></div>' +
-      '<div class="list">' + (planes.length ? planes.map(function (p) { return filaPlan(p, true); }).join("") :
-        '<p class="vacio">¿Cuándo vas a estudiar? Ponle fecha y hora, y Apix te avisará.</p>') + '</div></div>' +
-    '<div class="card"><div class="row between"><h2>Próximos exámenes</h2><button class="btn-txt" data-act="nuevo-examen">+ Nuevo</button></div>' +
-      '<div class="list">' + (examenes.length ? examenes.map(function (e) { return filaExamen(e, false); }).join("") :
-        '<p class="vacio">Apunta tus exámenes para no llevarte sustos.</p>') + '</div></div>' +
+    (planes.length ? '<div class="card"><div class="row between"><h2>Planes</h2><button class="btn-txt" data-act="nuevo-plan">+ Nuevo</button></div>' +
+      '<div class="list">' + planes.map(function (p) { return filaPlan(p, true); }).join("") + '</div></div>' : '') +
+    (examenes.length ? '<div class="card"><div class="row between"><h2>Próximos exámenes</h2><button class="btn-txt" data-act="nuevo-examen">+ Nuevo</button></div>' +
+      '<div class="list">' + examenes.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '') +
+    tarjetaApuntar(planes.length, examenes.length) +
+    tarjetaConsejo() +           // planificador.js
     // Tu progreso: rango, semana y protector (abajo, para que arriba quede solo lo de hoy)
     '<div class="card stack tight"><h2>Tu progreso</h2>' +
       bloqueRango() +   // rangos.js

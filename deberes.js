@@ -51,13 +51,7 @@ function vistaDeberesHTML() {
 // ---------- Tarjeta para Inicio ----------
 function tarjetaDeberesInicio() {
   const pendientes = deberesPendientes();
-  // Si nunca ha apuntado deberes, le invitamos a hacerlo
-  if (!(estado.deberes || []).length) {
-    return '<div class="card stack tight"><h2>Deberes</h2>' +
-      '<p class="muted">Apunta lo que tienes que entregar y Apix te lo recordará el día antes.</p>' +
-      '<button class="btn-sec full" data-act="nuevo-deber">+ Añadir deberes</button></div>';
-  }
-  if (!pendientes.length) return "";   // todo hecho: no hace falta enseñar nada
+  if (!pendientes.length) return "";   // nada que enseñar
   return '<div class="card"><div class="row between"><h2>Deberes</h2><button class="btn-txt" data-act="ir-deberes">Ver todos</button></div>' +
     '<div class="list">' + pendientes.slice(0, 3).map(function (d) { return filaDeber(d, false); }).join("") + '</div></div>';
 }

@@ -164,11 +164,7 @@ function semanaHTML() {
 
 // ---------- Tarjeta "Hoy en tu horario" (pantalla de Inicio) ----------
 function tarjetaHorarioHoy() {
-  if (!(estado.horario || []).length) {
-    return '<div class="card stack tight"><h2>Tu horario semanal</h2>' +
-      '<p class="muted">Apunta tus clases, ratos de estudio y deporte. Así ves de un vistazo qué te toca cada día.</p>' +
-      '<button class="btn-sec full" data-act="ir-horario">Crear mi horario</button></div>';
-  }
+  if (!(estado.horario || []).length) return "";   // se añade desde la tarjeta "Apunta algo" (pantallas.js)
   const ahora = minutosAhora();
   // Lo que está pasando ahora y lo que queda por hacer hoy
   const quedan = bloquesDelDia(diaDeHoy()).filter(function (b) { return aMinutos(b.fin) > ahora; }).slice(0, 4);
