@@ -8,6 +8,61 @@
 // 4. Estadísticas por asignatura (para la pestaña Progreso).
 // =====================================================
 
+// ---------- APIX TE CONOCE ----------
+// Mira lo que has hecho y avisa de lo que se te está quedando atrás.
+// Devuelve { asignatura, mensaje, boton } o null si todo va bien.
+function apixTeConoce(fechaHoy) {
+  // 1. Una asignatura en la que has fallado 3 tarjetas o más esta semana
+  const fallos = {};
+  for (const t of estado.tarjetas || []) {
+    if (t.ultimoFallo && diasEntre(t.ultimoFallo, fechaHoy) < 7 && t.caja <= 2) fallos[t.asignatura] = (fallos[t.asignatura] || 0) + 1;
+  }
+  const peor = Object.keys(fallos).sort(function (a, b) { return fallos[b] - fallos[a]; })[0];
+  if (peor && fallos[peor] >= 3) {
+    return {
+      asignatura: peor, mensaje: "Se te está atragantando " + peor + ": esta semana has fallado " + fallos[peor] + " tarjetas. Vamos a por ellas.",
+      boton: '<button class="btn auto" data-act="repasar" data-asig="' + esc(peor) + '">Repasar ' + esc(peor) + '</button>'
+    };
+  }
+
+  // 2. Una asignatura importante que llevas 5 días o más sin tocar
+  let olvidada = null;
+  for (const a of asignaturasEnRiesgo(fechaHoy)) {
+    const dias = diasSinEstudiar(a.nombre, fechaHoy);
+    if (dias === null || dias < 5) continue;   // null = nunca la has estudiado en la app: no sabemos cuánto llevas
+    if (!olvidada || a.puntos + dias > olvidada.puntos + olvidada.dias) olvidada = { nombre: a.nombre, motivo: a.motivo, puntos: a.puntos, dias: dias };
+  }
+  if (!olvidada) return null;
+  return {
+    asignatura: olvidada.nombre, mensaje: "Llevas " + olvidada.dias + " días sin tocar " + olvidada.nombre + " y " + olvidada.motivo + ". Hoy toca un rato.",
+    boton: '<button class="btn auto" data-act="estudiar-asig" data-asig="' + esc(olvidada.nombre) + '">▶ 25 min de ' + esc(olvidada.nombre) + '</button>'
+  };
+}
+
+// Días desde la última vez que estudiaste esa asignatura (null = nunca)
+function diasSinEstudiar(asignatura, fechaHoy) {
+  let ultima = "";
+  for (const s of estado.sesiones) if (s.asignatura === asignatura && s.fecha > ultima) ultima = s.fecha;
+  return ultima ? diasEntre(ultima, fechaHoy) : null;
+}
+
+// Asignaturas que no puedes dejar: con examen cerca, por recuperar o suspensas en el boletín
+function asignaturasEnRiesgo(fechaHoy) {
+  const lista = [];
+  for (const e of proximosExamenes()) {
+    const dias = diasEntre(fechaHoy, e.fecha);
+    if (dias <= 14) lista.push({ nombre: e.asignatura, puntos: 30, motivo: "tienes examen en " + dias + (dias === 1 ? " día" : " días") });
+  }
+  for (const r of recusPendientes()) lista.push({ nombre: r.asignatura, puntos: 20, motivo: "la tienes que recuperar" });
+  const curso = cursoActual();
+  for (const a of asignaturasBoletin(curso)) {
+    const fila = filaBoletin(a, curso);
+    const final = fila ? finalBoletin(fila).nota : null;
+    if (final !== null && final < 5) lista.push({ nombre: a, puntos: 10, motivo: "la llevas suspensa" });
+  }
+  return lista;
+}
+
 // ---------- HORAS SIN CHOQUES ----------
 // Busca una hora libre ese día. Empieza por la que quieres; si está ocupada, prueba más tarde
 // (hasta las 22:00) y luego antes (desde las 16:00). Si no hay hueco, deja la que querías.
@@ -185,6 +240,12 @@ function queEstudioHoy(fechaHoy) {
     cosas.push({ tipo: "recu", puntos: puntos, id: r.id, titulo: tema.texto, asignatura: r.asignatura, texto: texto });
   }
 
+  // Lo que se te está quedando atrás (si no ha salido ya arriba)
+  const aviso = apixTeConoce(fechaHoy);
+  if (aviso && !cosas.some(function (c) { return c.asignatura === aviso.asignatura; })) {
+    cosas.push({ tipo: "conoce", puntos: 65, titulo: aviso.asignatura, texto: aviso.mensaje, boton: aviso.boton });
+  }
+
   // Tarjetas que tocan repasar hoy
   const tarjetas = tarjetasParaHoy(null).length;
   if (tarjetas) {
@@ -205,12 +266,13 @@ function abrirQueEstudio() {
       '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
     return;
   }
-  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁" };
+  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁", conoce: "👀" };
   const lista = cosas.map(function (c, i) {
     let boton = "";
     if (c.tipo === "plan") boton = '<button class="btn auto" data-act="empezar-plan" data-id="' + c.id + '">▶ Empezar</button>';
     if (c.tipo === "deber") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Hacer: " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="25">▶ Hacerlo</button>';
     if (c.tipo === "examen") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Repasar " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="45">▶ Repasar</button>';
+    if (c.tipo === "conoce") boton = c.boton;
     if (c.tipo === "recu") boton = '<button class="btn auto" data-act="estudiar-recu" data-id="' + c.id + '">▶ Estudiar</button>';
     if (c.tipo === "tarjetas") boton = '<button class="btn auto" data-act="repasar-ya">▶ Repasar</button>';
     return '<div class="item"><div class="dia-caja"><b>' + (i + 1) + '</b></div>' +
@@ -361,8 +423,7 @@ function tarjetaRepasoExpres() {
   }
   let boton = "";
   if (tarjetas) boton = '<button class="btn auto" data-act="repaso-expres" data-asig="' + esc(e.asignatura) + '">⚡ Repasar ' + tarjetas + (tarjetas === 1 ? ' tarjeta' : ' tarjetas') + '</button>';
-  else if (apuntesDe(e.asignatura)) boton = '<button class="btn auto" data-act="ir-test-asig" data-asig="' + esc(e.asignatura) + '">📝 Hacer un test</button>';
-  else boton = '<button class="btn auto" data-act="ir-test-asig" data-asig="' + esc(e.asignatura) + '">📝 Subir apuntes y hacer un test</button>';
+  else boton = '<button class="btn auto" data-act="crear-tarjetas" data-asig="' + esc(e.asignatura) + '">🃏 Crear tarjetas</button>';
   return '<div class="card stack tight expres"><p class="label">Repaso de última hora</p>' +
     '<p>Tienes examen de <b>' + esc(e.asignatura) + '</b> ' + cuando + '. Un repaso rápido ahora marca la diferencia.</p>' +
     '<div class="acciones">' + boton + '</div></div>';
@@ -371,8 +432,8 @@ function tarjetaRepasoExpres() {
 // ---------- 6. CONSEJOS DE APIX ----------
 // Cada 2 días, Apix enseña una función que aún no has usado (hasta que pulses "Vale" o "Probar")
 const CONSEJOS = [
-  { id: "test", texto: "Sube tus apuntes (PDF, Word o fotos) y te hago un examen tipo test.", boton: "Probar", act: "ir-test",
-    usado: function () { return (estado.testsHechos || []).length > 0; } },
+  { id: "tocar", texto: "Sube tus apuntes y crea tarjetas tocando la palabra que quieres que te pregunte.", boton: "Probar", act: "tarjetas-apuntes-ir",
+    usado: function () { return (estado.tarjetas || []).length > 0; } },
   { id: "rapido", texto: "¿Sin ganas de pensar? Pulsa «▶ 25 min ya» y empiezas a estudiar al momento.", boton: "Empezar", act: "estudio-rapido",
     usado: function () { return estado.sesiones.some(function (s) { return s.rapida; }); } },
   { id: "lista", texto: "Puedes crear muchas tarjetas de golpe pegando una lista: pregunta, guion y respuesta.", boton: "Probar", act: "pegar-tarjetas",
@@ -433,8 +494,8 @@ function tarjetaDiario() {
 
 // ---------- Botones ----------
 const ACCIONES_PLANIFICADOR = {
+  "estudiar-asig": function (b) { cerrarCapa(); empezarSesion("Repasar " + b.dataset.asig, b.dataset.asig, 25, null); },
   "repaso-expres": function (b) { empezarRepaso(b.dataset.asig, true); },
-  "ir-test": function () { vistaEstudiar = "test"; irA("estudiar"); },
   "ir-horario": function () { vistaAgenda = "horario"; irA("agenda"); },
   "consejo-vale": function () { cerrarConsejo(); pintar(); },
   "consejo-probar": function () {

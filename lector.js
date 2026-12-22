@@ -1,6 +1,6 @@
 // =====================================================
 // APIX STUDY · LEER APUNTES DE ARCHIVOS
-// Saca el texto de un archivo para el generador de test:
+// Saca el texto de un archivo para crear tarjetas:
 //   - Texto (.txt, .md): se lee directamente.
 //   - Word (.docx): un .docx es un ZIP con el texto en "word/document.xml".
 //   - PDF: con pdf.js (una librería gratis que se descarga la primera vez).
@@ -144,47 +144,42 @@ async function leerArchivo(archivo, progreso) {
   throw new Error("«" + archivo.name + "» no es un tipo de archivo que pueda leer. Usa PDF, Word (.docx), una foto o texto.");
 }
 
-// Lee los archivos elegidos y añade su texto a la caja de apuntes
+// Lee los archivos elegidos y añade su texto a la caja de apuntes (apuntes.js)
 async function subirApuntes(archivos) {
-  const caja = $("tsTexto");
-  const aviso = $("tsLeyendo");
-  const boton = document.querySelector('[data-act="crear-test"]');
-  $("tsErr").textContent = "";
+  const boton = document.querySelector('[data-act="empezar-tocar"]');
+  $("apErr").textContent = "";
   boton.disabled = true;
   let leidos = 0;
-  let noEsWord = false;   // PDF o foto: recordamos que con Word salen mejores preguntas
   for (const archivo of archivos) {
     try {
-      aviso.textContent = "Leyendo «" + archivo.name + "»…";
-      const texto = (await leerArchivo(archivo, function (t) { aviso.textContent = t; })).trim();
-      caja.value = (caja.value.trim() ? caja.value.trim() + "\n\n" : "") + texto;
+      $("apLeyendo").textContent = "Leyendo «" + archivo.name + "»…";
+      const texto = (await leerArchivo(archivo, function (t) { if ($("apLeyendo")) $("apLeyendo").textContent = t; })).trim();
+      if (!$("apTexto")) return;   // ha cerrado la ventana mientras leía
+      $("apTexto").value = ($("apTexto").value.trim() ? $("apTexto").value.trim() + "\n\n" : "") + texto;
       leidos++;
-      const tipo = tipoArchivo(archivo.name, archivo.type);
-      if (tipo === "pdf" || tipo === "imagen") noEsWord = true;
     } catch (e) {
-      $("tsErr").textContent = e.message;
+      if ($("apErr")) $("apErr").textContent = e.message;
     }
   }
-  aviso.textContent = leidos ? "✓ " + (leidos === 1 ? "Archivo leído" : leidos + " archivos leídos") + ". Revisa el texto y pulsa Crear examen." +
-    (noEsWord ? " Si tienes estos apuntes en Word, súbelos en Word: las preguntas tendrán más sentido." : "") : "";
+  if (!$("apTexto")) return;
+  $("apLeyendo").textContent = leidos ? "✓ " + (leidos === 1 ? "Archivo leído" : leidos + " archivos leídos") + ". Pulsa Empezar." : "";
   boton.disabled = false;
-  guardarApuntes(leerAsig("tsAsig"), caja.value.trim());   // generador.js
 }
 
-// El botón "Subir apuntes" abre el selector de archivos del móvil
+// El botón "Subir" abre el selector de archivos del móvil
 document.addEventListener("change", function (ev) {
-  if (ev.target.id === "tsArchivo" && ev.target.files.length) {
+  if (ev.target.id === "apArchivo" && ev.target.files.length) {
     subirApuntes(Array.from(ev.target.files));
     ev.target.value = "";   // para poder volver a elegir el mismo archivo
   }
 });
 
 const ACCIONES_LECTOR = {
-  "subir-apuntes": function () { $("tsArchivo").click(); },
+  "subir-apuntes": function () { $("apArchivo").click(); },
   "borrar-apuntes": function () {
-    if (!$("tsTexto").value || !confirm("¿Borrar el texto de los apuntes?")) return;
-    $("tsTexto").value = "";
-    $("tsLeyendo").textContent = "";
-    guardarApuntes(leerAsig("tsAsig"), "");
+    if (!confirm("¿Borrar el texto de estos apuntes? Las tarjetas que ya has creado se quedan.")) return;
+    const asignatura = leerAsig("apAsig");
+    guardarApuntes(asignatura, "");
+    hojaApuntes(asignatura);
   }
 };

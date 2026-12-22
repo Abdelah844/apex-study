@@ -143,7 +143,11 @@ function estadoMascota() {
     };
   }
 
-  // 4d. Tarjetas que tocan hoy
+  // 4d. Lo que se te está quedando atrás (planificador.js)
+  const aviso = apixTeConoce(hoyF);
+  if (aviso) return { humor: "anima", mensaje: aviso.mensaje, boton: aviso.boton };
+
+  // 4e. Tarjetas que tocan hoy
   const tarjetasHoy = tarjetasParaHoy(null).length;
   if (tarjetasHoy) {
     return {

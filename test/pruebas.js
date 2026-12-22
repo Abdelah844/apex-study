@@ -531,82 +531,15 @@ const APUNTES = "La Revolución Francesa comenzó en 1789 con la toma de la Bast
   "Napoleón se coronó emperador en 1804 y extendió su imperio por gran parte de Europa.\n" +
   "Napoleón fue derrotado definitivamente en la batalla de Waterloo en 1815.\n" +
   "Rousseau escribió El contrato social, donde defendía la soberanía nacional.";
-prueba("Generador de test", "parte los apuntes en frases y quita las viñetas", function () {
+prueba("Apuntes", "parte los apuntes en frases y quita las viñetas", function () {
   const f = dividirFrases("TEMA 1\n- El primer punto tiene más de seis palabras. El segundo también tiene seis palabras o más.\nCorta");
   igual(f, ["El primer punto tiene más de seis palabras.", "El segundo también tiene seis palabras o más."]);
 });
-prueba("Generador de test", "reconoce fechas, números y nombres", function () {
-  igual([tipoPalabra("1789"), tipoPalabra("389"), tipoPalabra("Napoleón"), tipoPalabra("estado")], ["anio", "numero", "nombre", "palabra"]);
-});
-prueba("Generador de test", "como mucho 20 preguntas", function () {
-  let largo = "";
-  for (let i = 0; i < 6; i++) largo += APUNTES.replace(/\d{4}/g, function (a) { return String(Number(a) + i * 20); }) + "\n";
-  cierto(generarExamen(largo, 50, azarFijo()).length <= 20);
-});
-prueba("Generador de test", "opciones distintas y una correcta (4, o 2 en verdadero o falso)", function () {
-  const qs = generarExamen(APUNTES, 10, azarFijo());
-  cierto(qs.length >= 5, "salen " + qs.length);
-  for (const q of qs) {
-    igual(q.opciones.length, q.tipo === "vf" ? 2 : 4, q.enunciado);
-    igual(new Set(q.opciones.map(function (o) { return o.toLowerCase(); })).size, q.opciones.length, q.enunciado);
-    cierto(q.correcta >= 0 && q.correcta < q.opciones.length);
-    cierto(q.tarjeta && q.tarjeta.pregunta && q.tarjeta.respuesta, "tiene tarjeta de repaso");
-  }
-});
-prueba("Generador de test", "en rellenar el hueco, la respuesta sale de los apuntes y no se ve", function () {
-  for (const q of generarExamen(APUNTES, 10, azarFijo())) {
-    if (q.tipo !== "hueco") continue;
-    cierto(q.enunciado.includes(HUECO));
-    cierto(q.frase.includes(q.opciones[q.correcta]));
-  }
-});
-prueba("Generador de test", "las fechas tienen opciones falsas que también son fechas", function () {
-  const frases = dividirFrases(APUNTES);
-  const h = preguntaHueco(frases[0], 0, palabrasClave(frases), azarFijo());
-  igual(h.correcta, "1789");
-  cierto(h.falsas.every(function (o) { return /^\d{4}$/.test(o); }));
-});
-prueba("Generador de test", "la respuesta correcta no siempre está en la misma letra", function () {
-  const letras = new Set(generarExamen(APUNTES, 10, azarFijo()).map(function (q) { return q.correcta; }));
-  cierto(letras.size >= 3);
-});
-prueba("Generador de test", "con muy poco texto no inventa preguntas", function () {
-  igual(generarExamen("Hola, esto es muy corto.", 10, azarFijo()).length, 0);
-});
-prueba("Generador de test", "la nota sobre 10", function () {
-  const qs = [{ correcta: 0 }, { correcta: 1 }, { correcta: 2 }, { correcta: 3 }];
-  igual(notaTest(qs, [0, 1, 0, undefined]), { bien: 2, nota: 5 });
-  igual(notaTest(qs.slice(0, 3), [0, 1, 2]), { bien: 3, nota: 10 });
-});
 
 
-prueba("Generador de test", "junta las frases que vienen cortadas en dos líneas (PDF y fotos)", function () {
+prueba("Apuntes", "junta las frases que vienen cortadas en dos líneas (PDF y fotos)", function () {
   igual(juntarLineas("La Revolución comenzó\nen 1789 con la toma de la Bas-\ntilla.\n- Punto nuevo"), ["La Revolución comenzó en 1789 con la toma de la Bastilla.", "- Punto nuevo"]);
   igual(juntarLineas("clero y tercer\n\nestado.\n\nOtra frase."), ["clero y tercer estado.", "", "Otra frase."]);
-});
-prueba("Generador de test", "verdadero o falso: la falsa cambia una palabra de la frase", function () {
-  const frases = dividirFrases(APUNTES);
-  const h = preguntaHueco(frases[0], 0, palabrasClave(frases), azarFijo());
-  const v = preguntaVerdaderoFalso(h, true);
-  const f = preguntaVerdaderoFalso(h, false);
-  igual([v.correcta, f.correcta], [0, 1]);
-  cierto(v.enunciado.includes(frases[0]));
-  cierto(!f.enunciado.includes("1789") && f.enunciado.includes(h.falsas[0]));
-});
-prueba("Generador de test", "¿cuál es correcta?: solo una opción es una frase real", function () {
-  const frases = dividirFrases(APUNTES);
-  const claves = palabrasClave(frases);
-  const grupo = [0, 3, 6, 8].map(function (i) { return preguntaHueco(frases[i], i, claves, azarFijo(), "Revolución"); });
-  grupo.forEach(function (h) { h.buenCambio = true; });
-  const p = preguntaAfirmaciones(grupo, function () { return 0.1; });   // 0.1 → "¿cuál es correcta?"
-  igual(p.correcta, frases[0]);
-  cierto(p.falsas.every(function (f) { return !frases.includes(f); }));
-});
-prueba("Generador de test", "con apuntes largos mezcla tipos de pregunta", function () {
-  let largo = "";
-  for (let i = 0; i < 4; i++) largo += APUNTES.replace(/\d{4}/g, function (a) { return String(Number(a) + i * 30); }).replace(/Napoleón/g, "Napoleón" + "ABCD"[i]) + "\n";
-  const tipos = new Set(generarExamen(largo, 20, azarFijo()).map(function (q) { return q.tipo; }));
-  cierto(tipos.has("hueco") && tipos.has("vf"), [...tipos].join(", "));
 });
 prueba("Lector de archivos", "reconoce el tipo de archivo", function () {
   igual([tipoArchivo("tema1.PDF", ""), tipoArchivo("a.docx", ""), tipoArchivo("a.doc", ""), tipoArchivo("foto.jpg", ""), tipoArchivo("x", "image/png"), tipoArchivo("n.txt", ""), tipoArchivo("a.zip", "")],
@@ -617,20 +550,20 @@ prueba("Lector de archivos", "saca el texto del XML de Word por párrafos", func
 });
 
 
-prueba("Generador de test", "quita el índice, los encabezados y los números de página", function () {
+prueba("Apuntes", "quita el índice, los encabezados y los números de página", function () {
   const pdf = "Ministerio de Educación\nÍNDICE\n14 5 Introducción a protocolos en red ............ 14\n" +
     "Ministerio de Educación\nPágina 2\nUn protocolo es un conjunto de reglas para comunicar equipos en una red.\n" +
     "Ministerio de Educación\n3 / 20\nEl modelo OSI divide la comunicación en siete capas distintas.";
   igual(dividirFrases(pdf), ["Un protocolo es un conjunto de reglas para comunicar equipos en una red.", "El modelo OSI divide la comunicación en siete capas distintas."]);
 });
-prueba("Generador de test", "no usa frases que no se entienden solas ni títulos", function () {
+prueba("Apuntes", "no usa frases que no se entienden solas ni títulos", function () {
   const t = "Las redes se dividen en subredes más pequeñas.\nEsta división es un paso para facilitar la gestión del tráfico.\n" +
     "Introducción a los protocolos de red de área local\nPor ello los routers necesitan tablas de rutas actualizadas.";
   igual(dividirFrases(t), ["Las redes se dividen en subredes más pequeñas."]);
 });
 
 
-prueba("Generador de test", "no confunde frases normales con definiciones", function () {
+prueba("Apuntes", "no confunde frases normales con definiciones", function () {
   const d = buscarDefiniciones([
     "Quitando la primera dirección que es la dirección de la subred quedarían 30 hosts.",
     "La diferencia con DHCP es que DHCP configura la conexión de los equipos.",
@@ -640,21 +573,6 @@ prueba("Generador de test", "no confunde frases normales con definiciones", func
 });
 
 
-prueba("Generador de test", "no pregunta adjetivos como «posibles» o «distintos»", function () {
-  const frases = ["Se pierden ochenta y cuatro posibles hosts en las tres subredes WAN."];
-  const h = preguntaHueco(frases[0], 0, palabrasClave(frases.concat(["Los hosts y las subredes forman parte de la red local."])), azarFijo());
-  cierto(!h || h.correcta !== "posibles", h && h.correcta);
-});
-prueba("Generador de test", "usa el título del apartado cuando la frase no dice de qué habla", function () {
-  const titulos = [];
-  const f = dividirFrases("1.1 Máscara de red\nEs un procedimiento equivalente al sufijo /X de CIDR en las direcciones.", titulos);
-  igual(titulos, ["Máscara de red"]);
-  cierto(empiezaSinSujeto(f[0]));
-  const claves = palabrasClave(f.concat(["CIDR y DHCP y DNS y HTTP son protocolos o métodos de las redes IP."]));
-  const h = preguntaHueco(f[0], 0, claves, azarFijo(), titulos[0]);
-  igual(h && h.contexto, "Máscara de red");
-  igual(preguntaHueco(f[0], 0, claves, azarFijo(), ""), null, "sin título no se pregunta");
-});
 
 
 // ---------- HORAS DE SILENCIO ----------
@@ -726,15 +644,15 @@ prueba("Repaso exprés", "sale con un examen hoy o mañana, no pasado mañana", 
 prueba("Consejos", "enseña uno que no has usado, y el siguiente a los 2 días", function () {
   estado.consejos = { vistos: [], ultimo: null, actual: null };
   const primero = consejoDeHoy("2026-11-10");
-  igual(primero.id, "test");
-  igual(consejoDeHoy("2026-11-10").id, "test", "sigue saliendo hasta que lo cierras");
+  igual(primero.id, "tocar");
+  igual(consejoDeHoy("2026-11-10").id, "tocar", "sigue saliendo hasta que lo cierras");
   cerrarConsejo("2026-11-10");
   igual(consejoDeHoy("2026-11-11"), null, "al día siguiente no");
   igual(consejoDeHoy("2026-11-12").id, "rapido");
 });
 prueba("Consejos", "no enseña lo que ya usas", function () {
   estado.consejos = { vistos: [], ultimo: null, actual: null };
-  estado.testsHechos = [{ fecha: hoy(), nota: 7, bien: 7, preguntas: 10 }];
+  estado.tarjetas = [{ id: "t", asignatura: "Som", caja: 1, proxima: hoy() }];
   igual(consejoDeHoy("2026-11-10").id, "rapido");
 });
 
@@ -758,41 +676,6 @@ prueba("Modo escribir", "otra palabra es «no» y vale cualquiera de varias opci
 });
 prueba("Modo escribir", "las respuestas largas las compara el alumno", function () {
   igual(compararRespuesta("algo", "Un servicio que reparte direcciones IP a los equipos de la red"), null);
-});
-prueba("Test de tarjetas", "cada tarjeta es una pregunta con respuestas de otras tarjetas", function () {
-  const ts = ["perro-dog", "gato-cat", "casa-house", "rojo-red", "azul-blue"].map(function (x, i) {
-    const p = x.split("-"); return { id: "t" + i, asignatura: "Inglés", pregunta: p[0], respuesta: p[1], caja: 1, proxima: hoy() };
-  });
-  const qs = generarTestDeTarjetas(ts, 10, azarFijo());
-  igual(qs.length, 5);
-  for (const q of qs) {
-    const t = ts.find(function (x) { return x.id === q.tarjetaId; });
-    igual(q.opciones[q.correcta], t.respuesta);
-    igual(q.opciones.length, 4);
-    igual(new Set(q.opciones).size, 4);
-  }
-});
-prueba("Test de tarjetas", "con menos de 4 respuestas distintas no se puede", function () {
-  igual(generarTestDeTarjetas([{ id: "a", pregunta: "1", respuesta: "x" }, { id: "b", pregunta: "2", respuesta: "y" }, { id: "c", pregunta: "3", respuesta: "x" }], 10, azarFijo()), []);
-});
-prueba("Test", "repetir los fallos: misma respuesta buena aunque cambien de sitio", function () {
-  const qs = generarExamen(APUNTES, 10, azarFijo());
-  const otra = remezclarPreguntas(qs, azarFijo());
-  igual(otra.length, qs.length);
-  for (const q of otra) {
-    const original = qs.find(function (x) { return x.enunciado === q.enunciado; });
-    igual(q.opciones[q.correcta], original.opciones[original.correcta]);
-  }
-});
-prueba("Tarjetas de apuntes", "saca tarjetas de definiciones y frases", function () {
-  const apuntes = "El servidor es un equipo que ofrece servicios a otros equipos de la red.\n" +
-    "El cliente es un equipo que pide servicios a un servidor de la red.\n" +
-    "La Revolución Francesa comenzó en 1789 con la toma de la Bastilla.\n" +
-    "Napoleón fue derrotado definitivamente en la batalla de Waterloo en 1815.";
-  const ts = tarjetasDesdeApuntes(apuntes, 20, azarFijo());
-  cierto(ts.length >= 2, "salen " + ts.length);
-  cierto(ts.some(function (t) { return t.pregunta === "¿Qué es el servidor?"; }), JSON.stringify(ts));
-  cierto(ts.every(function (t) { return t.pregunta && t.respuesta; }));
 });
 prueba("Apuntes", "se guardan por asignatura y se conservan los de antes", function () {
   estado.testApuntes = "apuntes viejos";
@@ -946,6 +829,54 @@ prueba("Planificador", "busca una hora libre: después, y si no antes", function
   igual(horaLibre(dia, "18:00", 45, [{ fecha: dia, hora: "18:00", min: 45 }]), "18:45");
   igual(horaLibre(dia, "18:00", 45, [{ fecha: dia, hora: "17:30", min: 300 }]), "16:00");
   igual(horaLibre(dia, "18:00", 45, [{ fecha: sumarDias(dia, 1), hora: "18:00", min: 45 }]), "18:00");
+});
+
+// ---------- Tarjetas tocando y Apix te conoce ----------
+prueba("Apuntes", "las palabras tocadas son la respuesta", function () {
+  igual(tarjetaDeFrase("El puerto habitual de HTTPS es el 443.", [7]), { pregunta: "El puerto habitual de HTTPS es el _____.", respuesta: "443" });
+  igual(tarjetaDeFrase("Usa un «controlador de dominio», que manda.", [2, 3, 4]), { pregunta: "Usa un «_____», que manda.", respuesta: "controlador de dominio" });
+  igual(tarjetaDeFrase("HTTP usa el 80 y HTTPS el 443.", [3, 7]).respuesta, "80, 443");
+  igual(tarjetaDeFrase("Hoy llueve mucho en toda la sierra.", []), null);
+});
+prueba("Apuntes", "si es una definición, propone la pregunta sin tocar nada", function () {
+  igual(tarjetaDeFrase("El protocolo es el conjunto de reglas que usan dos equipos.", []), { pregunta: "¿Qué es el protocolo?", respuesta: "el conjunto de reglas que usan dos equipos" });
+});
+prueba("Apuntes", "si la frase no tiene sujeto, pone delante su título", function () {
+  igual(tarjetaDeFrase("Permite publicar páginas web en un servidor.", [2, 3], "Servidor web").pregunta, "Servidor web: Permite publicar _____ en un servidor.");
+  igual(tarjetaDeFrase("El puerto habitual de HTTPS es el 443.", [7], "Puertos").pregunta, "El puerto habitual de HTTPS es el _____.");
+});
+prueba("Tarjetas", "ninguna vuelve después del examen", function () {
+  estado.examenes = [{ id: "e", asignatura: "Som", tema: "", fecha: sumarDias(hoy(), 5), hora: "" }];
+  igual(aplicarRespuesta({ asignatura: "Som", caja: 4 }, "si", hoy()).proxima, sumarDias(hoy(), 4));
+  igual(aplicarRespuesta({ asignatura: "Som", caja: 1 }, "si", hoy()).proxima, sumarDias(hoy(), 1));
+  igual(aplicarRespuesta({ asignatura: "Inglés", caja: 4 }, "si", hoy()).proxima, sumarDias(hoy(), 14));
+});
+prueba("Tarjetas", "el día antes del examen salen todas, una sola vez", function () {
+  estado.examenes = [{ id: "e", asignatura: "Som", tema: "", fecha: sumarDias(hoy(), 1), hora: "" }];
+  estado.tarjetas = [{ id: "1", asignatura: "Som", caja: 5, proxima: sumarDias(hoy(), 9) }, { id: "2", asignatura: "Inglés", caja: 5, proxima: sumarDias(hoy(), 9) }];
+  igual(tarjetasParaHoy(null).length, 1);
+  aplicarRespuesta(estado.tarjetas[0], "si", hoy());
+  igual(tarjetasParaHoy(null).length, 0);
+});
+prueba("Apix", "avisa de lo que se te atraganta", function () {
+  estado.tarjetas = ["a", "b", "c"].map(function (id) { return { id: id, asignatura: "Python", caja: 1, proxima: hoy(), ultimoFallo: sumarDias(hoy(), -2) }; });
+  cierto(apixTeConoce(hoy()).mensaje.includes("Python"));
+  estado.tarjetas[0].ultimoFallo = sumarDias(hoy(), -20);
+  igual(apixTeConoce(hoy()), null);
+});
+prueba("Apix", "avisa de la asignatura suspensa que llevas días sin tocar", function () {
+  estado.sesiones = [{ fecha: sumarDias(hoy(), -9), min: 30, asignatura: "Python" }, { fecha: sumarDias(hoy(), -9), min: 30, asignatura: "Som" }];
+  crearFilaBoletin("Python", cursoActual()).ev1 = 3;
+  crearFilaBoletin("Som", cursoActual()).ev1 = 8;
+  const a = apixTeConoce(hoy());
+  igual(a.asignatura, "Python");
+  cierto(a.mensaje.includes("9 días") && a.mensaje.includes("suspensa"));
+  estado.sesiones.push({ fecha: sumarDias(hoy(), -1), min: 30, asignatura: "Python" });
+  igual(apixTeConoce(hoy()), null);
+});
+prueba("Rangos", "los tests antiguos conservan su XP", function () {
+  estado.testsHechos = [{ fecha: sumarDias(hoy(), -3), nota: 8 }];
+  igual(xpTotal(), 24);
 });
 
 // ---------- Boletín ----------

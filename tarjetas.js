@@ -20,7 +20,9 @@ let asigVerTarjetas = null;     // asignatura cuya lista de tarjetas se está vi
 function tarjetasParaHoy(asignatura) {
   return (estado.tarjetas || []).filter(function (t) {
     if (asignatura && t.asignatura !== asignatura) return false;
-    return t.proxima <= hoy();
+    if (t.proxima <= hoy()) return true;
+    // El día antes del examen salen todas, aunque aún no tocaran (menos las que ya has repasado hoy)
+    return t.repasada !== hoy() && proximosExamenes().some(function (e) { return e.asignatura === t.asignatura && diasEntre(hoy(), e.fecha) <= 1; });
   });
 }
 
@@ -49,41 +51,58 @@ function vistaTarjetasHTML() {
   const lista = mazos();
   const paraHoy = tarjetasParaHoy(null).length;
   let html = tarjetaApix(paraHoy ? "anima" : "estudia", "Apix",
-    !lista.length ? "Crea tarjetas con una pregunta y su respuesta (o deja que las saque yo de tus apuntes). Yo te las pregunto y repites más las que te cuestan."
-      : paraHoy ? "Hoy tienes " + paraHoy + (paraHoy === 1 ? " tarjeta" : " tarjetas") + " para repasar. ¡Son 5 minutos!"
+    !lista.length ? "Crea tarjetas con lo que tienes que aprender. Yo te las pregunto y repites más las que te cuestan."
+      : paraHoy ? "Hoy te tocan " + paraHoy + (paraHoy === 1 ? " tarjeta" : " tarjetas") + ". Son unos " + Math.max(1, Math.round(paraHoy / 3)) + " min."
       : "¡Todo repasado por hoy! Mañana te pregunto más.", "");
 
-  if (paraHoy) html += '<button class="btn" data-act="repasar" data-asig="">Repasar todo (' + paraHoy + ')</button>';
+  if (paraHoy) html += '<button class="btn" data-act="repasar" data-asig="">Repasar ' + paraHoy + (paraHoy === 1 ? ' tarjeta' : ' tarjetas') + '</button>';
+  for (const a of lista) html += tarjetaMazo(a);
+  return html + '<button class="btn' + (lista.length ? '-sec full' : '') + '" data-act="crear-tarjetas" data-asig="">+ Crear tarjetas</button>';
+}
 
-  for (const a of lista) {
-    const total = (estado.tarjetas || []).filter(function (t) { return t.asignatura === a; });
-    const hoyA = tarjetasParaHoy(a).length;
-    // "Dominadas" = las que están en la caja 4 o 5
-    const dominadas = total.filter(function (t) { return t.caja >= 4; }).length;
-    html += '<div class="card stack tight">' +
-      '<div class="row between"><h3 class="grow"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span> ' + esc(a) + '</h3>' +
-      '<span class="pill ' + (hoyA ? "exam" : "ok") + '">' + (hoyA ? hoyA + " hoy" : "Al día") + '</span></div>' +
-      '<p class="muted small">' + total.length + (total.length === 1 ? " tarjeta" : " tarjetas") + ' · ' + dominadas + ' dominadas</p>' +
-      '<div class="bar"><i style="width:' + Math.round(dominadas / total.length * 100) + '%;background:' + colorAsig(a) + '"></i></div>' +
-      '<div class="acciones">' +
-        '<button class="btn auto" data-act="repasar" data-asig="' + esc(a) + '">' + (hoyA ? "Repasar" : "Repasar igualmente") + '</button>' +
-        (total.length >= 4 ? '<button class="btn-sec" data-act="test-tarjetas" data-asig="' + esc(a) + '">📝 Test</button>' : '') +
-        '<button class="btn-sec" data-act="ver-tarjetas" data-asig="' + esc(a) + '">Ver</button>' +
-        '<button class="btn-sec" data-act="nueva-tarjeta" data-asig="' + esc(a) + '">+ Tarjeta</button>' +
-      '</div></div>';
+// Las que ya te sabes: las que has acertado al menos 2 veces seguidas (caja 3 o más)
+function tarjetasSabidas(asignatura) {
+  return estado.tarjetas.filter(function (t) { return t.asignatura === asignatura && t.caja >= 3; }).length;
+}
+
+// Una asignatura: cuántas te sabes y si llegas al examen
+function tarjetaMazo(a) {
+  const total = estado.tarjetas.filter(function (t) { return t.asignatura === a; }).length;
+  const sabidas = tarjetasSabidas(a);
+  const hoyA = tarjetasParaHoy(a).length;
+  const examen = proximosExamenes().find(function (e) { return e.asignatura === a; });
+  let texto = "Te sabes " + sabidas + " de " + total + ".";
+  if (examen) {
+    const dias = diasEntre(hoy(), examen.fecha);
+    texto += " Examen " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : "en " + dias + " días") + ".";
+    if (sabidas === total) texto += " ¡Llegas!";
   }
-  return html + '<button class="btn' + (lista.length ? '-sec full' : '') + '" data-act="tarjetas-apuntes-ir" data-asig="">✨ Crear tarjetas desde mis apuntes</button>' +
-    '<div class="dos"><button class="btn-sec" data-act="nueva-tarjeta" data-asig="">+ Nueva tarjeta</button>' +
-    '<button class="btn-sec" data-act="pegar-tarjetas" data-asig="">📋 Pegar una lista</button></div>';
+  return '<div class="card stack tight">' +
+    '<div class="row between"><h3 class="grow"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span> ' + esc(a) + '</h3>' +
+    '<span class="pill ' + (hoyA ? "exam" : "ok") + '">' + (hoyA ? hoyA + " hoy" : "Al día") + '</span></div>' +
+    '<div class="bar"><i style="width:' + Math.round(sabidas / total * 100) + '%;background:' + colorAsig(a) + '"></i></div>' +
+    '<p class="muted small">' + texto + '</p>' +
+    '<div class="dos"><button class="btn-sec" data-act="repasar" data-asig="' + esc(a) + '">' + (hoyA ? "Repasar" : "Repasar igualmente") + '</button>' +
+    '<button class="btn-sec" data-act="ver-tarjetas" data-asig="' + esc(a) + '">Ver y editar</button></div></div>';
+}
+
+// Las tres formas de crear tarjetas, en un solo sitio
+function hojaCrearTarjetas(asignatura) {
+  const opcion = function (act, icono, titulo, texto) {
+    return '<button class="opcion opcion-crear" data-act="' + act + '" data-asig="' + esc(asignatura) + '"><span aria-hidden="true">' + icono + '</span><span><b>' + titulo + '</b><span class="muted small">' + texto + '</span></span></button>';
+  };
+  abrirHoja('<div class="row between"><h2>Crear tarjetas</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    opcion("tarjetas-apuntes-ir", "👆", "Desde mis apuntes", "Tocas la palabra que quieres que te pregunte") +
+    opcion("nueva-tarjeta", "✏️", "Escribir una", "Tu pregunta y tu respuesta") +
+    opcion("pegar-tarjetas", "📋", "Pegar una lista", "Muchas de golpe, o las de un compañero"));
 }
 
 // Lista de las tarjetas de una asignatura (para editarlas o borrarlas)
 function listaTarjetasHTML(asig) {
   const lista = (estado.tarjetas || []).filter(function (t) { return t.asignatura === asig; });
   return '<div class="row between"><button class="btn-txt" data-act="volver-tarjetas">‹ Volver</button>' +
-    '<span><button class="btn-txt" data-act="compartir-tarjetas" data-asig="' + esc(asig) + '">📤</button> ' +
-    '<button class="btn-txt" data-act="pegar-tarjetas" data-asig="' + esc(asig) + '">📋 Lista</button> ' +
-    '<button class="btn-txt" data-act="nueva-tarjeta" data-asig="' + esc(asig) + '">+ Tarjeta</button></span></div>' +
+    '<span><button class="btn-txt" data-act="compartir-tarjetas" data-asig="' + esc(asig) + '">📤 Compartir</button> ' +
+    '<button class="btn-txt" data-act="crear-tarjetas" data-asig="' + esc(asig) + '">+ Crear</button></span></div>' +
     '<div class="card"><h2>' + esc(asig) + '</h2><div class="list">' +
     (lista.length ? lista.map(function (t) {
       return '<div class="item"><div class="grow"><span class="name">' + esc(t.pregunta) + '</span>' +
@@ -138,79 +157,6 @@ function compararRespuesta(escrita, correcta) {
   }
   return mejor;
 }
-
-// ---------- Tarjetas a partir de tus apuntes ----------
-let propuestaTarjetas = [];
-function hojaTarjetasDeApuntes(asignatura) {
-  const texto = apuntesDe(asignatura);   // generador.js
-  propuestaTarjetas = texto ? tarjetasDesdeApuntes(texto, 20) : [];
-  let cuerpo;
-  // Subir archivos aquí mismo (PDF, Word, fotos o texto)
-  const subir = '<button class="btn' + (texto ? '-sec full' : '') + '" data-act="tda-subir">📎 ' + (texto ? "Añadir más apuntes" : "Subir apuntes (PDF, Word, foto o texto)") + '</button>' +
-    '<input type="file" id="tdaArchivo" accept=".pdf,.docx,.doc,.txt,.md,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>' +
-    '<p class="muted small" id="tdaLeyendo" aria-live="polite"></p><p class="err" id="tdaErr"></p>';
-  if (!texto) {
-    cuerpo = '<p class="vacio">Sube tus apuntes y saco las tarjetas. Con Word salen mejor.</p>' + subir;
-  } else if (!propuestaTarjetas.length) {
-    cuerpo = '<p class="vacio">Con estos apuntes no me salen tarjetas. Prueba con más texto (mejor en Word).</p>' + subir;
-  } else {
-    cuerpo = '<p class="muted small">Desmarca las que no te sirvan.</p><div class="list">' + propuestaTarjetas.map(function (t, i) {
-      return '<label class="item elegir-tarjeta"><input type="checkbox" data-i="' + i + '" checked>' +
-        '<div class="grow"><span class="name">' + esc(t.pregunta) + '</span><p class="muted small">' + esc(t.respuesta) + '</p></div></label>';
-    }).join("") + '</div>' +
-      '<button class="btn" data-act="crear-tarjetas-apuntes">Crear ' + propuestaTarjetas.length + ' tarjetas</button>' + subir;
-  }
-  abrirHoja('<div class="row between"><h2>Tarjetas de tus apuntes</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    '<label class="f">Asignatura' + selectorAsig("tdaAsig", asignatura || "") + '</label>' + cuerpo);
-}
-
-function crearTarjetasDeApuntes() {
-  const asignatura = leerAsig("tdaAsig") || "General";
-  let creadas = 0;
-  for (const caja of document.querySelectorAll(".elegir-tarjeta input")) {
-    if (!caja.checked) continue;
-    const t = propuestaTarjetas[Number(caja.dataset.i)];
-    const repetida = estado.tarjetas.some(function (x) { return x.asignatura === asignatura && x.pregunta === t.pregunta; });
-    if (repetida) continue;
-    estado.tarjetas.push({ id: nuevoId(), asignatura: asignatura, pregunta: t.pregunta, respuesta: t.respuesta, caja: 1, proxima: hoy() });
-    creadas++;
-  }
-  guardar();
-  cerrarHoja();
-  vistaEstudiar = "tarjetas";
-  asigVerTarjetas = null;
-  irA("estudiar");
-  toast("🃏 " + creadas + (creadas === 1 ? " tarjeta creada" : " tarjetas creadas"));
-}
-
-// Lee los archivos, los junta con los apuntes de esa asignatura y vuelve a proponer tarjetas
-async function subirApuntesTarjetas(archivos) {
-  const asignatura = leerAsig("tdaAsig");
-  let texto = apuntesDe(asignatura);
-  for (const archivo of archivos) {
-    try {
-      $("tdaLeyendo").textContent = "Leyendo «" + archivo.name + "»…";
-      const leido = (await leerArchivo(archivo, function (t) { if ($("tdaLeyendo")) $("tdaLeyendo").textContent = t; })).trim();   // lector.js
-      texto = (texto ? texto + "\n\n" : "") + leido;
-    } catch (e) {
-      if ($("tdaErr")) $("tdaErr").textContent = e.message;
-      return;
-    }
-  }
-  guardarApuntes(asignatura, texto);   // también quedan guardados para hacer tests
-  hojaTarjetasDeApuntes(asignatura);
-}
-
-// Cuenta en directo cuántas tarjetas vas a crear y cambia de asignatura
-document.addEventListener("change", function (ev) {
-  if (ev.target.closest && ev.target.closest(".elegir-tarjeta")) {
-    const n = document.querySelectorAll(".elegir-tarjeta input:checked").length;
-    const boton = document.querySelector('[data-act="crear-tarjetas-apuntes"]');
-    if (boton) { boton.textContent = "Crear " + n + (n === 1 ? " tarjeta" : " tarjetas"); boton.disabled = !n; }
-  }
-  if (ev.target.id === "tdaAsig" && ev.target.value !== "otra") hojaTarjetasDeApuntes(ev.target.value);   // tda = tarjetas de apuntes
-  if (ev.target.id === "tdaArchivo" && ev.target.files.length) { subirApuntesTarjetas(Array.from(ev.target.files)); ev.target.value = ""; }
-});
 
 // ---------- Crear muchas tarjetas pegando una lista ----------
 // Una tarjeta por línea: "pregunta - respuesta" (también vale "=", ":", ";" o un tabulador)
@@ -426,15 +372,23 @@ document.addEventListener("keydown", function (ev) {
 
 // Cambia la caja y la próxima fecha de una tarjeta según la respuesta (sistema Leitner)
 //   "si": sube de caja · "casi": se queda y vuelve mañana · "no": vuelve a la caja 1 y sale hoy
+//   Si hay un examen antes de que vuelva a salir, se adelanta al día antes del examen
 function aplicarRespuesta(t, r, fechaHoy) {
+  t.repasada = fechaHoy;
   if (r === "si") {
     t.caja = Math.min(5, t.caja + 1);
     t.proxima = sumarDias(fechaHoy, DIAS_CAJA[t.caja] || 1);
+    const examen = proximosExamenes().find(function (e) { return e.asignatura === t.asignatura && e.fecha > fechaHoy; });
+    if (examen && t.proxima >= examen.fecha) {
+      t.proxima = sumarDias(examen.fecha, -1);
+      if (t.proxima <= fechaHoy) t.proxima = sumarDias(fechaHoy, 1);
+    }
   } else if (r === "casi") {
     t.proxima = sumarDias(fechaHoy, 1);
   } else {
     t.caja = 1;
     t.proxima = fechaHoy;
+    t.ultimoFallo = fechaHoy;   // para saber qué se te atraganta (planificador.js)
   }
   return t;
 }
@@ -502,10 +456,7 @@ const ACCIONES_TARJETAS = {
     pintarRepaso(false);
   },
   "repaso-comprobar": function () { comprobarEscrito(); },
-  "tarjetas-apuntes-ir": function () { hojaTarjetasDeApuntes(estado.testAsignatura || ""); },
-  "crear-tarjetas-apuntes": function () { crearTarjetasDeApuntes(); },
-  "tda-subir": function () { $("tdaArchivo").click(); },
-  "ir-test-asig": function (b) { cerrarHoja(); estado.testAsignatura = b.dataset.asig; vistaEstudiar = "test"; irA("estudiar"); },
+  "crear-tarjetas": function (b) { hojaCrearTarjetas(b.dataset.asig || ""); },
   "compartir-tarjetas": function (b) { compartirTarjetas(b.dataset.asig); },
   "guardar-lista-tarjetas": function () { guardarListaTarjetas(); },
   "editar-tarjeta": function (b) { hojaTarjeta(null, b.dataset.id); },
