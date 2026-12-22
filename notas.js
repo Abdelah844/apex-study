@@ -16,6 +16,7 @@
 // =====================================================
 
 let vistaProgreso = "estudio";   // "estudio", "boletin" o "notas" (exámenes y trabajos)
+let asigAbierta = "";            // en Exámenes, la asignatura desplegada ("" = ninguna)
 let filtroEvaluacion = "todas";  // "todas", 1, 2 o 3 (qué notas se ven)
 
 // Desplegable de evaluación. conVacio = true añade "Sin evaluación"
@@ -127,6 +128,26 @@ function textoNecesitas(lista, objetivo) {
   return texto + '<br><span class="muted">💡 Pon cuánto cuenta (%) cada nota y te lo calculo exacto. Toca una nota para cambiarla.</span>';
 }
 
+// Lo mismo en pocas palabras, para la línea de cada asignatura
+function textoCorto(lista, objetivo) {
+  let necesitas;
+  if (usaPorcentaje(lista)) {
+    const queda = 100 - porcentajeUsado(lista);
+    if (queda <= 0) return "Ya está todo evaluado";
+    let puntos = 0;
+    for (const n of lista) puntos += n.nota * n.porcentaje / 100;
+    necesitas = (objetivo - puntos) / (queda / 100);
+    if (necesitas > 10) return "El " + objetivo + " ya no es posible";
+  } else {
+    let suma = 0, pesos = 0;
+    for (const n of lista) { suma += n.nota * (n.peso || 1); pesos += n.peso || 1; }
+    necesitas = objetivo * (pesos + 1) - suma;
+    if (necesitas > 10) return "Con un solo examen no llegas al " + objetivo;
+  }
+  if (necesitas <= 0) return "✓ " + objetivo + " asegurado";
+  return "Necesitas un " + formatoNota(necesitas);
+}
+
 // ---------- Vista de notas (dentro de Progreso) ----------
 // Tu objetivo: sale en Boletín y en Exámenes, porque los dos lo usan
 function tarjetaObjetivo() {
@@ -192,44 +213,52 @@ function vistaNotasHTML() {
   for (const a of asigs) sumaMedias += mediaAsignatura(notasVisibles(a));
   const general = sumaMedias / asigs.length;
 
-  html += '<div class="dos">' +
-    '<div class="card"><p class="label">Media</p><p class="big-num num" style="color:' + colorNota(general) + '">' + formatoNota(general) + '</p><p class="muted small">general</p></div>' +
-    '<div class="card"><p class="label">Asignaturas</p><p class="big-num num">' + asigs.length + '</p><p class="muted small">con notas</p></div>' +
-    '</div>';
+  html += '<div class="card"><div class="row between"><h2>Exámenes y trabajos</h2></div>' +
+    '<p class="muted small">Media <b style="color:' + colorNota(general) + '">' + formatoNota(general) + '</b> · ' + asigs.length + (asigs.length === 1 ? ' asignatura' : ' asignaturas') + '</p>';
 
-  // Una tarjeta por asignatura
-  for (const a of asigs) {
-    const lista = notasVisibles(a);
-    const media = mediaAsignatura(lista);
-    const grupos = porEvaluacion(lista);
-    const unaSola = grupos.length === 1;   // con varias evaluaciones a la vez no se puede calcular qué necesitas
+  // Primero las que peor van. Una línea por asignatura; al tocarla se abre
+  asigs.sort(function (a, b) { return mediaAsignatura(notasVisibles(a)) - mediaAsignatura(notasVisibles(b)); });
+  for (const a of asigs) html += filaAsignatura(a, objetivo, a === asigAbierta || asigs.length === 1);
+  return html + '</div><button class="btn" data-act="nueva-nota">+ Añadir nota</button>';
+}
+
+// Una asignatura: la línea y, si está abierta, sus notas
+function filaAsignatura(a, objetivo, abierta) {
+  const lista = notasVisibles(a);
+  const media = mediaAsignatura(lista);
+  const grupos = porEvaluacion(lista);
+  // Si hay notas de varias evaluaciones, lo que necesitas se calcula con la última
+  const ultima = grupos[grupos.length - 1];
+  const deCual = grupos.length > 1 ? ' en la ' + ultima[0].evaluacion + 'ª' : '';
+  const corto = textoCorto(ultima, objetivo);
+
+  const linea = '<button class="fila-asig" data-act="abrir-asig" data-asig="' + esc(a) + '" aria-expanded="' + abierta + '">' +
+    '<span class="grow"><span class="name"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span> ' + esc(a) + '</span>' +
+    '<span class="muted small">' + corto + deCual + '</span></span>' +
+    '<b class="num" style="color:' + colorNota(media) + '">' + formatoNota(media) + '</b><span class="flecha" aria-hidden="true">⌄</span></button>';
+  if (!abierta) return '<div class="asig-notas">' + linea + '</div>';
+
+  // Barra con el % de la nota que ya está decidido
+  let barra = "";
+  if (grupos.length === 1 && usaPorcentaje(lista)) {
     const usado = porcentajeUsado(lista);
-
-    // Barra con el % de la nota que ya está decidido
-    let barra = "";
-    if (unaSola && usaPorcentaje(lista)) {
-      barra = '<p class="muted small">Decidido el <b>' + usado + ' %</b> de la nota · queda el ' + Math.max(0, 100 - usado) + ' %</p>' +
-        '<div class="bar"><i style="width:' + Math.min(100, usado) + '%;background:' + colorAsig(a) + '"></i></div>';
-    }
-
-    html += '<div class="card stack tight">' +
-      '<div class="row between"><h3 class="grow"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span> ' + esc(a) + '</h3>' +
-      '<span class="big-num num" style="color:' + colorNota(media) + '">' + formatoNota(media) + '</span></div>' +
-      barra +
-      '<div class="list">' + lista.map(function (n) {
-        let cuenta = "Toca para poner cuánto cuenta (%)";
-        if (n.porcentaje) cuenta = "Cuenta el " + n.porcentaje + " %";
-        if (n.evaluacion) cuenta = n.evaluacion + "ª eval. · " + cuenta;
-        return '<div class="item nota-fila"><button class="grow nota-editar" data-act="editar-nota" data-id="' + n.id + '"><span class="name">' + esc(n.nombre) + '</span>' +
-          '<span class="muted small">' + cuenta + '</span></button>' +
-          '<b class="num" style="color:' + colorNota(n.nota) + '">' + formatoNota(n.nota) + '</b>' +
-          '<button class="icon-btn mini" data-act="borrar-nota" data-id="' + n.id + '" aria-label="Borrar nota">×</button></div>';
-      }).join("") + '</div>' +
-      (unaSola ? '<p class="small necesitas">' + textoNecesitas(lista, objetivo) + '</p>' : '<p class="muted small">Elige una evaluación arriba para ver qué nota necesitas.</p>') +
-      avisoRecuNotas(a, grupos) +
-      '<button class="btn-txt" data-act="nueva-nota" data-asig="' + esc(a) + '">+ Nota de ' + esc(a) + '</button></div>';
+    barra = '<p class="muted small">Decidido el <b>' + usado + ' %</b> de la nota · queda el ' + Math.max(0, 100 - usado) + ' %</p>' +
+      '<div class="bar"><i style="width:' + Math.min(100, usado) + '%;background:' + colorAsig(a) + '"></i></div>';
   }
-  return html + '<button class="btn" data-act="nueva-nota">+ Añadir nota</button>';
+  const notas = lista.map(function (n) {
+    let cuenta = "Toca para poner cuánto cuenta (%)";
+    if (n.porcentaje) cuenta = "Cuenta el " + n.porcentaje + " %";
+    if (n.evaluacion) cuenta = n.evaluacion + "ª eval. · " + cuenta;
+    return '<div class="item nota-fila"><button class="grow nota-editar" data-act="editar-nota" data-id="' + n.id + '"><span class="name">' + esc(n.nombre) + '</span>' +
+      '<span class="muted small">' + cuenta + '</span></button>' +
+      '<b class="num" style="color:' + colorNota(n.nota) + '">' + formatoNota(n.nota) + '</b>' +
+      '<button class="icon-btn mini" data-act="borrar-nota" data-id="' + n.id + '" aria-label="Borrar nota">×</button></div>';
+  }).join("");
+  return '<div class="asig-notas">' + linea + '<div class="stack tight detalle-asig">' + barra +
+    '<div class="list">' + notas + '</div>' +
+    '<p class="small necesitas">' + (deCual ? '<b>' + ultima[0].evaluacion + 'ª evaluación.</b> ' : '') + textoNecesitas(ultima, objetivo) + '</p>' +
+    avisoRecuNotas(a, grupos) +
+    '<button class="btn-txt" data-act="nueva-nota" data-asig="' + esc(a) + '">+ Nota de ' + esc(a) + '</button></div></div>';
 }
 
 // Debajo de cada asignatura: evaluaciones recuperadas y botón para apuntar las suspensas
@@ -323,6 +352,7 @@ function guardarNota(examenId, id) {
   }
   guardar(); cerrarHoja();
   vistaProgreso = "notas";
+  asigAbierta = asignatura;        // y su asignatura, abierta
   if (filtroEvaluacion !== evaluacion) filtroEvaluacion = "todas";   // para que se vea la nota que acabas de guardar
   irA("progreso");
   if (!id) preguntarRecu(asignatura, evaluacion, nota);   // recuperaciones.js
@@ -345,6 +375,17 @@ document.addEventListener("change", function (ev) {
 
 // ---------- Botones ----------
 const ACCIONES_NOTAS = {
+  "abrir-asig": function (b) {
+    const asig = b.dataset.asig;
+    const antes = b.getBoundingClientRect().top;
+    asigAbierta = asigAbierta === asig ? "" : asig;
+    pintarProgreso();
+    document.querySelector("#app > .stack").style.animation = "none";   // para que no parpadee
+    // Al cerrarse otra, la pantalla se mueve: dejamos la que has tocado en el mismo sitio
+    const fila = Array.from(document.querySelectorAll(".fila-asig")).find(function (f) { return f.dataset.asig === asig; });
+    window.scrollBy(0, fila.getBoundingClientRect().top - antes);
+    fila.focus({ preventScroll: true });
+  },
   "vista-progreso": function (b) { vistaProgreso = b.dataset.v; pintarProgreso(); },
   "objetivo-nota": function (b) { estado.objetivoNota = Number(b.dataset.o); guardar(); pintarProgreso(); },
   "evaluacion-a-todas": function (b) {

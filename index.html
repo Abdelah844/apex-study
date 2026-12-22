@@ -228,6 +228,16 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .recu-fila .bar { width: 100%; display: block; }
 .nota-editar { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 0; }
 .nota-fila b { font-family: var(--display); font-size: 1.2rem; }
+/* Exámenes: una línea por asignatura */
+.asig-notas { border-top: 1px solid var(--line); }
+p + .asig-notas { margin-top: 10px; }
+.fila-asig { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 0; text-align: left; }
+.fila-asig .grow > span { display: block; }
+.fila-asig .punto-asig { display: inline-block; }
+.fila-asig > b { font-family: var(--display); font-size: 1.25rem; }
+.flecha { color: var(--muted); font-size: 1.2rem; line-height: 1; transform: translateY(-3px); }
+.fila-asig[aria-expanded="true"] .flecha { transform: rotate(180deg) translateY(-3px); }
+.detalle-asig { padding-bottom: 14px; }
 .necesitas { background: var(--surface2); border-radius: 10px; padding: 9px 11px; }
 .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tres .btn-sec { padding: 10px 4px; }

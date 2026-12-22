@@ -1014,6 +1014,22 @@ prueba("Boletín", "un curso anterior con 3 evaluaciones se sigue viendo entero"
   crearFilaBoletin("Latín", 2020).ev3 = 6;
   igual([evaluacionesDe(2020).length, evaluacionesDe(cursoActual()).length], [3, 2]);
 });
+prueba("Notas", "el texto corto dice lo mismo que el largo", function () {
+  const casos = [[{ nota: 4, porcentaje: 40 }], [{ nota: 9, porcentaje: 60 }], [{ nota: 1, porcentaje: 80 }], [{ nota: 6, porcentaje: 100 }], [{ nota: 4 }], [{ nota: 10 }, { nota: 9 }], [{ nota: 0 }, { nota: 1 }]];
+  igual(casos.map(function (c) { return textoCorto(c, 5); }),
+    ["Necesitas un 5,67", "✓ 5 asegurado", "El 5 ya no es posible", "Ya está todo evaluado", "Necesitas un 6", "✓ 5 asegurado", "Con un solo examen no llegas al 5"]);
+  cierto(textoNecesitas(casos[0], 5).includes("5,67"));
+  cierto(textoNecesitas(casos[4], 5).includes("<b>6</b>"));
+});
+prueba("Notas", "en Exámenes van primero las peores y solo se abre una", function () {
+  estado.notas = [{ id: "a", asignatura: "Arte", nota: 8, evaluacion: 1 }, { id: "b", asignatura: "Som", nota: 3, evaluacion: 1 }, { id: "c", asignatura: "Som", nota: 6, porcentaje: 50, evaluacion: 2 }];
+  asigAbierta = "Som";
+  const html = vistaNotasHTML();
+  cierto(html.indexOf('data-asig="Som"') < html.indexOf('data-asig="Arte"'));
+  igual(html.split('aria-expanded="true"').length - 1, 1);
+  cierto(html.includes("Necesitas un 4 en la 2ª"));
+  asigAbierta = "";
+});
 prueba("Notas", "pone la evaluación a todas las que no la tienen, sin pasar del 100 %", function () {
   estado.notas = [
     { id: "a", asignatura: "Inglés", nota: 4, porcentaje: 60, evaluacion: 1 }, { id: "b", asignatura: "Inglés", nota: 8, porcentaje: 50 },
