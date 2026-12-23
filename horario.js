@@ -184,7 +184,7 @@ function vistaHorarioHTML() {
   const hayClases = estado.horario.some(function (b) { return b.tipo === "clase"; });
   return (vistaHorario === "semana" ? semanaHTML() : diaHTML()) +
     '<div class="tres">' +
-    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar</button>' : '<button class="btn-sec" data-act="pegar-pantalla">🏫 Clases</button>') +
+    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar</button>' : '<button class="btn-sec" data-act="horario-a-mano">🏫 Clases</button>') +
     '<button class="btn-sec" data-act="nuevo-bloque">＋ Actividad</button>' +
     '<button class="btn-sec" data-act="pasar-horario"' + (hayClases ? '' : ' disabled') + '>📤 Compartir</button></div>' +
     (vistaHorario === "dia" ? botonSinClase() : '');

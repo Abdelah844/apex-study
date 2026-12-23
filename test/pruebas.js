@@ -377,55 +377,6 @@ prueba("Crear horario", "el enlace lleva el horario entero y nada más", functio
   igual(leerEnlaceHorario("<script>"), null);
 });
 
-// ---------- PEGAR EL HORARIO ----------
-const TEXTO_FP = "HORAS: 8:25-9:20 | 9:20-10:15 | 10:15-11:10 | 11:30-12:25 | 12:25-13:20 | 13:20-14:15 | 14:25-15:20\n" +
-  "LUNES: Servicios en red | Módulo optativo II | Sistemas operativos en red | Sistemas operativos en red | Seguridad informática | IPE II | -\n" +
-  "MARTES: Aplicaciones web | Aplicaciones web | Servicios en red | Digitalización | Sistemas operativos en red | Inglés profesional | -\n" +
-  "MIÉRCOLES: Módulo optativo II | Servicios en red | IPE II | Seguridad informática | Sistemas operativos en red | Sistemas operativos en red | FFE2\n" +
-  "JUEVES: Servicios en red | Servicios en red | Seguridad informática | Sistemas operativos en red | Módulo optativo II | Sostenibilidad | -\n" +
-  "VIERNES: Servicios en red | Servicios en red | Inglés profesional | Sistemas operativos en red | Aplicaciones web | Aplicaciones web | -";
-prueba("Pegar horario", "un horario de verdad entra entero", function () {
-  estado.nivel = "fp";
-  const h = leerTextoHorario(TEXTO_FP);
-  igual(enTexto(h.horas), "8:25-9:20 9:20-10:15 10:15-11:10 11:30-12:25 12:25-13:20 13:20-14:15 14:25-15:20");
-  igual(h.celdas[0], ["Servicios en red", "Aplicaciones web", "Módulo optativo II", "Servicios en red", "Servicios en red"]);
-  igual(h.celdas[6], ["", "", "FFE2", "", ""]);
-  borradorNuevo(h.horas, h.celdas); aplicarBorrador();
-  igual([estado.horario.length, estado.horarioAMedias], [31, false]);
-});
-prueba("Pegar horario", "da igual cómo lo adorne: negritas, rayas, puntos o puntos y coma", function () {
-  const h = leerTextoHorario("¡Claro! Aquí tienes tu horario:\n```\n**HORAS**: 8.15 – 9.10 ; 9:10 a 10:05h\n- **Lunes:** Matemáticas ; Libre\n* miercoles: — ; Inglés\n```\n¿Quieres algo más?");
-  igual([enTexto(h.horas), h.celdas], ["8:15-9:10 9:10-10:05", [["Matemáticas", "-", "-", "-", "-"], ["-", "-", "Inglés", "-", "-"]]]);
-});
-prueba("Pegar horario", "también si responde con una tabla", function () {
-  const h = leerTextoHorario("| Hora | Lunes | Martes | Miércoles | Jueves | Viernes |\n|---|---|---|---|---|---|\n| 8:15-9:10 | Matemáticas | Inglés | Música | | Latín |\n| 9:10-9:40 | RECREO | RECREO | RECREO | RECREO | RECREO |\n| 9:40-10:35 | Física | - | Inglés | Inglés | Música |");
-  igual([enTexto(h.horas), h.celdas], ["8:15-9:10 9:40-10:35", [["Matemáticas", "Inglés", "Música", "-", "Latín"], ["Física", "-", "Inglés", "Inglés", "Música"]]]);
-});
-prueba("Pegar horario", "usa las asignaturas que ya tienes, aunque se escriban distinto", function () {
-  estado.nivel = "fp";
-  estado.misAsignaturas = ["Sistemas Operativos", "Ipe 2", "Digital", "Seguridad Informática"];
-  const h = leerTextoHorario("HORAS: 8:00-9:00 | 9:00-10:00\nLUNES: Sistemas operativos en red | Itinerario personal para la empleabilidad II\nMARTES: Digitalización | SEGURIDAD INFORMATICA");
-  igual(h.celdas.map(function (f) { return f.slice(0, 2); }), [["Sistemas Operativos", "Digital"], ["Ipe 2", "Seguridad Informática"]]);
-  estado.nivel = "eso"; estado.misAsignaturas = [];
-  igual(leerTextoHorario("HORAS: 8:00-9:00\nLUNES: Lengua\nMARTES: mates").celdas[0].slice(0, 2), ["Lengua Castellana y Literatura", "Matemáticas"]);
-});
-prueba("Pegar horario", "dos que se parecen no se mezclan", function () {
-  estado.nivel = "fp"; estado.misAsignaturas = ["Sistemas Operativos en Red"];
-  igual(leerTextoHorario("HORAS: 8:00-9:00\nLUNES: Sistemas Operativos en Red\nMARTES: Sistemas Operativos Monopuesto").celdas[0].slice(0, 2), ["Sistemas Operativos en Red", "Sistemas Operativos Monopuesto"]);
-});
-prueba("Pegar horario", "sin horas en la foto, pone las normales para que las cambies", function () {
-  const h = leerTextoHorario("LUNES: Matemáticas | Inglés\nMARTES: Inglés | Música");
-  igual([h.sinHoras, enTexto(h.horas)], [true, "8:15-9:10 9:10-10:05"]);
-});
-prueba("Pegar horario", "también vale el enlace de un compañero", function () {
-  estado.horario = [clasePrueba("a", "Matemáticas", 0, "08:15", "09:10")];
-  igual(leerTextoHorario("Nuestro horario en Apix Study: " + enlaceHorario()).celdas, [["Matemáticas", "-", "-", "-", "-"]]);
-});
-prueba("Pegar horario", "si no es un horario, no se inventa nada", function () {
-  igual([leerTextoHorario(""), leerTextoHorario("hola, ¿qué tal?"), leerTextoHorario("LUNES: -"), leerTextoHorario("https://apix#h=roto"), leerTextoHorario(MENSAJE_HORARIO)], [null, null, null, null, null]);
-  igual(leerTextoHorario("HORAS: 9:00-8:00\nLUNES: Inglés").sinHoras, true, "horas imposibles: como si no hubiera");
-});
-
 // ---------- DÍAS SIN CLASE ----------
 prueba("Horario", "en vacaciones y festivos no hay clase, pero sí actividades", function () {
   semanaDe("Inglés");
