@@ -286,7 +286,11 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .semana-celda i:not(:empty) { width: 14px; height: 14px; }
 .semana-celda.ahora { box-shadow: 0 0 0 3px var(--fg); }
 .semana-pila { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.semana.estrecha .semana-celda { font-size: .62rem; letter-spacing: -.02em; }
+.semana.estrecha .semana-celda { font-size: clamp(.5rem, 2.3vw, .64rem); letter-spacing: -.03em; }
+.semana-celda.corta { min-height: 0; padding: 0; }
+.semana-celda.corta span { display: none; }
+.semana-celda b { font-weight: 800; max-width: 100%; }
+.semana-titulo { grid-column: 1 / -1; font-weight: 800; font-size: .85rem; color: var(--muted); padding: 10px 0 2px; }
 .mochila { background: var(--k); color: #17131F; font-weight: 800; font-size: .84rem; border-radius: 99px; padding: 6px 12px; }
 .tipos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .tipo { min-height: 62px; border-radius: 14px; background: var(--surface2); font-size: .74rem; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid transparent; }

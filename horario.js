@@ -254,7 +254,7 @@ function diaHTML() {
 
 // ---------- La semana ----------
 function semanaHTML() {
-  const dias = diasDelHorario(), tramos = tramosHorario();
+  const dias = diasDelHorario(), tramos = tramosHorario(true);
   let html = '<span></span>';
   dias.forEach(function (d) {
     html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS_CORTOS[d] + '</button>';
@@ -270,33 +270,37 @@ function semanaHTML() {
     html += '<span class="semana-hora" style="grid-row:' + fila + '">' + horaCorta(t.inicio) + '</span>';
     return fila;
   });
+  // Arriba van las clases de lunes a viernes; lo demás, debajo
+  const esDeClase = function (b) { return b.tipo === "clase" && b.dia < 5; };
   dias.forEach(function (d, columna) {
-    for (const b of juntarSeguidas(bloquesDelDia(d).filter(function (b) { return b.tipo === "clase"; }))) {
+    for (const b of juntarSeguidas(bloquesDelDia(d).filter(esDeClase))) {
       const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
       const primera = tramos.findIndex(function (t) { return t.inicio === b.inicio; });
       let ultima = primera;
       while (tramos[ultima + 1] && tramos[ultima + 1].fin <= b.fin) ultima++;
-      html += '<button class="semana-celda' + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
+      const corta = aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // el recreo: solo cabe el nombre
+      html += '<button class="semana-celda' + (corta ? ' corta' : '') + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
         ' style="--k:' + f.color + ';grid-column:' + (columna + 2) + ';grid-row:' + filaDe[primera] + ' / ' + (filaDe[ultima] + 1) + '">' +
         '<span aria-hidden="true">' + f.icono + '</span>' + esc(f.corto) + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
     }
   });
   // Las actividades, debajo de las clases
-  const actividades = estado.horario.filter(function (b) { return b.tipo !== "clase"; });
+  const actividades = estado.horario.filter(function (b) { return !esDeClase(b); });
   if (actividades.length) {
     fila += 2;
-    altos.push("6px", "auto");
+    altos.push("auto", "auto");
+    html += '<p class="semana-titulo" style="grid-row:' + (fila - 1) + '">Actividades</p>';
     dias.forEach(function (d, columna) {
-      const suyas = bloquesDelDia(d).filter(function (b) { return b.tipo !== "clase"; });
+      const suyas = bloquesDelDia(d).filter(function (b) { return !esDeClase(b); });
       if (!suyas.length) return;
       html += '<span class="semana-pila" style="grid-column:' + (columna + 2) + ';grid-row:' + fila + '">' + suyas.map(function (b) {
         const f = fichaBloque(b);
-        return '<button class="semana-celda" data-act="ver-bloque" data-id="' + b.id + '" style="--k:' + f.color + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + '"><span aria-hidden="true">' + f.icono + '</span>' + horaCorta(b.inicio) + '</button>';
+        return '<button class="semana-celda" data-act="ver-bloque" data-id="' + b.id + '" style="--k:' + f.color + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + '"><b>' + esc(nombreCorto(b.titulo)) + '</b>' + horaCorta(b.inicio) + '</button>';
       }).join("") + '</span>';
     });
   }
   return cabeceraHorario("Horario", "Tu semana") +
-    '<div class="semana' + (dias.length > 5 ? ' estrecha' : '') + '" style="grid-template-columns:34px repeat(' + dias.length + ',minmax(0,1fr));grid-template-rows:' + altos.join(" ") + '">' + html + '</div>';
+    '<div class="semana' + (dias.length > 5 ? ' estrecha' : '') + '" style="grid-template-columns:34px ' + dias.map(function (d) { return d < 5 ? 'minmax(0,1fr)' : 'minmax(0,.85fr)'; }).join(' ') + ';grid-template-rows:' + altos.join(" ") + '">' + html + '</div>';
 }
 
 // ---------- Tarjeta para Inicio: qué toca ahora o qué tienes mañana ----------
@@ -492,6 +496,7 @@ const ACCIONES_HORARIO = {
   "cambiar-esta": function (boton) {
     const b = estado.horario.find(function (x) { return x.id === boton.dataset.id; });
     cerrarHoja();
+    if (b.dia > 4) { hojaBloque(b.id); return; }   // el horario de clase solo llega al viernes
     editarHorario(b.dia, b.inicio);   // crear-horario.js
   },
   "tipo-bloque": function (b) {
