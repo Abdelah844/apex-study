@@ -120,7 +120,8 @@ function pintarInicio() {
 
   $("app").innerHTML = '<div class="stack">' +
     cabecera(estado.nombre ? "Hola, " + esc(estado.nombre) : "Apix Study", fechaLarga(hoy())) +
-    tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix) +
+    // Si has quitado a Apix de Inicio (Ajustes), se quedan solo sus botones
+    (estado.apixEnInicio === false ? '<div class="acciones">' + botonApix + '</div>' : tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix)) +
     '<div class="card hero stack tight">' +
       '<div class="grid3">' +
         '<div><p class="label">Racha</p><p class="big-num num">🔥 ' + rachaActual() + '</p><p class="muted small">días</p></div>' +

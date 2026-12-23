@@ -90,7 +90,7 @@ function asignaturasBoletin(curso) {
   function anadir(nombre) { if (nombre && !lista.includes(nombre) && !quitadas.includes(nombre)) lista.push(nombre); }
   for (const f of estado.boletin || []) if (f.curso === curso) anadir(f.asignatura);
   if (curso === cursoActual()) {
-    for (const a of estado.misAsignaturas || []) if (!esPalabraTodas(a)) anadir(a);
+    for (const a of misAsignaturasDeVerdad()) anadir(a);   // asignaturas.js
     for (const n of estado.notas || []) anadir(n.asignatura);
     for (const r of estado.recuperaciones || []) if (cursoDeRecu(r) === curso) anadir(r.asignatura);
   }

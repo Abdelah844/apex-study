@@ -22,6 +22,7 @@ function datosVacios() {
     diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
     tramos: [],          // horas de clase: [{ inicio, fin }] (ver crear-horario.js)
+    apixEnInicio: true,   // Apix sale en Inicio (se cambia en Ajustes → Apix, la mascota)
     horarioAMedias: false,  // true si guardaste el horario con huecos por rellenar
     diasSinClase: [],    // festivos y puentes que has marcado: ["2027-02-12"]
     colores: {},         // color de cada asignatura que no está en la lista (ver asignaturas.js)
@@ -288,7 +289,7 @@ const ASIGNATURAS = {
 //   Primero "Mis asignaturas"; luego ESO y/o Bachillerato (en FP solo las tuyas)
 function gruposAsignaturas() {
   const grupos = {};
-  const mias = (estado.misAsignaturas || []).filter(function (a) { return !esPalabraTodas(a); });
+  const mias = misAsignaturasDeVerdad();
   if (mias.length) grupos["Mis asignaturas"] = mias;
   const nivel = estado.nivel || "todos";
   if (nivel === "eso" || nivel === "todos") grupos["ESO"] = ASIGNATURAS["ESO"];

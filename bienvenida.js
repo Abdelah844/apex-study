@@ -38,7 +38,7 @@ function pintarBienvenida() {
       }).join("") + '</div>' +
       (estado.nivel === "fp"
         ? '<p class="small">Escribe tus módulos (uno por línea). Podrás cambiarlos en Ajustes:</p>' +
-          '<textarea id="biModulos" rows="4" placeholder="Redes Locales&#10;Sistemas Operativos en Red&#10;Seguridad Informática">' + esc((estado.misAsignaturas || []).join("\n")) + '</textarea>'
+          '<textarea id="biModulos" rows="4" placeholder="Redes Locales&#10;Sistemas Operativos en Red&#10;Seguridad Informática">' + esc(misAsignaturasDeVerdad().join("\n")) + '</textarea>'
         : '') +
       '<div class="stack tight" style="width:100%"><p class="small">¿Cuántas evaluaciones tiene tu curso?</p><div class="dos">' + [2, 3].map(function (n) {
         const elegida = n === cuantasEvaluaciones();
@@ -68,6 +68,8 @@ function pintarBienvenida() {
       '<button class="btn-txt" data-act="bienvenida-fin">Ir al inicio</button>';
   }
 
+  // Si la abres otra vez desde Ajustes, puedes salir cuando quieras
+  if (estado.bienvenidaVista && pasoBienvenida < 4) html += '<button class="btn-txt" data-act="cerrar-capa">Salir de la guía</button>';
   mostrarCapa('<div class="msg bienvenida">' + puntosPaso() + html + '</div>');
 }
 
@@ -110,6 +112,7 @@ function vibrar(ms) {
 
 // ---------- Botones ----------
 const ACCIONES_BIENVENIDA = {
+  "guia-inicio": function () { cerrarHoja(); abrirBienvenida(); },
   "bienvenida-siguiente": function () {
     guardarPasoBienvenida();
     pasoBienvenida++;
@@ -137,8 +140,8 @@ const ACCIONES_BIENVENIDA = {
     });
   },
   "bienvenida-fin": function (b) {
+    if (!estado.bienvenidaVista) estado.rangoVisto = 0;   // la primera vez empieza en Bronce III; si repites la guía, no cambia
     estado.bienvenidaVista = true;
-    estado.rangoVisto = 0;   // empieza en Bronce III; el bloque de Inicio ya lo enseña
     guardar();
     cerrarCapa();
     confeti();

@@ -122,12 +122,31 @@ function repartirColores(nombres) {
 // "Instituto" era un bloque de los horarios antiguos, no una asignatura
 const NO_ES_ASIGNATURA = /^(instituto|insti|colegio|cole|escuela|clases?)$/i;
 
+// ¿Es algo que haces fuera de clase, como "Gimnasio"?
+function esActividadMia(a) {
+  return (estado.horario || []).some(function (b) { return b.titulo === a && ["deporte", "musica", "descanso", "otro"].includes(b.tipo); }) ||
+    actividadesAntiguas().some(function (b) { return b.titulo === a; });   // crear-horario.js
+}
+
+// Tus asignaturas sin lo que no lo es: el recreo, "Instituto", "Todas" y las actividades (si no tienen notas)
+function misAsignaturasDeVerdad() {
+  return (estado.misAsignaturas || []).filter(function (a) {
+    if (esPalabraTodas(a) || NO_ES_ASIGNATURA.test(a) || /^(recreo|patio|descanso)$/i.test(a)) return false;
+    const conNota = (estado.notas || []).concat(estado.boletin || []).some(function (n) { return n.asignatura === a; });
+    return conNota || !esActividadMia(a);
+  });
+}
+
+// ¿Ya tienes otra que es justo su nombre corto? Por ejemplo "Aplicaciones Web" si también tienes "Web"
+function esRepetida(a) {
+  const corto = nombreFacil(a).toLowerCase();
+  return misAsignaturasDeVerdad().some(function (x) { return x !== a && x.toLowerCase() === corto; });
+}
+
 // Las asignaturas que se ofrecen para rellenar el horario, según lo que estudias. Primero las tuyas
 function asignaturasParaHorario() {
   const mias = (estado.misAsignaturas || []).filter(function (a) {
-    const esActividad = (estado.horario || []).some(function (b) { return b.titulo === a && ["deporte", "musica", "descanso", "otro"].includes(b.tipo); }) ||
-      actividadesAntiguas().some(function (b) { return b.titulo === a; });   // crear-horario.js
-    return !esPalabraTodas(a) && !NO_ES_ASIGNATURA.test(a) && !esActividad;
+    return !esPalabraTodas(a) && !NO_ES_ASIGNATURA.test(a) && !esActividadMia(a);
   });
   const nivel = estado.nivel || "todos";
   let otras = nivel === "fp" ? ["Inglés", "Tutoría"] : [];

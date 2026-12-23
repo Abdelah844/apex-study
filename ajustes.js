@@ -121,7 +121,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.14.0";
+const VERSION_APP = "5.15.0";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -148,7 +148,9 @@ const PARTES_AJUSTES = {
   curso: { titulo: "Mi curso", html: function () { return tarjetaFechasCurso(); } },   // curso.js
   avisos: { titulo: "Avisos", html: parteAvisos },
   modo: { titulo: "Modo", html: parteModo },
+  apix: { titulo: "Apix, la mascota", html: parteApix },
   datos: { titulo: "Tus datos", html: parteDatos },
+  publicidad: { titulo: "Publicidad y colaboraciones", html: partePublicidad },
   instalar: { titulo: "Instalar en el móvil", html: function () { return '<div class="card">' + pasosInstalar() + '</div>'; } }
 };
 
@@ -165,15 +167,24 @@ const ICONOS_AJUSTES = {
   datos: '<path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 16v4h16v-4"/>',
   instalar: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   rangos: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1 4 3 4M16 6h3c0 3-1 4-3 4M12 13v4M8.5 20h7M12 17v3"/>',
-  opinion: '<path d="M4 5h16v11H11l-4 4v-4H4z"/>',
+  apix: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.1M15 9.5v.1"/>',
+  guia: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/>',
+  recomendar: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
+  idea: '<path d="M9 17h6M10 20.5h4M8.5 14.5a6 6 0 1 1 7 0L15 17H9z"/>',
+  fallo: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.1"/>',
+  resena: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/>',
+  publicidad: '<path d="M4 10v4h4l8 5V5l-8 5z"/><path d="M19.5 9.5a4 4 0 0 1 0 5"/>',
   privacidad: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'
 };
+
+// Las líneas que no abren un apartado, sino que hacen algo
+const ACCION_LINEA = { rangos: "ver-rangos", guia: "guia-inicio", recomendar: "recomendar-app" };
 
 function lineaAjustes(icono, texto, valor, destino) {
   const dentro = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS_AJUSTES[icono] + '</svg>' +
     '<span class="grow">' + texto + '</span>' + (valor ? '<span class="muted small">' + esc(valor) + '</span>' : '') + '<span class="flecha-lado" aria-hidden="true">›</span>';
   if (destino) return '<a class="linea-ajustes" ' + destino + '>' + dentro + '</a>';
-  if (icono === "rangos") return '<button class="linea-ajustes" data-act="ver-rangos">' + dentro + '</button>';
+  if (ACCION_LINEA[icono]) return '<button class="linea-ajustes" data-act="' + ACCION_LINEA[icono] + '">' + dentro + '</button>';
   return '<button class="linea-ajustes" data-act="ajustes" data-parte="' + icono + '">' + dentro + '</button>';
 }
 
@@ -186,8 +197,7 @@ function hojaAjustes(parte) {
       '<button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' + p.html());
     return;
   }
-  const mias = (estado.misAsignaturas || []).length;
-  const correo = 'href="mailto:apixgymsoporte@gmail.com?subject=' + encodeURIComponent("Opinión sobre Apix Study") + '"';
+  const mias = misAsignaturasDeVerdad().length;
   abrirHoja('<div class="row between"><h2>Ajustes</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
     '<h3 class="grupo-ajustes">Tus estudios</h3><div class="card lineas">' +
       lineaAjustes("perfil", "Perfil", [estado.nombre, NOMBRES_NIVEL[estado.nivel]].filter(Boolean).join(" · ")) +
@@ -196,12 +206,20 @@ function hojaAjustes(parte) {
     '<h3 class="grupo-ajustes">Preferencias</h3><div class="card lineas">' +
       lineaAjustes("avisos", "Avisos", permisoAvisos() === "granted" ? "Activados" : "Desactivados") +
       lineaAjustes("modo", "Modo", NOMBRES_TEMA[temaGuardado()]) +
+      lineaAjustes("apix", "Apix, la mascota", "") +
       lineaAjustes("datos", "Tus datos", "") +
       (appInstalada() ? '' : lineaAjustes("instalar", "Instalar en el móvil", "")) + '</div>' +
+    '<h3 class="grupo-ajustes">Guías</h3><div class="card lineas">' +
+      lineaAjustes("guia", "Guía de inicio", "") +
+      lineaAjustes("rangos", "Cómo funcionan los rangos", "") + '</div>' +
     '<h3 class="grupo-ajustes">Ayuda</h3><div class="card lineas">' +
-      lineaAjustes("rangos", "Cómo funcionan los rangos", "") +
-      lineaAjustes("opinion", "Opinar o avisar de un fallo", "", correo) +
+      lineaAjustes("recomendar", "Recomienda Apix Study", "") +
+      lineaAjustes("fallo", "Avisar de un fallo", "", correoSoporte("Fallo en Apix Study", "Cuéntame qué ha pasado:\n\n\n---\nVersión: " + VERSION_APP + "\nMóvil: " + navigator.userAgent)) +
+      lineaAjustes("idea", "Sugiere una funcionalidad", "", correoSoporte("Idea para Apix Study", "¿Qué te gustaría que tuviera la app?\n\n")) +
+      lineaAjustes("resena", "Déjanos una reseña", "", correoSoporte("Mi opinión sobre Apix Study", "¿Qué te parece la app? ¿Qué es lo que más te gusta y qué cambiarías?\n\n")) +
+      lineaAjustes("publicidad", "Publicidad y colaboraciones", "") +
       lineaAjustes("privacidad", "Política de privacidad", "", 'href="privacidad.html" target="_blank" rel="noopener"') + '</div>' +
+    '<button class="btn-sec btn-danger full" data-act="borrar-todo">Eliminar mis datos</button>' +
     '<p class="muted small" style="text-align:center">Versión ' + VERSION_APP + '</p>');
 }
 
@@ -214,9 +232,10 @@ function partePerfil() {
 }
 
 function parteAsignaturas() {
-  const lista = (estado.misAsignaturas || []).map(function (a, i) {
-    return '<div class="item"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span><span class="name grow">' + esc(a) + '</span>' +
-      '<button class="icon-btn mini" data-act="borrar-mi-asig" data-i="' + i + '" aria-label="Quitar ' + esc(a) + '">×</button></div>';
+  const lista = misAsignaturasDeVerdad().map(function (a) {
+    const repetida = esRepetida(a);   // asignaturas.js
+    return '<div class="item"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span><span class="name grow">' + esc(a) + '</span>' + (repetida ? '<span class="pill pend">¿Repetida?</span>' : '') +
+      '<button class="icon-btn mini" data-act="borrar-mi-asig" data-asig="' + esc(a) + '" aria-label="Quitar ' + esc(a) + '">×</button></div>';
   }).join("");
   let ayuda = "Además de estas, verás las de ESO y Bachillerato.";
   if (estado.nivel === "eso") ayuda = "Además de estas, verás las de la ESO.";
@@ -227,6 +246,39 @@ function parteAsignaturas() {
     '<button class="btn auto" data-act="anadir-mi-asig">Añadir</button></div>' +
     '<p class="err" id="asigErr"></p>' +
     (lista ? '<div class="list">' + lista + '</div>' : '') + '</div>';
+}
+
+// Abre tu correo con el asunto y el mensaje ya empezados
+function correoSoporte(asunto, mensaje) {
+  return 'href="mailto:apixgymsoporte@gmail.com?subject=' + encodeURIComponent(asunto) + '&amp;body=' + encodeURIComponent(mensaje) + '"';
+}
+
+function partePublicidad() {
+  const opcion = function (icono, titulo, texto, enlace) {
+    return '<a class="card opcion-crear" ' + enlace + ' style="color:inherit;text-decoration:none"><span aria-hidden="true">' + icono + '</span><span class="grow"><b>' + titulo + '</b><span class="muted small">' + texto + '</span></span><span class="flecha-lado" aria-hidden="true">›</span></a>';
+  };
+  return '<p class="small">¿Quieres trabajar con Apix Study? Elige qué eres y se abrirá tu correo con el mensaje ya empezado.</p>' +
+    opcion("🏢", "Soy una marca", "Academias, papelerías, editoriales… que quieran anunciarse.",
+      correoSoporte("Publicidad en Apix Study", "Hola, soy de (nombre de la empresa) y me interesa anunciarme en Apix Study.\n\nQué vendemos:\nQué tipo de anuncio buscamos:")) +
+    opcion("🎬", "Soy creador", "Haz vídeos de Apix Study en TikTok, Instagram o YouTube.",
+      correoSoporte("Colaboración como creador", "Hola, hago contenido en (TikTok / Instagram / YouTube) y me gustaría colaborar con Apix Study.\n\nMi cuenta:\nSeguidores aproximados:"));
+}
+
+function parteApix() {
+  const sale = estado.apixEnInicio !== false;
+  return '<div class="card stack tight"><button class="interruptor ' + (sale ? "on" : "") + '" data-act="apix-inicio" role="switch" aria-checked="' + sale + '"><span>Mostrar a Apix en Inicio</span><i></i></button>' +
+    '<p class="muted small">Te anima, te recuerda tus planes y se enfada si no cumples tu palabra.</p></div>';
+}
+
+// Abre el menú de compartir del móvil. Si no hay, copia el mensaje
+async function recomendarApp() {
+  const texto = "Yo me organizo los exámenes, los deberes y el horario con Apix Study. Es gratis:";
+  const enlace = "https://abdelah844.github.io/apex-study/";
+  try {
+    if (navigator.share) { await navigator.share({ text: texto, url: enlace }); return; }
+    await navigator.clipboard.writeText(texto + " " + enlace);
+    toast("📋 Mensaje copiado. Pégalo donde quieras");
+  } catch (e) { /* has cerrado el menú sin compartir */ }
 }
 
 function parteModo() {
@@ -242,8 +294,7 @@ function parteDatos() {
       '<div class="dos"><button class="btn-sec" data-act="exportar">Guardar copia</button>' +
       '<button class="btn-sec" data-act="importar">Recuperar copia</button></div>' +
       '<input type="file" id="archivoCopia" accept=".json,application/json" hidden>' +
-      '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Recordármelo cada mes</span><i></i></button></div>' +
-    '<button class="btn-sec btn-danger full" data-act="borrar-todo">Borrar todos los datos</button>';
+      '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Recordármelo cada mes</span><i></i></button></div>';
 }
 
 // Pasos para instalar la app en Android

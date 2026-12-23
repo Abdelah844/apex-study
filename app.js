@@ -32,6 +32,13 @@ const ACCIONES = {
     guardar(); cerrarCapa();
     toast("Vale. Puedes volver a activarlo en Ajustes → Tus datos");
   },
+  "recomendar-app": function () { recomendarApp(); },
+  "apix-inicio": function (b) {
+    estado.apixEnInicio = estado.apixEnInicio === false;
+    guardar(); pintar();
+    b.classList.toggle("on", estado.apixEnInicio);
+    b.setAttribute("aria-checked", estado.apixEnInicio);
+  },
   "copia-recordar": function (b) {
     const no = !(estado.copia || {}).noRecordar;
     estado.copia = Object.assign({}, estado.copia, { noRecordar: no });
@@ -65,9 +72,9 @@ const ACCIONES = {
     setTimeout(function () { if ($("nuevaAsig")) $("nuevaAsig").focus(); }, 50);   // para añadir otra seguida
   },
   "borrar-mi-asig": function (b) {
-    const nombre = estado.misAsignaturas[Number(b.dataset.i)];
+    const nombre = b.dataset.asig;
     if (!confirm("¿Quitar «" + nombre + "» de tu lista? (Lo que ya hayas apuntado con ella se queda)")) return;
-    estado.misAsignaturas.splice(Number(b.dataset.i), 1);
+    estado.misAsignaturas = estado.misAsignaturas.filter(function (a) { return a !== nombre; });
     guardar(); hojaAjustes();
   },
   "cerrar-capa": function () { cerrarCapa(); pintar(); },
@@ -209,7 +216,7 @@ const ACCIONES = {
   },
   "diagnostico-avisos": function () { cerrarHoja(); diagnosticoAvisos(); },
   "borrar-todo": function () {
-    if (!confirm("Se borrarán tus exámenes, planes y sesiones. ¿Seguro?")) return;
+    if (!confirm("Se eliminará todo: exámenes, horario, notas, tarjetas y sesiones. No se puede recuperar. ¿Seguro?")) return;
     cancelarAvisoNube(null);
     estado = datosVacios();
     guardar(); cerrarHoja(); irA("inicio");

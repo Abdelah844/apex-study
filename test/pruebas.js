@@ -466,6 +466,17 @@ prueba("Agenda", "los planes se agrupan por día", function () {
   const g = agruparPorDia([plan(0, "17:00"), plan(0, "18:00"), plan(1, "18:00")]);
   igual(g.map(function (x) { return x.titulo + x.lista.length; }), ["Hoy2", "Mañana1"]);
 });
+prueba("Asignaturas", "Mis asignaturas no cuenta el recreo, el instituto ni las actividades", function () {
+  estado.misAsignaturas = ["Python", "Recreo", "Todas", "Instituto", "Batido", "Guitarra", "Web"];
+  estado.horario = [{ id: "b", titulo: "Batido", tipo: "otro", dia: 0, inicio: "19:00", fin: "19:15" }, { id: "g", titulo: "Guitarra", tipo: "musica", dia: 0, inicio: "17:00", fin: "18:00" }];
+  estado.notas = [{ id: "n", asignatura: "Guitarra", nota: 8 }];
+  igual(misAsignaturasDeVerdad(), ["Python", "Guitarra", "Web"], "Guitarra tiene nota: sí es asignatura");
+  igual(gruposAsignaturas()["Mis asignaturas"], ["Python", "Guitarra", "Web"]);
+});
+prueba("Asignaturas", "avisa si una está dos veces con otro nombre", function () {
+  estado.misAsignaturas = ["Web", "Aplicaciones Web", "Sistemas Operativos en Red", "Sistemas Microinformáticos"];
+  igual(estado.misAsignaturas.filter(esRepetida), ["Aplicaciones Web"]);
+});
 prueba("Horario", "la próxima clase de cada asignatura", function () {
   const pasado = (diaDeHoy() + 2) % 7;
   estado.horario = [clasePrueba("a", "Inglés", pasado, "08:15", "09:10")];
