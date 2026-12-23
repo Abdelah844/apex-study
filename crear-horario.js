@@ -83,10 +83,25 @@ function horaGuardada(min) { return String(Math.floor(min / 60)).padStart(2, "0"
 // Un día normal, para no empezar con la hoja en blanco
 const HORAS_NORMALES = [[495, 550], [550, 605], [605, 660], [690, 745], [745, 800], [800, 855]];
 
+// En los horarios de antes, "Instituto" era un solo bloque de toda la mañana
+function bloqueLargo() {
+  return (estado.horario || []).find(function (b) { return b.tipo === "clase" && aMinutos(b.fin) - aMinutos(b.inicio) > 200; });
+}
+
+// ¿Lo que hay guardado no es un horario clase por clase?
+function esHorarioAntiguo() { return tramosHorario(true).length < 3 || !!bloqueLargo(); }
+
+// Lo que en esos horarios está como clase pero es de por la tarde ("Batido"): son actividades
+function actividadesAntiguas() {
+  const largo = bloqueLargo();
+  if (!largo) return [];
+  return estado.horario.filter(function (b) { return b.tipo === "clase" && b.inicio >= largo.fin; });
+}
+
 // Las horas con las que se empieza: las que ya tenías o las de un día normal
 function horasDeSalida() {
   const tramos = tramosHorario(true);
-  if (tramos.length > 2) return tramos.map(function (t) { return { inicio: aMinutos(t.inicio), fin: aMinutos(t.fin), puesto: "fin" }; });
+  if (!esHorarioAntiguo()) return tramos.map(function (t) { return { inicio: aMinutos(t.inicio), fin: aMinutos(t.fin), puesto: "fin" }; });
   const mover = tramos.length ? aMinutos(tramos[0].inicio) - 495 : 0;   // el bloque "Instituto" de antes solo dice cuándo entras
   return HORAS_NORMALES.map(function (x) { return { inicio: x[0] + mover, fin: x[1] + mover }; });
 }
@@ -149,8 +164,7 @@ function empezarHorario() {
 }
 
 function editarHorario(dia, inicio) {
-  // Con menos de 3 horas no es un horario de clases: es un bloque suelto, como "Instituto"
-  if (tramosHorario(true).length < 3) { empezarHorario(); return; }
+  if (esHorarioAntiguo()) { empezarHorario(); return; }
   borradorDelHorario(dia, inicio);
   abrirCreador(true);
 }
@@ -277,6 +291,7 @@ function pieCreador() {
 function aplicarBorrador() {
   // Si quedan huecos, al volver a abrirlo se sigue por ahí
   estado.horarioAMedias = siguienteVacia(null) !== null;
+  for (const b of actividadesAntiguas()) { b.tipo = "otro"; b.asignatura = ""; }   // para que no se borren con las clases
   cuadrarHoras();
   // Fuera las últimas horas si ningún día tiene clase (a medias no, que aún las puedes rellenar)
   while (!estado.horarioAMedias && borrador.celdas.length > 1 && !horaConClases(borrador.celdas.length - 1)) {
@@ -400,7 +415,7 @@ function borradorDelHorario(dia, inicio) {
   borradorNuevo(horasDeSalida(), filas.map(function (t, f) {
     return [0, 1, 2, 3, 4].map(function (d) {
       const b = estado.horario.find(function (x) { return x.tipo === "clase" && x.dia === d && x.inicio <= t.inicio && x.fin >= t.fin; });
-      return b ? b.asignatura || b.titulo : estado.horarioAMedias || f > 5 ? "" : SIN_CLASE;
+      return b ? (b.asignatura && !esPalabraTodas(b.asignatura) ? b.asignatura : b.titulo) : estado.horarioAMedias || f > 5 ? "" : SIN_CLASE;
     });
   }));
   const f = filas.findIndex(function (t) { return t.inicio === inicio; });

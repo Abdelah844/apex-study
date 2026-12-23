@@ -207,8 +207,8 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .creador-cuando { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 92px 10px 92px; align-items: center; gap: 5px; }
 .creador-cuando b { font-family: var(--display); font-size: 1.3rem; }
 .creador-cuando span { text-align: center; color: var(--muted); }
-.creador-cuando input { appearance: none; -webkit-appearance: none; display: block; min-width: 0; height: 44px; padding: 0 2px; text-align: center; font-size: 1.05rem; font-weight: 800; background: none; border: 2px solid var(--accent); font-variant-numeric: tabular-nums; }
-.creador-cuando input::-webkit-date-and-time-value { text-align: center; }
+.creador-cuando input { appearance: none; -webkit-appearance: none; display: block; min-width: 0; height: 44px; padding: 0 2px; text-align: center; font-size: 1.05rem; font-weight: 800; line-height: 40px; background: none; border: 2px solid var(--accent); font-variant-numeric: tabular-nums; }
+.creador-cuando input::-webkit-date-and-time-value { text-align: center; margin: 0; line-height: 40px; }   /* en iPhone la hora salía pegada arriba */
 .creador-cuando input::-webkit-calendar-picker-indicator { display: none; }
 .creador-nueva { display: flex; align-items: center; gap: 8px; }
 .creador-piezas { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: start; }
@@ -219,7 +219,8 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .casilla.llena { background: var(--k); color: #17131F; box-shadow: none; }
 .casilla.aparte:not(.llena):not(.aqui) { height: 30px; align-self: center; background: none; box-shadow: none; border: 1.5px dashed var(--surface3); font-size: .9rem; }
 .casilla.aqui { outline: 3px solid var(--accent); outline-offset: -1px; z-index: 1; animation: aqui 1.1s ease-in-out infinite; }
-.casilla.aqui:not(.llena) { color: var(--accent); font-size: 1.2rem; font-weight: 800; }
+.casilla.libre.aqui { color: var(--accent); }
+.casilla.aqui:not(.llena):not(.libre) { color: var(--accent); font-size: 1.2rem; font-weight: 800; }
 @keyframes aqui { 50% { outline-color: transparent; } }
 /* Horas seguidas de lo mismo: un solo bloque, con el nombre en el centro. Lo escribe la primera, por encima de las demás */
 .casilla > * { pointer-events: none; }

@@ -325,6 +325,25 @@ prueba("Horario", "en las filas, solo se acortan los nombres largos", function (
   igual(asigEnFila("Redes"), "Redes");
 });
 
+prueba("Crear horario", "el horario de antes («Instituto» y actividades sueltas) no estorba ni se pierde", function () {
+  estado.nivel = "fp"; estado.misAsignaturas = ["Python", "Entrenar abdomen", "Batido", "Todas"];
+  estado.horario = [clasePrueba("i", "Instituto", 0, "08:30", "14:30"), clasePrueba("e", "Entrenar abdomen", 0, "16:00", "17:00"), clasePrueba("b", "Batido", 5, "19:00", "19:15")];
+  estado.horario[0].asignatura = "Todas";
+  cierto(esHorarioAntiguo());
+  igual(asignaturasParaHorario(), ["Python", "Inglés", "Tutoría"], "solo asignaturas de verdad");
+  borradorNuevo(horasDeSalida());
+  igual(enTexto(borrador.horas.slice(0, 2)), "8:30-9:25 9:25-10:20");
+  while (borrador.cursor) ponerEnHueco("Python");
+  aplicarBorrador();
+  igual(estado.horario.filter(function (b) { return b.tipo === "otro"; }).map(function (b) { return b.titulo + b.dia + b.inicio; }), ["Entrenar abdomen016:00", "Batido519:00"], "siguen, como actividades");
+  igual([estado.horario.length, estado.horario.some(function (b) { return b.titulo === "Instituto"; }), esHorarioAntiguo()], [32, false, false]);
+});
+prueba("Crear horario", "«Todas» no sale como clase", function () {
+  estado.horario = [clasePrueba("a", "Redes", 0, "08:00", "09:00"), clasePrueba("b", "Web", 0, "09:00", "10:00"), clasePrueba("c", "Python", 0, "10:00", "11:00")];
+  estado.horario[0].asignatura = "Todas";
+  borradorDelHorario(9, "");
+  igual(borrador.celdas[0][0], "Redes");
+});
 prueba("Crear horario", "el hueco baja por el día y salta al siguiente", function () {
   borradorNuevo([{ inicio: 495, fin: 550 }, { inicio: 550, fin: 605 }]);
   igual(borrador.cursor, { f: 0, d: 0 }, "empieza el lunes a primera");

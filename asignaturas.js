@@ -130,7 +130,8 @@ const NO_ES_ASIGNATURA = /^(instituto|insti|colegio|cole|escuela|clases?)$/i;
 // Las asignaturas que se ofrecen para rellenar el horario, según lo que estudias. Primero las tuyas
 function asignaturasParaHorario() {
   const mias = (estado.misAsignaturas || []).filter(function (a) {
-    const esActividad = (estado.horario || []).some(function (b) { return b.titulo === a && ["deporte", "musica", "descanso", "otro"].includes(b.tipo); });
+    const esActividad = (estado.horario || []).some(function (b) { return b.titulo === a && ["deporte", "musica", "descanso", "otro"].includes(b.tipo); }) ||
+      actividadesAntiguas().some(function (b) { return b.titulo === a; });   // crear-horario.js
     return !esPalabraTodas(a) && !NO_ES_ASIGNATURA.test(a) && !esActividad;
   });
   const nivel = estado.nivel || "todos";
