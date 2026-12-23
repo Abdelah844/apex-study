@@ -191,10 +191,11 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .crear-horario .btn, .crear-horario .btn-sec { font-size: 1rem; }
 .crear-horario .apix { width: 112px; height: 119px; }
 /* --alto: lo que mide una hora. Se reparte lo que deja libre todo lo demás */
-.creador { --alto: clamp(36px, calc((100vh - 268px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas, 3) * 46px) / var(--horas, 6)), 58px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+.creador { --alto: clamp(36px, calc((100vh - 302px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas, 3) * 46px) / var(--horas, 6)), 58px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
 .creador input { user-select: text; -webkit-user-select: text; }   /* sin esto, en iPhone no deja escribir */
 /* Arriba, la semana */
 .creador-tabla { flex: none; display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); gap: 4px; }
+.creador .creador-tabla h1 { grid-column: 1 / -1; font-size: 1.2rem; text-align: center; padding: 2px 0 4px; }
 .creador-salir { height: 34px; padding: 0; border-radius: 10px; background: var(--surface2); }
 .creador-dia { text-align: center; align-self: center; font-weight: 800; font-size: .95rem; color: var(--muted); }
 .creador-dia.on { color: var(--accent); }

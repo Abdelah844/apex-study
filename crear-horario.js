@@ -228,7 +228,7 @@ document.addEventListener("change", function (ev) {
 
 function tablaCreador() {
   const b = borrador, c = b.cursor;
-  let html = '<button class="creador-salir" data-act="salir-rellenar" aria-label="Salir">✕</button>' +
+  let html = '<h1>Tu horario de clase</h1><button class="creador-salir" data-act="salir-rellenar" aria-label="Salir">✕</button>' +
     ["Lun", "Mar", "Mié", "Jue", "Vie"].map(function (dia, d) { return '<span class="creador-dia' + (c && c.d === d ? ' on' : '') + '">' + dia + '</span>'; }).join("");
   b.horas.forEach(function (x, f) {
     const recreo = f > 0 && x.inicio > b.horas[f - 1].fin ? " tras-recreo" : "";
