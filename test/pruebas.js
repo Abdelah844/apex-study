@@ -340,18 +340,6 @@ prueba("Horario", "una copia trucada no puede meter código por las horas", func
   igual([d.horario.map(function (b) { return b.id; }), d.tramos, d.colores, d.diasSinClase], [["c"], [], { X: 0 }, []]);
 });
 
-// ---------- LEER LA FOTO DEL HORARIO ----------
-prueba("Foto del horario", "entiende las horas aunque falten los dos puntos", function () {
-  igual([horasDe("8:15"), horasDe("815-910"), horasDe("10:05-11:00"), horasDe("1130-1225")], [[495], [495, 550], [605, 660], [690, 745]]);
-  igual([horasDe("Aula 101"), horasDe("2026"), horasDe("315")], [[], [], []]);
-});
-prueba("Foto del horario", "reconoce asignaturas con siglas, abreviadas o mal leídas", function () {
-  const lista = [{ nombre: "Matemáticas I", siglas: [] }, { nombre: "Matemáticas II", siglas: [] }, { nombre: "Filosofía", siglas: [] }, { nombre: "Historia de la Filosofía", siglas: [] }, { nombre: "Física y Química", siglas: ["fyq"] }];
-  const lee = function (texto) { return asignaturaDe(texto.split(" ").map(function (t) { return { t: sinTildes(t) }; }), lista); };
-  igual(["Matematlcas ll", "Matemáticas I", "Ha de la Filosofía", "Filosofía", "FYQ", "Fis. y Quim.", "Recreo"].map(lee),
-    ["Matemáticas II", "Matemáticas I", "Historia de la Filosofía", "Filosofía", "Física y Química", "Física y Química", null]);
-});
-
 // ---------- ASIGNATURAS ----------
 prueba("Asignaturas", "cada una con su nombre corto, y las de la ESO sin colores repetidos en un curso normal", function () {
   igual(["Sistemas Operativos en Red", "Itinerario Personal para la Empleabilidad II", "Web", "Programación"].map(nombreCorto), ["SOR", "IPE2", "Web", "Program."]);

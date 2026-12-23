@@ -190,10 +190,6 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .crear-horario { align-items: center; text-align: center; padding: 22px 18px; }
 .crear-horario .btn, .crear-horario .btn-sec { font-size: 1rem; }
 .crear-horario .apix { width: 112px; height: 119px; }
-.foto-leyendo { position: relative; width: min(280px, 100%); min-height: 120px; border-radius: 16px; overflow: hidden; background: var(--surface2); border: 1px solid var(--edge); }
-.foto-leyendo canvas { display: block; width: 100%; }
-.foto-leyendo i { position: absolute; left: 0; right: 0; height: 4px; background: var(--accent); box-shadow: 0 0 18px 6px var(--glow); animation: leer 1.8s ease-in-out infinite alternate; }
-@keyframes leer { from { top: 2%; } to { top: 96%; } }
 .rellenar { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; width: 100%; }
 .rellenar-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pregunta { text-align: center; }
@@ -346,7 +342,7 @@ textarea { resize: vertical; line-height: 1.4; }
 .capa textarea { width: 100%; }
 
 /* ===== EFECTOS ===== */
-@media (prefers-reduced-motion: reduce) { .mini-celda.aqui, .foto-leyendo i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mini-celda.aqui { animation: none; } }
 .confeti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .confeti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: caer linear forwards; }
 @keyframes caer { to { top: 105%; transform: translateX(40px) rotate(720deg); } }
@@ -494,7 +490,6 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="mascota.js"></script>
 <script src="asignaturas.js"></script>
 <script src="horario.js"></script>
-<script src="foto-horario.js"></script>
 <script src="crear-horario.js"></script>
 <script src="deberes.js"></script>
 <script src="notas.js"></script>

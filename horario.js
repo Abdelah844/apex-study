@@ -184,11 +184,10 @@ function vistaHorarioHTML() {
   const hayClases = estado.horario.some(function (b) { return b.tipo === "clase"; });
   return (vistaHorario === "semana" ? semanaHTML() : diaHTML()) +
     '<div class="tres">' +
-    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar</button>' : '<button class="btn-sec" data-act="foto-horario">📷 Clases</button>') +
+    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar</button>' : '<button class="btn-sec" data-act="horario-a-mano">🏫 Clases</button>') +
     '<button class="btn-sec" data-act="nuevo-bloque">＋ Actividad</button>' +
     '<button class="btn-sec" data-act="pasar-horario"' + (hayClases ? '' : ' disabled') + '>📤 Compartir</button></div>' +
-    (vistaHorario === "dia" ? botonSinClase() : '') +
-    '<input type="file" id="hoArchivo" accept="image/*,application/pdf" hidden>';
+    (vistaHorario === "dia" ? botonSinClase() : '');
 }
 
 // Título grande y los tres botones, como en las demás pestañas

@@ -445,7 +445,7 @@ const CONSEJOS = [
     usado: function () { return estado.sesiones.some(function (s) { return s.rapida; }); } },
   { id: "lista", texto: "Puedes crear muchas tarjetas de golpe pegando una lista: pregunta, guion y respuesta.", boton: "Probar", act: "pegar-tarjetas",
     usado: function () { return (estado.tarjetas || []).length >= 10; } },
-  { id: "horario", texto: "Hazle una foto a tu horario de clase y lo pongo yo solo.", boton: "Probar", act: "ir-horario",
+  { id: "horario", texto: "Pon tu horario de clase en un minuto y te digo qué te toca cada día.", boton: "Probar", act: "ir-horario",
     usado: function () { return (estado.horario || []).length > 0; } },
   { id: "compartir", texto: "Pasa tus tarjetas a un compañero con el botón 📤 de cada asignatura.", boton: "Ver tarjetas", act: "ir-tarjetas",
     usado: function () { return !!estado.compartido || !(estado.tarjetas || []).length; } },

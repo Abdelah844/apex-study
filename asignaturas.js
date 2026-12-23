@@ -1,53 +1,51 @@
 // =====================================================
 // APIX STUDY · FICHA DE CADA ASIGNATURA
 // Nombre corto, icono y color, para reconocerlas de un vistazo en el horario.
-// Las siglas son las abreviaturas que ponen los institutos en sus hojas:
-// sirven para entender la foto del horario (foto-horario.js).
 // =====================================================
 
 const COLORES_ASIG = ["#9B7EFF", "#FF9147", "#4DB8FF", "#3CE0A0", "#FFC94D", "#FF85BA", "#A6E34B",
   "#FF7D7D", "#4ADEDE", "#D58BFF", "#DDBA96", "#93B4DE", "#CFD25E", "#C3BCD3"];
 
-// [nombre, nombre corto, icono, color, siglas]
+// [nombre, nombre corto, icono, color]
 const FICHAS = [
-  ["Matemáticas", "Mates", "📐", 0, "mat mates"],
-  ["Lengua Castellana y Literatura", "Lengua", "📖", 1, "lcl len leng lengua"],
-  ["Inglés", "Inglés", "💬", 2, "ing"],
-  ["Geografía e Historia", "GeH", "🌍", 4, "geh gh sociales"],
-  ["Biología y Geología", "ByG", "🌱", 6, "byg bg"],
-  ["Física y Química", "FyQ", "🧪", 3, "fyq fq"],
-  ["Educación Física", "E. Física", "🏀", 7, "ef efi"],
-  ["Tecnología y Digitalización", "Tecno", "⚙️", 11, "tyd tec tecnologia"],
-  ["Música", "Música", "🎵", 5, "mus"],
-  ["Educación Plástica, Visual y Audiovisual", "Plástica", "🎨", 9, "epva plastica"],
-  ["Religión", "Reli", "🕊️", 10, "rel reli"],
-  ["Valores Cívicos y Éticos", "Valores", "🤝", 12, "vce valores"],
-  ["Tutoría", "Tutoría", "👥", 13, "tut"],
-  ["Francés", "Francés", "🥐", 8, "fra fr"],
-  ["Latín", "Latín", "🏛️", 12, "lat"],
-  ["Economía y Emprendimiento", "Economía", "💶", 6, "eco economia"],
-  ["Filosofía", "Filo", "💭", 9, "fil filosofia"],
-  ["Digitalización", "Digital", "💻", 11, "dig"],
+  ["Matemáticas", "Mates", "📐", 0],
+  ["Lengua Castellana y Literatura", "Lengua", "📖", 1],
+  ["Inglés", "Inglés", "💬", 2],
+  ["Geografía e Historia", "GeH", "🌍", 4],
+  ["Biología y Geología", "ByG", "🌱", 6],
+  ["Física y Química", "FyQ", "🧪", 3],
+  ["Educación Física", "E. Física", "🏀", 7],
+  ["Tecnología y Digitalización", "Tecno", "⚙️", 11],
+  ["Música", "Música", "🎵", 5],
+  ["Educación Plástica, Visual y Audiovisual", "Plástica", "🎨", 9],
+  ["Religión", "Reli", "🕊️", 10],
+  ["Valores Cívicos y Éticos", "Valores", "🤝", 12],
+  ["Tutoría", "Tutoría", "👥", 13],
+  ["Francés", "Francés", "🥐", 8],
+  ["Latín", "Latín", "🏛️", 12],
+  ["Economía y Emprendimiento", "Economía", "💶", 6],
+  ["Filosofía", "Filo", "💭", 9],
+  ["Digitalización", "Digital", "💻", 11],
   // Bachillerato
-  ["Matemáticas Aplicadas a las CCSS", "MACS", "📊", 0, "macs"],
-  ["Matemáticas II", "Mates II", "📐", 0, ""],
-  ["Matemáticas I", "Mates I", "📐", 0, ""],
-  ["Física", "Física", "🧲", 8, "fis"],
-  ["Química", "Química", "🧪", 3, "qui"],
-  ["Biología", "Biología", "🧬", 6, "bio"],
-  ["Geología y Ciencias Ambientales", "Geología", "🪨", 10, "gca"],
-  ["Dibujo Técnico", "Dibujo T.", "📏", 11, "dt"],
-  ["Dibujo Artístico", "Dibujo A.", "✏️", 9, "da"],
-  ["Tecnología e Ingeniería", "Tecno", "⚙️", 11, "tei"],
-  ["Historia de España", "Hª España", "🏰", 4, "hes he"],
-  ["Historia de la Filosofía", "Hª Filo", "💭", 9, "hf"],
-  ["Historia del Mundo Contemporáneo", "HMC", "🌍", 4, "hmc"],
-  ["Historia del Arte", "Arte", "🖼️", 5, "hart"],
-  ["Geografía", "Geo", "🗺️", 12, "geo"],
-  ["Griego", "Griego", "🏺", 10, "gri"],
-  ["Economía", "Economía", "💶", 6, ""],
-  ["Empresa y Diseño de Modelos de Negocio", "Empresa", "💼", 13, "edmn"],
-  ["Literatura Universal", "Lit. Univ.", "📚", 1, "lu"]
+  ["Matemáticas Aplicadas a las CCSS", "MACS", "📊", 0],
+  ["Matemáticas II", "Mates II", "📐", 0],
+  ["Matemáticas I", "Mates I", "📐", 0],
+  ["Física", "Física", "🧲", 8],
+  ["Química", "Química", "🧪", 3],
+  ["Biología", "Biología", "🧬", 6],
+  ["Geología y Ciencias Ambientales", "Geología", "🪨", 10],
+  ["Dibujo Técnico", "Dibujo T.", "📏", 11],
+  ["Dibujo Artístico", "Dibujo A.", "✏️", 9],
+  ["Tecnología e Ingeniería", "Tecno", "⚙️", 11],
+  ["Historia de España", "Hª España", "🏰", 4],
+  ["Historia de la Filosofía", "Hª Filo", "💭", 9],
+  ["Historia del Mundo Contemporáneo", "HMC", "🌍", 4],
+  ["Historia del Arte", "Arte", "🖼️", 5],
+  ["Geografía", "Geo", "🗺️", 12],
+  ["Griego", "Griego", "🏺", 10],
+  ["Economía", "Economía", "💶", 6],
+  ["Empresa y Diseño de Modelos de Negocio", "Empresa", "💼", 13],
+  ["Literatura Universal", "Lit. Univ.", "📚", 1]
 ];
 
 // Para las que no están en la lista (por ejemplo, los módulos de FP): el icono sale de una palabra del nombre

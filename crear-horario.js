@@ -1,9 +1,7 @@
 // =====================================================
 // APIX STUDY · CREAR EL HORARIO
-// Hay dos formas:
-//   1. Con una foto o captura (foto-horario.js la lee).
-//   2. Tocando: Apix pregunta "¿qué tienes el lunes a 1ª?" y tú vas pulsando asignaturas.
-// Las dos acaban en la misma pantalla, donde se corrige lo que haga falta.
+// Apix pregunta "¿qué tienes el lunes a 1ª?" y tú vas pulsando asignaturas.
+// En la misma pantalla se corrige después lo que haga falta.
 // =====================================================
 
 const SIN_CLASE = "-";   // esa hora no hay clase
@@ -14,119 +12,18 @@ let borrador = null;
 function borradorVacio(filas) {
   const celdas = [];
   for (let f = 0; f < filas; f++) celdas.push(["", "", "", "", ""]);
-  return { celdas: celdas, horas: null, cursor: { f: 0, d: 0 }, hechas: [], empezo: Date.now(), deFoto: false, escribiendo: false };
+  return { celdas: celdas, horas: null, cursor: { f: 0, d: 0 }, hechas: [], empezo: Date.now(), escribiendo: false };
 }
 
 // ---------- 1. EMPEZAR ----------
 function tarjetaCrearHorario() {
   return '<div class="card stack crear-horario">' + apixSVG("anima", "lg") +
-    '<h2>Hazle una foto a tu horario</h2>' +
-    '<p class="muted">Yo lo leo y lo pongo aquí. También vale una captura o un PDF.</p>' +
-    '<button class="btn" data-act="foto-horario">📷 Foto o captura</button>' +
-    '<button class="btn-sec full" data-act="horario-a-mano">👆 Ponerlo tocando · 1 minuto</button>' +
-    '<p class="muted small">La foto no sale de tu móvil.</p></div>' +
-    '<input type="file" id="hoArchivo" accept="image/*,application/pdf" hidden>';
+    '<h2>Pon tu horario</h2>' +
+    '<p class="muted">Yo te pregunto y tú vas tocando. Un minuto.</p>' +
+    '<button class="btn" data-act="horario-a-mano">Empezar</button></div>';
 }
 
-// ---------- 2. LA FOTO ----------
-let trabajadorFoto = null;
-const OPCIONES_LECTOR = {};   // vacías: Tesseract se descarga solo la primera vez
-
-async function leerPalabras(lienzo) {
-  if (!trabajadorFoto) {
-    await cargarScript(TESSERACT_URL);   // lector.js
-    trabajadorFoto = await window.Tesseract.createWorker(OPCIONES_LECTOR.idioma || "spa", 1, OPCIONES_LECTOR);
-    await trabajadorFoto.setParameters({ tessedit_pageseg_mode: "11" });   // 11 = palabras sueltas, como en una tabla
-  }
-  return (await trabajadorFoto.recognize(lienzo)).data.words;
-}
-
-// Convierte el archivo elegido en una imagen (de un PDF, la página que toque)
-async function abrirImagen(archivo, pagina) {
-  if (tipoArchivo(archivo.name, archivo.type) === "pdf") {
-    await cargarScript(PDFJS_URL);
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-    const pdf = await window.pdfjsLib.getDocument({ data: await archivo.arrayBuffer() }).promise;
-    const hoja = await pdf.getPage(Math.min(pagina || 1, pdf.numPages));
-    const vista = hoja.getViewport({ scale: 2000 / hoja.getViewport({ scale: 1 }).width });
-    const lienzo = document.createElement("canvas");
-    lienzo.width = vista.width; lienzo.height = vista.height;
-    await hoja.render({ canvasContext: lienzo.getContext("2d"), viewport: vista }).promise;
-    return { img: lienzo, paginas: pdf.numPages };
-  }
-  const img = new Image();
-  img.src = URL.createObjectURL(archivo);
-  await img.decode();
-  return { img: img, paginas: 1 };
-}
-
-async function leerFotoHorario(archivo, pagina) {
-  pantallaLeyendo();
-  try {
-    const abierta = await abrirImagen(archivo, pagina);
-    ensenarFoto(abierta.img);
-    const lista = asignaturasParaHorario().map(function (nombre) {
-      const f = FICHAS.find(function (x) { return x[0] === nombre; });
-      return { nombre: nombre, siglas: f ? f[4].split(" ").filter(Boolean) : [sinTildes(nombreCorto(nombre))] };
-    });
-    const paso = function (t) { if ($("leTexto")) $("leTexto").textContent = t; };
-    let img = abierta.img, leido = null;
-    for (let vuelta = 0; vuelta < 4 && !leido; vuelta++) {
-      if (vuelta === 1 && abierta.paginas > 1) break;   // PDF de varias páginas: seguramente no es esta
-      if (vuelta) { paso("Girando la foto…"); img = girarFoto(img); }
-      if (!$("leTexto")) return;
-      leido = await horarioDeFoto(img, lista, leerPalabras, paso);
-    }
-    if (trabajadorFoto) { trabajadorFoto.terminate(); trabajadorFoto = null; }   // libera memoria del móvil
-    if (!$("leTexto")) return;   // ha cerrado mientras leía
-    const cuantas = leido ? leido.celdas.reduce(function (n, f) { return n + f.filter(Boolean).length; }, 0) : 0;
-    if (cuantas < 5) { fotoNoLeida(abierta.paginas, archivo); return; }
-    borrador = borradorVacio(0);
-    borrador.celdas = leido.celdas;
-    borrador.horas = leido.tramos;   // null si en la hoja no ponía las horas: se preguntan al final
-    borrador.deFoto = true;
-    repartirColores(leido.celdas.reduce(function (s, f) { return s.concat(f); }, []).filter(function (n, i, t) { return n && t.indexOf(n) === i; }));
-    borrador.leidas = cuantas;
-    borrador.cursor = siguienteVacia(null);
-    pintarRellenar();
-  } catch (e) {
-    if ($("leTexto")) fotoNoLeida(1, archivo, e.message);
-  }
-}
-
-function pantallaLeyendo() {
-  mostrarCapa('<div class="msg leyendo">' + apixSVG("estudia", "lg") + '<h1>Leyendo…</h1>' +
-    '<div class="foto-leyendo" id="leFoto"><i></i></div>' +
-    '<p id="leTexto" aria-live="polite">Abriendo la foto…</p>' +
-    '<p class="muted small">La primera vez tarda un poco más.</p>' +
-    '<button class="btn-txt" data-act="cerrar-capa">Cancelar</button></div>');
-}
-
-// Enseña la foto en pequeño mientras se lee
-function ensenarFoto(img) {
-  if (!$("leFoto")) return;
-  const lienzo = document.createElement("canvas");
-  lienzo.width = 560;
-  lienzo.height = Math.min(760, Math.round(560 * img.height / img.width));
-  lienzo.getContext("2d").drawImage(img, 0, 0, 560, Math.round(560 * img.height / img.width));
-  $("leFoto").prepend(lienzo);
-}
-
-let archivoHorario = null;
-function fotoNoLeida(paginas, archivo, error) {
-  archivoHorario = archivo;
-  mostrarCapa('<div class="msg">' + apixSVG("cuida", "lg") + '<h1>No lo leo bien</h1>' +
-    (paginas > 1 ? '<p>Tu PDF tiene ' + paginas + ' páginas. ¿En cuál está tu clase?</p>' +
-      '<label class="f" style="width:100%">Página<input type="number" id="lePagina" min="1" max="' + paginas + '" value="2" inputmode="numeric"></label>' +
-      '<button class="btn" data-act="otra-pagina">Leer esa página</button>'
-      : '<p>' + (error && /internet/.test(error) ? esc(error) : 'Prueba con una captura, o con la hoja entera, recta y con buena luz. A mano escrito no lo entiendo.') + '</p>' +
-      '<button class="btn" data-act="foto-horario">📷 Probar con otra</button>') +
-    '<button class="btn-sec full" data-act="horario-a-mano">👆 Ponerlo tocando · 1 minuto</button>' +
-    '<button class="btn-txt" data-act="cerrar-capa">Ahora no</button></div>' +
-    '<input type="file" id="hoArchivo2" accept="image/*,application/pdf" hidden>');
-}
-
-// ---------- 3. RELLENAR ----------
+// ---------- 2. RELLENAR ----------
 // Busca la siguiente casilla vacía: primero hacia abajo en el mismo día y luego los días siguientes
 function siguienteVacia(desde) {
   const filas = borrador.celdas.length, total = filas * 5;
@@ -139,13 +36,8 @@ function siguienteVacia(desde) {
   return null;   // no queda ninguna
 }
 
-function vaciasBorrador() {
-  return borrador.celdas.reduce(function (n, fila) { return n + fila.filter(function (c) { return !c; }).length; }, 0);
-}
-
 function pintarRellenar() {
   const b = borrador, c = b.cursor;
-  const faltan = vaciasBorrador();
   // La pregunta de arriba
   let arriba = b.editando ? "Cambiar clases" : "¿Está bien?", abajo = "Toca una casilla para cambiarla";
   if (c) {
@@ -164,7 +56,7 @@ function pintarRellenar() {
     });
   });
   const lista = asignaturasParaHorario();
-  // Las que ha leído en la foto y no estaban en tu lista también salen para elegir
+  // Las que te ha pasado un compañero y no estaban en tu lista también salen para elegir
   for (const fila of b.celdas) for (const a of fila) if (a && a !== SIN_CLASE && !lista.includes(a)) lista.unshift(a);
   const largas = estado.nivel === "fp" || lista.length < 9;
   const teclas = lista.map(function (a) {
@@ -174,7 +66,7 @@ function pintarRellenar() {
 
   mostrarCapa('<div class="rellenar">' +
     '<div class="rellenar-arriba"><button class="icon-btn" data-act="salir-rellenar" aria-label="Salir">✕</button>' +
-    '<div class="pregunta" aria-live="polite"><p class="label">' + (c ? (b.deFoto ? (faltan === 1 ? "Falta 1 clase" : "Faltan " + faltan + " clases") : "¿Qué tienes?") : (b.deFoto ? "He leído " + b.leidas + " clases" : b.editando ? "Tu horario" : "¡Semana completa!")) + '</p>' +
+    '<div class="pregunta" aria-live="polite"><p class="label">' + (c ? "¿Qué tienes?" : b.editando ? "Tu horario" : "¡Semana completa!") + '</p>' +
     '<h1>' + arriba + '</h1><p>' + abajo + '</p></div>' +
     '<button class="icon-btn" data-act="deshacer-casilla" aria-label="Deshacer"' + (b.hechas.length ? '' : ' disabled') + '>↩</button></div>' +
     '<div class="mini">' + rejilla + '</div>' +
@@ -185,7 +77,7 @@ function pintarRellenar() {
       : '<div class="stack fin-rellenar"><div class="chips centro">' +
         (b.celdas.length < 12 ? '<button class="chip" data-act="mas-horas">＋ ' + (b.celdas.length + 1) + 'ª hora</button>' : '') +
         (b.horas ? '<button class="chip" data-act="cambiar-horas">🕐 Cambiar horas</button>' : '') +
-        (b.editando ? '<button class="chip" data-act="foto-horario">📷 Otra foto</button>' : '') + '</div>' +
+        '</div>' +
         '<button class="btn" data-act="terminar-rellenar">' + (b.editando ? "Guardar" : b.horas ? "Sí, está bien" : "Siguiente") + '</button></div>') +
     '</div>');
   if ($("reOtra")) $("reOtra").focus();
@@ -203,7 +95,7 @@ function ponerEnCasilla(valor) {
   pintarRellenar();
 }
 
-// ---------- 4. LAS HORAS ----------
+// ---------- 3. LAS HORAS ----------
 // Lo que puede durar el recreo según la hora de entrar y de salir, con clases de 45 a 60 minutos.
 // De 8:15 a 14:15 con 6 clases: clases de 55 y recreo de 30, o clases de 50 y recreo de 60
 function recreosPosibles(entra, sale, clases) {
@@ -289,7 +181,7 @@ function moverHora(i, que, min) {
   pintarHoras();
 }
 
-// ---------- 5. GUARDAR ----------
+// ---------- 4. GUARDAR ----------
 // Cambia las clases por las del borrador. Las actividades (fútbol, academia…) no se tocan
 function aplicarBorrador() {
   // Fuera las últimas horas si ningún día tiene clase
@@ -335,7 +227,7 @@ function guardarHorarioNuevo() {
   toast(primera && segundos < 300 ? "🎉 Horario hecho en " + segundos + " segundos" : "✓ Horario guardado");
 }
 
-// ---------- 6. PASARLO A LA CLASE ----------
+// ---------- 5. PASARLO A LA CLASE ----------
 // El horario viaja dentro del propio enlace (después de #h=): no se guarda en ningún servidor.
 // Solo lleva las clases y las horas: ni tu nombre, ni tus actividades, ni las aulas
 function enlaceHorario() {
@@ -429,9 +321,8 @@ function editarHorario(dia, inicio) {
   pintarRellenar();
 }
 
-// El archivo elegido y la opción "Otra" hora
+// La opción "Otra" hora
 document.addEventListener("change", function (ev) {
-  if ((ev.target.id === "hoArchivo" || ev.target.id === "hoArchivo2") && ev.target.files.length) leerFotoHorario(ev.target.files[0], 1);
   if (ev.target.dataset.hora && ev.target.value) {
     horasElegidas[ev.target.dataset.hora] = aMinutos(ev.target.value);
     horasElegidas.aMano = false;
@@ -445,8 +336,6 @@ document.addEventListener("keydown", function (ev) {
 
 // ---------- Botones ----------
 const ACCIONES_CREAR = {
-  "foto-horario": function () { ($("hoArchivo2") || $("hoArchivo")).click(); },
-  "otra-pagina": function () { leerFotoHorario(archivoHorario, Number($("lePagina").value) || 1); },
   "horario-a-mano": function () {
     borrador = borradorVacio(6);
     pintarRellenar();
