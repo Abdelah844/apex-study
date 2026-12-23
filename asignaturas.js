@@ -1,59 +1,55 @@
 // =====================================================
 // APIX STUDY · FICHA DE CADA ASIGNATURA
-// Nombre corto, icono y color, para reconocerlas de un vistazo en el horario.
+// Nombre corto y color, para reconocerlas de un vistazo en el horario.
 // =====================================================
 
 const COLORES_ASIG = ["#9B7EFF", "#FF9147", "#4DB8FF", "#3CE0A0", "#FFC94D", "#FF85BA", "#A6E34B",
   "#FF7D7D", "#4ADEDE", "#D58BFF", "#DDBA96", "#93B4DE", "#CFD25E", "#C3BCD3"];
 
-// [nombre, nombre corto, icono, color]
+// [nombre, nombre corto, color]
 const FICHAS = [
-  ["Matemáticas", "Mates", "📐", 0],
-  ["Lengua Castellana y Literatura", "Lengua", "📖", 1],
-  ["Inglés", "Inglés", "💬", 2],
-  ["Geografía e Historia", "GeH", "🌍", 4],
-  ["Biología y Geología", "ByG", "🌱", 6],
-  ["Física y Química", "FyQ", "🧪", 3],
-  ["Educación Física", "E. Física", "🏀", 7],
-  ["Tecnología y Digitalización", "Tecno", "⚙️", 11],
-  ["Música", "Música", "🎵", 5],
-  ["Educación Plástica, Visual y Audiovisual", "Plástica", "🎨", 9],
-  ["Religión", "Reli", "🕊️", 10],
-  ["Valores Cívicos y Éticos", "Valores", "🤝", 12],
-  ["Tutoría", "Tutoría", "👥", 13],
-  ["Francés", "Francés", "🥐", 8],
-  ["Latín", "Latín", "🏛️", 12],
-  ["Economía y Emprendimiento", "Economía", "💶", 6],
-  ["Filosofía", "Filo", "💭", 9],
-  ["Digitalización", "Digital", "💻", 11],
+  ["Matemáticas", "Mates", 0],
+  ["Lengua Castellana y Literatura", "Lengua", 1],
+  ["Inglés", "Inglés", 2],
+  ["Geografía e Historia", "GeH", 4],
+  ["Biología y Geología", "ByG", 6],
+  ["Física y Química", "FyQ", 3],
+  ["Educación Física", "E. Física", 7],
+  ["Tecnología y Digitalización", "Tecno", 11],
+  ["Música", "Música", 5],
+  ["Educación Plástica, Visual y Audiovisual", "Plástica", 9],
+  ["Religión", "Reli", 10],
+  ["Valores Cívicos y Éticos", "Valores", 12],
+  ["Tutoría", "Tutoría", 13],
+  ["Francés", "Francés", 8],
+  ["Latín", "Latín", 12],
+  ["Economía y Emprendimiento", "Economía", 6],
+  ["Filosofía", "Filo", 9],
+  ["Digitalización", "Digital", 11],
   // Bachillerato
-  ["Matemáticas Aplicadas a las CCSS", "MACS", "📊", 0],
-  ["Matemáticas II", "Mates II", "📐", 0],
-  ["Matemáticas I", "Mates I", "📐", 0],
-  ["Física", "Física", "🧲", 8],
-  ["Química", "Química", "🧪", 3],
-  ["Biología", "Biología", "🧬", 6],
-  ["Geología y Ciencias Ambientales", "Geología", "🪨", 10],
-  ["Dibujo Técnico", "Dibujo T.", "📏", 11],
-  ["Dibujo Artístico", "Dibujo A.", "✏️", 9],
-  ["Tecnología e Ingeniería", "Tecno", "⚙️", 11],
-  ["Historia de España", "Hª España", "🏰", 4],
-  ["Historia de la Filosofía", "Hª Filo", "💭", 9],
-  ["Historia del Mundo Contemporáneo", "HMC", "🌍", 4],
-  ["Historia del Arte", "Arte", "🖼️", 5],
-  ["Geografía", "Geo", "🗺️", 12],
-  ["Griego", "Griego", "🏺", 10],
-  ["Economía", "Economía", "💶", 6],
-  ["Empresa y Diseño de Modelos de Negocio", "Empresa", "💼", 13],
-  ["Literatura Universal", "Lit. Univ.", "📚", 1]
+  ["Matemáticas Aplicadas a las CCSS", "MACS", 0],
+  ["Matemáticas II", "Mates II", 0],
+  ["Matemáticas I", "Mates I", 0],
+  ["Física", "Física", 8],
+  ["Química", "Química", 3],
+  ["Biología", "Biología", 6],
+  ["Geología y Ciencias Ambientales", "Geología", 10],
+  ["Dibujo Técnico", "Dibujo T.", 11],
+  ["Dibujo Artístico", "Dibujo A.", 9],
+  ["Tecnología e Ingeniería", "Tecno", 11],
+  ["Historia de España", "Hª España", 4],
+  ["Historia de la Filosofía", "Hª Filo", 9],
+  ["Historia del Mundo Contemporáneo", "HMC", 4],
+  ["Historia del Arte", "Arte", 5],
+  ["Geografía", "Geo", 12],
+  ["Griego", "Griego", 10],
+  ["Economía", "Economía", 6],
+  ["Empresa y Diseño de Modelos de Negocio", "Empresa", 13],
+  ["Literatura Universal", "Lit. Univ.", 1]
 ];
 
-// Para las que no están en la lista (por ejemplo, los módulos de FP): el icono sale de una palabra del nombre.
-// Con espacios a los lados, tiene que ser la palabra entera
-const ICONO_POR_PALABRA = [["python", "🐍"], ["optat", "🎯"], ["ffe", "🏢"], ["digital", "💻"], ["inglés", "💬"], ["ingles", "💬"], [" ipe ", "💼"], [" fol ", "💼"], [" som ", "🖥️"], [" sor ", "🖥️"],
-  ["insti", "🏫"], ["colegio", "🏫"], ["clase", "🏫"], ["seguridad", "🔒"], ["web", "🌐"], ["program", "👨‍💻"], ["datos", "🗄️"], ["sistema", "🖥️"], ["red", "📡"], ["montaje", "🔧"],
-  ["mantenimiento", "🔧"], ["empres", "💼"], ["emple", "💼"], ["itinerario", "💼"], ["sostenib", "♻️"], ["proyecto", "🚀"], ["ofim", "📝"], ["marketing", "📣"],
-  ["comerc", "🛒"], ["contab", "🧾"], ["cocina", "🍳"], ["sanit", "🩺"], ["enferm", "🩺"], ["electr", "⚡"], ["motor", "🔩"], ["infantil", "🧸"], ["deport", "🏃"], ["dibujo", "✏️"], ["robot", "🤖"], ["teatro", "🎭"]];
+// El mismo dibujo para todas las asignaturas: se distinguen por el color y el nombre
+const ICONO_ASIG = "📘";
 
 // Las palabras que importan de un nombre (sin "de", "la", "en"…)
 function palabrasDe(nombre) {
@@ -93,16 +89,15 @@ function nombreCorto(nombre) {
 // Todo lo que hace falta para dibujar una asignatura: { corto, icono, color }
 function fichaAsig(nombre) {
   const f = FICHAS.find(function (x) { return x[0] === nombre; });
-  if (f) return { corto: f[1], icono: f[2], color: COLORES_ASIG[f[3]] };
+  if (f) return { corto: f[1], icono: ICONO_ASIG, color: COLORES_ASIG[f[2]] };
   const minus = (nombre || "").toLowerCase();
-  const icono = ICONO_POR_PALABRA.find(function (x) { return (" " + minus + " ").includes(x[0]); });
   // El color se reparte al guardar el horario para que no se repita; si aún no tiene, sale de sus letras
   let color = (estado.colores || {})[nombre];
   if (color === undefined) {
     color = 0;
     for (const letra of minus) color += letra.charCodeAt(0);
   }
-  return { corto: nombreCorto(nombre || "?"), icono: icono ? icono[1] : "📘", color: COLORES_ASIG[color % COLORES_ASIG.length] };
+  return { corto: nombreCorto(nombre || "?"), icono: ICONO_ASIG, color: COLORES_ASIG[color % COLORES_ASIG.length] };
 }
 
 // En las filas, los nombres largos van cortos: "Lengua Castellana y Literatura" → "Lengua"

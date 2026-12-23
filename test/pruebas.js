@@ -465,8 +465,8 @@ prueba("Asignaturas", "si dos tuyas se acortan igual, salen con sus siglas", fun
   estado.misAsignaturas = ["Sistemas Operativos Monopuesto", "Sistemas Operativos en Red", "Programación", "Programación de Servicios y Procesos"];
   igual(estado.misAsignaturas.map(nombreCorto), ["SOM", "SOR", "Program.", "PSP"]);
 });
-prueba("Asignaturas", "cada módulo de FP con su dibujo", function () {
-  igual(["Python", "Ipe 2", "Módulo optativo II", "FFE2", "Som", "Servicios en red"].map(function (a) { return fichaAsig(a).icono; }), ["🐍", "💼", "🎯", "🏢", "🖥️", "📡"]);
+prueba("Asignaturas", "todas llevan el mismo dibujo", function () {
+  igual(["Matemáticas", "Música", "Python", "Servicios en red"].map(function (a) { return fichaAsig(a).icono; }), ["📘", "📘", "📘", "📘"]);
 });
 prueba("Crear horario", "las piezas son asignaturas: ni actividades, ni «Instituto», ni repetidas", function () {
   estado.nivel = "fp";
