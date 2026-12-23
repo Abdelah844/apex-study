@@ -276,21 +276,23 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .pausa { margin-left: 52px; font-size: .78rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .pausa::after { content: ""; flex: 1; border-top: 2px dashed var(--line); }
 /* La semana */
-.semana { display: grid; gap: 4px; }
-.semana-dia { min-height: 44px; border-radius: 12px; font-weight: 800; color: var(--muted); }
+.semana { display: grid; gap: 4px; grid-template-columns: 38px repeat(5, minmax(0, 1fr)); }
+.semana-dia { min-height: 40px; border-radius: 12px; font-weight: 800; color: var(--muted); }
 .semana-dia.hoy { background: var(--accent); color: var(--on-accent); }
-.semana-hora { grid-column: 1; align-self: center; text-align: right; padding-right: 4px; font-size: .69rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-.semana-celda { position: relative; min-height: 52px; min-width: 0; border-radius: 12px; background: var(--k); color: #17131F; font-weight: 700; font-size: clamp(.6rem, 3vw, .76rem); line-height: 1.2; padding: 3px 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.semana-celda span { font-size: 1.15rem; line-height: 1.25; }
+.semana-hora { grid-column: 1; align-self: center; text-align: right; padding-right: 4px; font-size: .75rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.semana-celda { position: relative; min-width: 0; border-radius: 10px; background: var(--k); color: #17131F; font-weight: 700; font-size: clamp(.6rem, 3vw, .85rem); line-height: 1.2; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.semana-celda.corta { background: var(--surface2); color: var(--muted); font-size: clamp(.6rem, 2.9vw, .75rem); }
 .semana-celda i { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #17131F; color: #fff; font-style: normal; font-size: .6rem; line-height: 14px; }
 .semana-celda i:not(:empty) { width: 14px; height: 14px; }
 .semana-celda.ahora { box-shadow: 0 0 0 3px var(--fg); }
-.semana-pila { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.semana.estrecha .semana-celda { font-size: clamp(.5rem, 2.3vw, .64rem); letter-spacing: -.03em; }
-.semana-celda.corta { min-height: 0; padding: 0; }
-.semana-celda.corta span { display: none; }
-.semana-celda b { font-weight: 800; max-width: 100%; }
-.semana-titulo { grid-column: 1 / -1; font-weight: 800; font-size: .85rem; color: var(--muted); padding: 10px 0 2px; }
+/* Actividades: una línea cada una, con sus días en color */
+.actividades { display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; }
+.actividad { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.actividad + .actividad { border-top: 1px solid var(--line); padding-top: 6px; }
+.actividad b { display: block; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actividad small { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.actividad-dia { flex: none; width: clamp(25px, 7.4vw, 34px); height: 40px; padding: 0; border-radius: 9px; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.actividad-dia.on { background: var(--k); color: #17131F; font-weight: 800; }
 .mochila { background: var(--k); color: #17131F; font-weight: 800; font-size: .84rem; border-radius: 99px; padding: 6px 12px; }
 .tipos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .tipo { min-height: 62px; border-radius: 14px; background: var(--surface2); font-size: .74rem; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid transparent; }

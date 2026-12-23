@@ -253,14 +253,17 @@ function diaHTML() {
 }
 
 // ---------- La semana ----------
+// Arriba van las clases de lunes a viernes; lo demás, debajo
+function esDeClase(b) { return b.tipo === "clase" && b.dia < 5; }
+
 function semanaHTML() {
-  const dias = diasDelHorario(), tramos = tramosHorario(true);
+  const tramos = tramosHorario(true);
   let html = '<span></span>';
-  dias.forEach(function (d) {
-    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS_CORTOS[d] + '</button>';
-  });
+  for (let d = 0; d < 5; d++) {
+    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS[d].slice(0, 3) + '</button>';
+  }
   let fila = 1;
-  const altos = ["44px"];   // alto de cada fila: los días, las clases y los recreos
+  const altos = ["40px"];   // alto de cada fila: los días, las clases y los recreos
   const filaDe = tramos.map(function (t, i) {
     const hueco = i ? aMinutos(t.inicio) - aMinutos(tramos[i - 1].fin) : 0;
     if (hueco > 0) { fila++; altos.push("6px"); }
@@ -270,37 +273,42 @@ function semanaHTML() {
     html += '<span class="semana-hora" style="grid-row:' + fila + '">' + horaCorta(t.inicio) + '</span>';
     return fila;
   });
-  // Arriba van las clases de lunes a viernes; lo demás, debajo
-  const esDeClase = function (b) { return b.tipo === "clase" && b.dia < 5; };
-  dias.forEach(function (d, columna) {
+  for (let d = 0; d < 5; d++) {
     for (const b of juntarSeguidas(bloquesDelDia(d).filter(esDeClase))) {
       const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
       const primera = tramos.findIndex(function (t) { return t.inicio === b.inicio; });
       let ultima = primera;
       while (tramos[ultima + 1] && tramos[ultima + 1].fin <= b.fin) ultima++;
-      const corta = aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // el recreo: solo cabe el nombre
+      const corta = aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // el recreo, en gris
       html += '<button class="semana-celda' + (corta ? ' corta' : '') + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
-        ' style="--k:' + f.color + ';grid-column:' + (columna + 2) + ';grid-row:' + filaDe[primera] + ' / ' + (filaDe[ultima] + 1) + '">' +
-        '<span aria-hidden="true">' + f.icono + '</span>' + esc(f.corto) + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
+        ' style="--k:' + f.color + ';grid-column:' + (d + 2) + ';grid-row:' + filaDe[primera] + ' / ' + (filaDe[ultima] + 1) + '">' +
+        esc(f.corto) + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
     }
-  });
-  // Las actividades, debajo de las clases
-  const actividades = estado.horario.filter(function (b) { return !esDeClase(b); });
-  if (actividades.length) {
-    fila += 2;
-    altos.push("auto", "auto");
-    html += '<p class="semana-titulo" style="grid-row:' + (fila - 1) + '">Actividades</p>';
-    dias.forEach(function (d, columna) {
-      const suyas = bloquesDelDia(d).filter(function (b) { return !esDeClase(b); });
-      if (!suyas.length) return;
-      html += '<span class="semana-pila" style="grid-column:' + (columna + 2) + ';grid-row:' + fila + '">' + suyas.map(function (b) {
-        const f = fichaBloque(b);
-        return '<button class="semana-celda" data-act="ver-bloque" data-id="' + b.id + '" style="--k:' + f.color + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + '"><b>' + esc(nombreCorto(b.titulo)) + '</b>' + horaCorta(b.inicio) + '</button>';
-      }).join("") + '</span>';
-    });
   }
   return cabeceraHorario("Horario", "Tu semana") +
-    '<div class="semana' + (dias.length > 5 ? ' estrecha' : '') + '" style="grid-template-columns:34px ' + dias.map(function (d) { return d < 5 ? 'minmax(0,1fr)' : 'minmax(0,.85fr)'; }).join(' ') + ';grid-template-rows:' + altos.join(" ") + '">' + html + '</div>';
+    (tramos.length ? '<div class="semana" style="grid-template-rows:' + altos.join(" ") + '">' + html + '</div>' : '') + actividadesHTML();
+}
+
+// Una línea por actividad, con los días que la tienes en color. Al tocar un día se abre la de ese día
+function actividadesHTML() {
+  const grupos = [];
+  const bloques = estado.horario.filter(function (b) { return !esDeClase(b); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
+  for (const b of bloques) {
+    let g = grupos.find(function (x) { return x.titulo === b.titulo && x.inicio === b.inicio && x.fin === b.fin; });
+    if (!g) {
+      g = { titulo: b.titulo, inicio: b.inicio, fin: b.fin, color: fichaBloque(b).color, dias: {} };
+      grupos.push(g);
+    }
+    g.dias[b.dia] = b.id;
+  }
+  if (!grupos.length) return "";
+  return '<div class="card actividades"><h2>Actividades</h2>' + grupos.map(function (g) {
+    return '<div class="actividad" style="--k:' + g.color + '"><span class="grow"><b>' + esc(g.titulo) + '</b><small>' + horaCorta(g.inicio) + ' – ' + horaCorta(g.fin) + '</small></span>' +
+      DIAS_CORTOS.map(function (l, d) {
+        if (!g.dias[d]) return '<span class="actividad-dia" aria-hidden="true">' + l + '</span>';
+        return '<button class="actividad-dia on" data-act="ver-bloque" data-id="' + g.dias[d] + '" aria-label="' + esc(g.titulo) + ', ' + DIAS[d].toLowerCase() + '">' + l + '</button>';
+      }).join("") + '</div>';
+  }).join("") + '</div>';
 }
 
 // ---------- Tarjeta para Inicio: qué toca ahora o qué tienes mañana ----------
