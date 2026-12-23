@@ -125,8 +125,9 @@ function falloEnHoras() {
 function tarjetaCrearHorario() {
   return '<div class="card stack crear-horario">' + apixSVG("anima", "lg") +
     '<h2>Pon tu horario</h2>' +
-    '<p class="muted">Primero eliges tus horas y luego tus clases.</p>' +
-    '<button class="btn" data-act="horario-a-mano">Empezar</button></div>';
+    '<p class="muted">Lo más rápido: ChatGPT o Gemini lo lee de una foto y tú solo lo pegas.</p>' +
+    '<button class="btn" data-act="pegar-pantalla">Pegar horario</button>' +
+    '<button class="btn-sec full" data-act="horario-a-mano">Ponerlo a mano</button></div>';
 }
 
 function cabeceraCreador(texto) {
@@ -278,7 +279,7 @@ function piezasCreador() {
   const cuantas = b.celdas.reduce(function (n, fila) { return n + fila.filter(function (a) { return a && a !== SIN_CLASE; }).length; }, 0);
   return '<div class="creador-resumen"><p>' + cuantas + ' clases a la semana</p>' +
     '<button class="btn-txt" data-act="cambiar-horas">Cambiar horas</button>' +
-    (creador.editando ? '<button class="btn-txt" data-act="horario-a-mano">Empezar de cero</button>' : '') + '</div>';
+    (creador.editando ? '<button class="btn-txt" data-act="pegar-pantalla">Empezar de cero</button>' : '') + '</div>';
 }
 
 function pieCreador() {
@@ -362,7 +363,7 @@ function leerEnlaceHorario(codigo) {
     const texto = atob(codigo.replace(/-/g, "+").replace(/_/g, "/"));
     const datos = JSON.parse(new TextDecoder().decode(Uint8Array.from(texto, function (l) { return l.charCodeAt(0); })));
     const horas = datos.t.map(function (t) { return { inicio: Number(t[0]), fin: Number(t[1]) }; });
-    const nombres = datos.a.map(function (n) { return String(n).trim().slice(0, 40); });
+    const nombres = datos.a.map(function (n) { return String(n).trim().slice(0, 60); });
     const ordenadas = horas.every(function (h, i) { return Number.isInteger(h.inicio) && Number.isInteger(h.fin) && h.inicio < h.fin && h.fin < 1440 && (i === 0 || h.inicio >= horas[i - 1].fin); });
     if (!horas.length || horas.length > 20 || nombres.length > 36 || !nombres.every(Boolean) || !ordenadas || datos.c.length !== horas.length * 5) return null;
     const celdas = horas.map(function (h, f) {
@@ -431,8 +432,8 @@ const ACCIONES_CREAR = {
   "horario-a-mano": function () { empezarHorario(); },
   "cambiar-clases": function () { editarHorario(9, ""); },
   "salir-rellenar": function () {
-    if (creador.escribiendo) { creador.escribiendo = false; pintarCreador(); return; }
-    if (borrador.cambiado && !confirm("¿Salir sin guardar el horario?")) return;
+    if (creador && creador.escribiendo) { creador.escribiendo = false; pintarCreador(); return; }
+    if (borrador && borrador.cambiado && !confirm("¿Salir sin guardar el horario?")) return;
     borrador = null;
     cerrarCapa(); pintar();
   },

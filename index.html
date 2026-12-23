@@ -192,7 +192,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .crear-horario .apix { width: 112px; height: 119px; }
 /* --alto: lo que mide una hora. Se reparte lo que deja libre todo lo demás */
 .creador { --alto: clamp(36px, calc((100vh - 222px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas, 3) * 46px) / var(--horas, 6)), 54px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
-.creador input { user-select: text; -webkit-user-select: text; }   /* sin esto, en iPhone no deja escribir */
+.creador input, .creador textarea { user-select: text; -webkit-user-select: text; }   /* sin esto, en iPhone no deja escribir */
 .creador-arriba { display: flex; align-items: center; gap: 10px; min-height: 52px; flex: none; }
 .creador .creador-arriba h1 { font-size: 1.6rem; text-transform: none; letter-spacing: 0; line-height: 1.15; }
 .creador-arriba p { color: var(--muted); font-size: .92rem; }
@@ -205,6 +205,11 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .hora-fila input::-webkit-date-and-time-value { text-align: center; }
 .hora-fila input::-webkit-calendar-picker-indicator { display: none; }
 .creador-horas .btn-sec { padding: 12px; }
+/* Pegar el horario */
+.pegar-pasos { list-style: none; counter-reset: paso; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.pegar-pasos li { counter-increment: paso; position: relative; padding-left: 40px; display: flex; flex-direction: column; gap: 8px; }
+.pegar-pasos li::before { content: counter(paso); position: absolute; left: 0; top: -3px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: grid; place-items: center; }
+.pegar-pasos .btn-sec { padding: 13px; font-size: 1rem; }
 /* Tus clases */
 .creador-tabla { flex: none; display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); gap: 4px; }
 .creador-dia { text-align: center; font-weight: 800; font-size: .85rem; line-height: 1.3; color: var(--muted); }
@@ -510,6 +515,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="asignaturas.js"></script>
 <script src="horario.js"></script>
 <script src="crear-horario.js"></script>
+<script src="pegar-horario.js"></script>
 <script src="deberes.js"></script>
 <script src="notas.js"></script>
 <script src="tarjetas.js"></script>
