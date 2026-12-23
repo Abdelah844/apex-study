@@ -275,7 +275,7 @@ function piezasCreador() {
   }
   // Ya no hay nada que poner
   const cuantas = b.celdas.reduce(function (n, fila) { return n + fila.filter(function (a) { return a && a !== SIN_CLASE; }).length; }, 0);
-  return '<div class="creador-resumen"><h2>' + (creador.editando ? 'Tu horario' : '¡Ya está!') + '</h2><p>' + cuantas + ' clases. Toca cualquiera para cambiarla</p>' +
+  return '<div class="creador-resumen"><h2>' + (creador.editando ? 'Tu horario' : '¡Ya está!') + '</h2><p>' + cuantas + ' clases</p><p><b>Toca un + para añadir</b></p><p>Toca una clase para cambiarla</p>' +
     (creador.editando ? '<button class="btn-txt" data-act="horario-a-mano">Empezar de cero</button>' : '') + '</div>';
 }
 
