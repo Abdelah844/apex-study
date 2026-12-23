@@ -63,7 +63,7 @@ let estado = cargar();
 
 // Variables de la interfaz (no se guardan)
 let tab = "inicio";             // pestaña abierta
-let vistaAgenda = "examenes";   // "calendario", "examenes", "deberes" o "planes"
+let vistaAgenda = "examenes";   // "examenes", "deberes" o "planes"
 let mesVista = primerDiaMes(new Date());
 let diaSel = null;              // día pulsado en el calendario
 let minutosElegidos = 25;

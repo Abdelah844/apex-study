@@ -21,7 +21,7 @@ const TIPOS = {
   otro:     { nombre: "Otro",     icono: "📌", color: "#C77DFF" }
 };
 
-let vistaHorario = "dia";           // "dia" o "semana"
+let vistaHorario = "dia";           // "dia", "semana" o "mes"
 let diaHorario = null;              // día que se está viendo (0-6). null = el que toque (ver diaParaVer)
 
 // Día de la semana de hoy (0 = lunes)
@@ -176,8 +176,9 @@ function pintarHorario() {
 }
 
 function vistaHorarioHTML() {
+  if (vistaHorario === "mes") return cabeceraHorario("Exámenes, entregas y planes", "Tu mes") + vistaCalendarioHTML();   // pantallas.js
   if (!(estado.horario || []).length) {
-    return cabecera("Horario", "Tus clases") + tarjetaCrearHorario() + '<button class="btn-txt" data-act="nuevo-bloque">Solo quiero apuntar actividades</button>';
+    return cabeceraHorario("Tus clases", "Horario") + tarjetaCrearHorario() + '<button class="btn-txt" data-act="nuevo-bloque">Solo quiero apuntar actividades</button>';
   }
   if (diaHorario === null) diaHorario = diaParaVer();
   const hayClases = estado.horario.some(function (b) { return b.tipo === "clase"; });
@@ -190,11 +191,24 @@ function vistaHorarioHTML() {
     '<input type="file" id="hoArchivo" accept="image/*,application/pdf" hidden>';
 }
 
-// Título grande y los dos botones, como en las demás pestañas
+// Título grande y los tres botones, como en las demás pestañas
 function cabeceraHorario(arriba, titulo) {
   return cabecera(titulo, arriba) + '<div class="seg">' +
     '<button class="' + (vistaHorario === "dia" ? "on" : "") + '" data-act="vista-horario" data-v="dia">Día</button>' +
-    '<button class="' + (vistaHorario === "semana" ? "on" : "") + '" data-act="vista-horario" data-v="semana">Semana</button></div>';
+    '<button class="' + (vistaHorario === "semana" ? "on" : "") + '" data-act="vista-horario" data-v="semana">Semana</button>' +
+    '<button class="' + (vistaHorario === "mes" ? "on" : "") + '" data-act="vista-horario" data-v="mes">Mes</button></div>';
+}
+
+// En el mes, al tocar un día: a qué hora entras y sales, o por qué no hay clase
+function clasesDelDiaHTML(fecha) {
+  const clases = bloquesDelDia(diaDeFecha(fecha)).filter(function (b) { return b.tipo === "clase"; });
+  const vacaciones = vacacionesDe(fecha);
+  if (vacaciones) return '<p class="muted">❄️ Vacaciones hasta el ' + fechaCorta(vacaciones.hasta) + '</p>';
+  if (!clases.length) return "";
+  if (sinClase(fecha)) return '<div class="row between"><p class="muted">🎉 Sin clase</p><button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Deshacer</button></div>';
+  const texto = '🏫 De ' + horaCorta(clases[0].inicio) + ' a ' + horaCorta(clases[clases.length - 1].fin);
+  if (fecha < hoy()) return '<p class="muted">' + texto + '</p>';
+  return '<div class="row between"><p class="muted">' + texto + '</p><button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Marcar fiesta</button></div>';
 }
 
 // Para festivos y puentes. No sale en vacaciones ni en días que ya han pasado

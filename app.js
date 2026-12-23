@@ -114,7 +114,7 @@ const ACCIONES = {
       '<button class="btn" data-act="cerrar-capa">Vale</button></div>');
   },
 
-  // Agenda y calendario
+  // Agenda y mes
   "vista-agenda": function (b) { vistaAgenda = b.dataset.v; pintarAgenda(); },
   "nuevo-examen": function (b) { hojaExamen(b.dataset.fecha, null); },
   "guardar-examen": function (b) { guardarExamen(b.dataset.id); },
@@ -179,8 +179,8 @@ const ACCIONES = {
     cancelarAvisosPlan(b.dataset.id);
     guardar(); cerrarHoja(); pintar();
   },
-  "mes": function (b) { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() + Number(b.dataset.n), 1); pintarAgenda(); },
-  "dia": function (b) { diaSel = b.dataset.dia; pintarAgenda(); },
+  "mes": function (b) { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() + Number(b.dataset.n), 1); pintarHorario(); },
+  "dia": function (b) { diaSel = b.dataset.dia; pintarHorario(); },
 
   // Avisos y datos
   "activar-avisos": function () {

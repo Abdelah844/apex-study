@@ -384,6 +384,7 @@ button:active { transform: scale(.97); }
 .cal button.fuera { color: var(--muted); font-weight: 400; }
 .cal button.fuera .puntos { opacity: .4; }
 .cal button.hoy { outline: 2px solid var(--fg); outline-offset: -2px; }
+.cal button.libre { background: color-mix(in srgb, #4DB8FF 24%, var(--surface2)); }   /* vacaciones y fiestas */
 .cal button.sel { background: var(--accent); color: var(--on-accent); }
 /* Marcas del calendario: cada tipo tiene su color Y su forma, para distinguirlas de un vistazo */
 .cal .puntos { display: flex; gap: 3px; height: 8px; align-items: center; }
@@ -393,6 +394,7 @@ button:active { transform: scale(.97); }
 .marca-d { background: #228BE6; border-radius: 2px; }                       /* entrega: cuadrado azul */
 .marca-p { background: #F59F00; border-radius: 1px; transform: rotate(45deg) scale(.85); }   /* plan: rombo amarillo */
 .marca-s { background: #12B886; border-radius: 50%; }                       /* estudiaste: círculo verde */
+.marca-l { background: color-mix(in srgb, #4DB8FF 45%, var(--surface2)); border-radius: 3px; }   /* sin clase */
 .cal button.sel .puntos i { box-shadow: 0 0 0 1.5px var(--surface); }
 .leyenda { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); font-weight: 700; }
 .leyenda span { display: inline-flex; align-items: center; }

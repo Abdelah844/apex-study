@@ -11,7 +11,6 @@ function pintar() {
   });
   if (tab === "inicio") pintarInicio();
   if (tab === "estudiar") pintarEstudiar();
-  if (tab === "calendario") { tab = "agenda"; vistaAgenda = "calendario"; }   // el calendario ahora está dentro de Agenda
   if (tab === "horario") pintarHorario();   // horario.js
   if (tab === "agenda") pintarAgenda();
   if (tab === "progreso") pintarProgreso();
@@ -205,8 +204,6 @@ function pintarAgenda() {
       (pasados.length ? '<div class="card"><p class="label">Ya pasados</p><div class="list">' + pasados.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '');
   } else if (vistaAgenda === "deberes") {
     contenido = vistaDeberesHTML();
-  } else if (vistaAgenda === "calendario") {
-    contenido = vistaCalendarioHTML();
   } else {
     const futuros = estado.planes.filter(function (p) { return p.fecha >= hoy(); }).sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
     const pasados = estado.planes.filter(function (p) { return p.fecha < hoy(); }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 10);
@@ -221,14 +218,13 @@ function pintarAgenda() {
   $("app").innerHTML = '<div class="stack">' +
     cabecera("Agenda", "Organiza tu semana") +
     '<div class="seg seg-agenda">' +
-      '<button class="' + (vistaAgenda === "calendario" ? "on" : "") + '" data-act="vista-agenda" data-v="calendario">Mes</button>' +
       '<button class="' + (vistaAgenda === "examenes" ? "on" : "") + '" data-act="vista-agenda" data-v="examenes">Exámenes</button>' +
       '<button class="' + (vistaAgenda === "deberes" ? "on" : "") + '" data-act="vista-agenda" data-v="deberes">Deberes</button>' +
       '<button class="' + (vistaAgenda === "planes" ? "on" : "") + '" data-act="vista-agenda" data-v="planes">Planes</button>' +
     '</div>' + contenido + '</div>';
 }
 
-// ===== Vista CALENDARIO (dentro de Agenda) =====
+// ===== Vista MES (dentro de Horario) =====
 function vistaCalendarioHTML() {
   const anio = mesVista.getFullYear();
   const mes = mesVista.getMonth();
@@ -238,6 +234,7 @@ function vistaCalendarioHTML() {
   const primero = fechaISO(mesVista);
   const hueco = (mesVista.getDay() + 6) % 7;
   let dia = sumarDias(primero, -hueco);
+  let hayLibres = false;
 
   let celdas = ["L", "M", "X", "J", "V", "S", "D"].map(function (l) { return '<span class="dsem">' + l + '</span>'; }).join("");
   for (let i = 0; i < 42; i++) {
@@ -246,6 +243,7 @@ function vistaCalendarioHTML() {
     if (d.getMonth() !== mes) clases += " fuera";
     if (dia === hoy()) clases += " hoy";
     if (dia === diaSel) clases += " sel";
+    if (sinClase(dia)) { clases += " libre"; hayLibres = true; }   // vacaciones, fiestas y puentes (horario.js)
     let puntos = "";
     if (estado.examenes.some(function (e) { return e.fecha === dia; })) puntos += '<i class="marca-e"></i>';
     if (estado.planes.some(function (p) { return p.fecha === dia; })) puntos += '<i class="marca-p"></i>';
@@ -269,6 +267,7 @@ function vistaCalendarioHTML() {
       pl.map(function (p) { return filaPlan(p, true); }).join("");
     if (!lista) lista = '<p class="vacio">Nada apuntado este día.</p>';
     detalle = '<div class="card stack tight"><h2>' + fechaLarga(diaSel) + '</h2>' +
+      clasesDelDiaHTML(diaSel) +   // horario.js
       (min ? '<p class="muted">✓ Estudiaste ' + min + ' min</p>' : '') +
       '<div class="list">' + lista + '</div>' +
       '<div class="tres"><button class="btn-sec" data-act="nuevo-examen" data-fecha="' + diaSel + '">+ Examen</button>' +
@@ -280,7 +279,8 @@ function vistaCalendarioHTML() {
       '<div class="row between"><button class="icon-btn" data-act="mes" data-n="-1" aria-label="Mes anterior">‹</button>' +
       '<h2>' + titulo + '</h2><button class="icon-btn" data-act="mes" data-n="1" aria-label="Mes siguiente">›</button></div>' +
       '<div class="cal">' + celdas + '</div>' +
-      '<div class="leyenda"><span><i class="marca-e"></i>Examen</span><span><i class="marca-d"></i>Entrega</span><span><i class="marca-p"></i>Plan</span><span><i class="marca-s"></i>Estudiaste</span></div>' +
+      '<div class="leyenda"><span><i class="marca-e"></i>Examen</span><span><i class="marca-d"></i>Entrega</span><span><i class="marca-p"></i>Plan</span><span><i class="marca-s"></i>Estudiaste</span>' +
+        (hayLibres ? '<span><i class="marca-l"></i>Sin clase</span>' : '') + '</div>' +
     '</div>' + detalle;
 }
 
