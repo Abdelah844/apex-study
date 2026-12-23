@@ -199,7 +199,7 @@ function fueraDeSilencio(cuando, c, horario) {
         movido = true;
       }
     }
-    if (!movido && c.silencioClases) {
+    if (!movido && c.silencioClases && !sinClase(fechaISO(fecha))) {
       const dia = (fecha.getDay() + 6) % 7;   // 0 = lunes, como en el horario
       const clase = (horario || []).find(function (b) {
         return b.tipo === "clase" && b.dia === dia && aMinutos(b.inicio) <= minutos && minutos < aMinutos(b.fin);

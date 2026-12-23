@@ -62,9 +62,9 @@ function pintarBienvenida() {
   if (pasoBienvenida === 4) {
     html = apixSVG("campeon", "xl") +
       '<h1>¡Todo listo' + (estado.nombre ? ', ' + esc(estado.nombre) : '') + '!</h1>' +
-      '<p>Empieza por lo más importante: apunta tu próximo examen o crea tu horario.</p>' +
+      '<p>Empieza por lo más importante: apunta tu próximo examen' + (estado.horario.length ? '' : ' o crea tu horario') + '.</p>' +
       '<button class="btn" data-act="bienvenida-fin" data-luego="examen">📅 Apuntar un examen</button>' +
-      '<button class="btn-sec full" data-act="bienvenida-fin" data-luego="horario">🗓️ Crear mi horario</button>' +
+      (estado.horario.length ? '' : '<button class="btn-sec full" data-act="bienvenida-fin" data-luego="horario">🗓️ Crear mi horario</button>') +
       '<button class="btn-txt" data-act="bienvenida-fin">Ir al inicio</button>';
   }
 
@@ -143,7 +143,7 @@ const ACCIONES_BIENVENIDA = {
     cerrarCapa();
     confeti();
     if (b.dataset.luego === "examen") { irA("inicio"); hojaExamen(); }
-    else if (b.dataset.luego === "horario") { vistaAgenda = "horario"; irA("agenda"); hojaBloque(null); }
+    else if (b.dataset.luego === "horario") { vistaAgenda = "horario"; irA("agenda"); }
     else irA("inicio");
   }
 };

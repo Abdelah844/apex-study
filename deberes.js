@@ -64,9 +64,20 @@ function hojaDeber(fecha, id) {
     '<label class="f">¿Qué hay que hacer?<input id="deTitulo" value="' + (d ? esc(d.titulo) : '') + '" placeholder="Ej: ejercicios 1-5 de la página 42" maxlength="80"></label>' +
     '<label class="f">Asignatura (opcional)' + selectorAsig("deAsig", d ? d.asignatura : "") + '</label>' +
     '<label class="f">¿Cuándo hay que entregarlo?<input id="deFecha" type="date" value="' + (d ? d.fecha : (fecha || sumarDias(hoy(), 1))) + '"></label>' +
+    '<p class="muted small" id="deProxima"></p>' +
     '<p class="err" id="deErr"></p>' +
     '<button class="btn" data-act="guardar-deber" data-id="' + (d ? d.id : '') + '">' + (d ? "Guardar cambios" : "Guardar") + '</button>');
 }
+
+// Al elegir la asignatura, la fecha pasa a ser tu próxima clase (si la tienes en el horario y no has cambiado tú la fecha)
+document.addEventListener("change", function (ev) {
+  if (ev.target.id === "deFecha") { ev.target.dataset.tocada = "si"; $("deProxima").textContent = ""; }
+  if (ev.target.id !== "deAsig" || $("deFecha").dataset.tocada) return;
+  if (document.querySelector('[data-act="guardar-deber"]').dataset.id) return;   // está editando unos deberes que ya tenían fecha
+  const fecha = proximaClase(ev.target.value);   // horario.js
+  if (fecha) $("deFecha").value = fecha;
+  $("deProxima").textContent = fecha ? "📅 Tu próxima clase: " + fechaCorta(fecha) : "";
+});
 
 function guardarDeber(id) {
   const titulo = $("deTitulo").value.trim();

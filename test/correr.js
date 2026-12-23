@@ -17,12 +17,13 @@ class AlmacenFalso {
 }
 
 const contexto = { console: console, localStorage: new AlmacenFalso(), Math: Math, Date: Date, JSON: JSON, Intl: Intl,
+  TextEncoder: TextEncoder, TextDecoder: TextDecoder, atob: atob, btoa: btoa, Buffer: Buffer, location: { origin: "https://prueba", pathname: "/" },   // para el enlace del horario
   document: { addEventListener: function () {} } };   // planificador.js escucha cambios en la página
 vm.createContext(contexto);
 
 const raiz = path.join(__dirname, "..");
 // Solo los archivos de lógica (los de pantallas necesitan navegador)
-const LOGICA = ["datos.js", "mascota.js", "horario.js", "deberes.js", "notas.js", "tarjetas.js", "avisos.js", "rangos.js", "curso.js", "vacaciones.js", "planificador.js", "recuperaciones.js", "boletin.js", "pau.js", "lector.js", "apuntes.js"];
+const LOGICA = ["datos.js", "mascota.js", "asignaturas.js", "horario.js", "foto-horario.js", "crear-horario.js", "deberes.js", "notas.js", "tarjetas.js", "avisos.js", "rangos.js", "curso.js", "vacaciones.js", "planificador.js", "recuperaciones.js", "boletin.js", "pau.js", "lector.js", "apuntes.js"];
 for (const archivo of LOGICA.concat(["test/pruebas.js"])) {
   vm.runInContext(fs.readFileSync(path.join(raiz, archivo), "utf8"), contexto, { filename: archivo });
 }

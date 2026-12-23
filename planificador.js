@@ -72,13 +72,12 @@ function horaLibre(fecha, hora, min, planes) {
   const intentos = [];
   for (let m = querida; m <= 22 * 60; m += 15) intentos.push(m);
   for (let m = 16 * 60; m < querida; m += 15) intentos.push(m);
-  const delDia = planes.filter(function (p) { return p.fecha === fecha; });
+  // Lo que ya tienes: otros planes y tu horario (menos tus ratos de estudio, que son para esto)
+  const ocupado = planes.filter(function (p) { return p.fecha === fecha; }).map(function (p) { return [aMinutos(p.hora), aMinutos(p.hora) + (p.min || 15)]; });
+  for (const b of bloquesDeFecha(fecha)) if (b.tipo !== "estudio" && b.tipo !== "deberes") ocupado.push([aMinutos(b.inicio), aMinutos(b.fin)]);
   for (const m of intentos) {
     if (m <= ahora) continue;
-    const choca = delDia.some(function (p) {
-      const inicio = aMinutos(p.hora);
-      return m < inicio + (p.min || 15) && inicio < m + min;
-    });
+    const choca = ocupado.some(function (o) { return m < o[1] && o[0] < m + min; });
     if (!choca) return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   }
   return hora;
@@ -446,7 +445,7 @@ const CONSEJOS = [
     usado: function () { return estado.sesiones.some(function (s) { return s.rapida; }); } },
   { id: "lista", texto: "Puedes crear muchas tarjetas de golpe pegando una lista: pregunta, guion y respuesta.", boton: "Probar", act: "pegar-tarjetas",
     usado: function () { return (estado.tarjetas || []).length >= 10; } },
-  { id: "horario", texto: "Apunta tus clases en Agenda → Horario y te diré cuándo te toca estudiar.", boton: "Ir al horario", act: "ir-horario",
+  { id: "horario", texto: "Hazle una foto a tu horario de clase y lo pongo yo solo.", boton: "Probar", act: "ir-horario",
     usado: function () { return (estado.horario || []).length > 0; } },
   { id: "compartir", texto: "Pasa tus tarjetas a un compañero con el botón 📤 de cada asignatura.", boton: "Ver tarjetas", act: "ir-tarjetas",
     usado: function () { return !!estado.compartido || !(estado.tarjetas || []).length; } },

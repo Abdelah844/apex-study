@@ -248,7 +248,110 @@ prueba("Horario", "por defecto avisan los bloques de estudio y deberes, no las c
   cierto(!avisaBloque({ tipo: "estudio", avisar: false }), "si lo apagas, no avisa");
 });
 
+// ---------- CREAR EL HORARIO ----------
+const enTexto = function (horas) { return horas.map(function (h) { return horaTexto(h.inicio) + "-" + horaTexto(h.fin); }).join(" "); };
+function clasePrueba(id, asignatura, dia, inicio, fin) { return { id: id, titulo: asignatura, asignatura: asignatura, tipo: "clase", dia: dia, inicio: inicio, fin: fin }; }
+function borradorPrueba(celdas, horas) { borrador = borradorVacio(0); borrador.celdas = celdas; borrador.horas = horas; }
+// Rellena la semana entera con la misma asignatura, para no depender del día en que se pasen las pruebas
+function semanaDe(asignatura) { estado.horario = [0, 1, 2, 3, 4, 5, 6].map(function (d) { return clasePrueba("c" + d, asignatura, d, "08:15", "09:10"); }); }
+
+prueba("Crear horario", "reparte las horas con entrar, salir y el recreo", function () {
+  igual(enTexto(repartirHoras(495, 855, 6, [3], null)), "8:15-9:10 9:10-10:05 10:05-11:00 11:30-12:25 12:25-13:20 13:20-14:15");
+  igual(enTexto(repartirHoras(495, 855, 6, [2, 4], null)), "8:15-9:10 9:10-10:05 10:20-11:15 11:15-12:10 12:25-13:20 13:20-14:15", "dos recreos");
+  igual(enTexto(repartirHoras(930, 1290, 6, [3], null)), "15:30-16:25 16:25-17:20 17:20-18:15 18:45-19:40 19:40-20:35 20:35-21:30", "turno de tarde");
+  igual(enTexto(repartirHoras(495, 855, 6, [3], 0)), "8:15-9:15 9:15-10:15 10:15-11:15 11:15-12:15 12:15-13:15 13:15-14:15", "si dices que no hay recreo, no lo pone");
+  igual(recreosPosibles(495, 855, 6), [{ dura: 55, recreo: 30 }, { dura: 60, recreo: 0 }, { dura: 50, recreo: 60 }]);
+});
+prueba("Crear horario", "guardar cambia las clases y respeta lo demás", function () {
+  estado.nivel = "fp";
+  estado.horario = [Object.assign(clasePrueba("a", "Redes", 0, "08:15", "09:10"), { aula: "Aula 3" }), clasePrueba("s", "Música", 5, "10:00", "11:00"), { id: "f", titulo: "Fútbol", tipo: "deporte", dia: 0, inicio: "17:30", fin: "19:00" }];
+  borradorPrueba([["Redes", "Redes", "-", "Web", ""], ["-", "-", "-", "-", "-"]], [{ inicio: 495, fin: 550 }, { inicio: 550, fin: 605 }]);
+  aplicarBorrador();
+  igual(estado.horario.map(function (b) { return b.titulo + b.dia; }).sort(), ["Fútbol0", "Música5", "Redes0", "Redes1", "Web3"]);
+  igual(estado.horario.find(function (b) { return b.dia === 0 && b.tipo === "clase"; }).id, "a", "la misma clase se queda igual");
+  igual(estado.horario.find(function (b) { return b.dia === 1; }).aula, "Aula 3", "el aula pasa a las demás de esa asignatura");
+  igual(estado.tramos, [{ inicio: "08:15", fin: "09:10" }], "la hora vacía del final se quita");
+  igual(estado.misAsignaturas, ["Redes", "Web"], "las nuevas pasan a ser tuyas");
+  cierto(colorAsig("Redes") !== colorAsig("Web"), "cada una con su color");
+});
+prueba("Crear horario", "un horario antiguo con clases de distinta duración no se rompe", function () {
+  estado.horario = [clasePrueba("a", "Redes", 0, "08:30", "10:20"), clasePrueba("b", "Web", 1, "08:30", "09:25"), clasePrueba("c", "Redes", 1, "09:25", "10:20"), clasePrueba("d", "Web", 0, "10:50", "11:45")];
+  igual(tramosHorario(), [{ inicio: "08:30", fin: "09:25" }, { inicio: "09:25", fin: "10:20" }, { inicio: "10:50", fin: "11:45" }]);
+  borradorDelHorario(9, "");
+  igual(borrador.celdas.map(function (f) { return f.slice(0, 2); }), [["Redes", "Web"], ["Redes", "Redes"], ["Web", "-"]], "la de 2 horas ocupa dos casillas");
+  aplicarBorrador();
+  igual(juntarSeguidas(bloquesDelDia(0)).map(function (b) { return b.titulo + b.inicio + b.fin; }), ["Redes08:3010:20", "Web10:5011:45"], "y se sigue viendo como una sola");
+});
+prueba("Crear horario", "la siguiente casilla vacía baja por el día y salta al siguiente", function () {
+  borradorPrueba([["A", "", "", "", ""], ["", "", "", "", ""]], null);
+  igual(siguienteVacia({ f: 0, d: 0 }), { f: 1, d: 0 });
+  igual(siguienteVacia({ f: 1, d: 0 }), { f: 0, d: 1 });
+  borradorPrueba([["A", "A", "A", "A", "A"]], null);
+  igual(siguienteVacia(null), null);
+});
+prueba("Crear horario", "el enlace lleva el horario entero y nada más", function () {
+  estado.horario = [Object.assign(clasePrueba("a", "Matemáticas", 0, "08:15", "09:10"), { aula: "Aula 3" }), clasePrueba("b", "Inglés", 4, "09:10", "10:05"), { id: "f", titulo: "Fútbol", tipo: "deporte", dia: 0, inicio: "17:30", fin: "19:00" }];
+  estado.nombre = "Abde";
+  const enlace = enlaceHorario(), codigo = enlace.split("#h=")[1];
+  igual(leerEnlaceHorario(codigo), { horas: [{ inicio: 495, fin: 550 }, { inicio: 550, fin: 605 }], celdas: [["Matemáticas", "-", "-", "-", "-"], ["-", "-", "-", "-", "Inglés"]] });
+  const dentro = Buffer.from(codigo, "base64").toString();
+  cierto(!/Abde|Fútbol|Aula/.test(dentro), "ni tu nombre, ni actividades, ni aulas");
+  igual(leerEnlaceHorario(codigo.slice(0, 20)), null, "cortado");
+  igual(leerEnlaceHorario(Buffer.from('{"t":[[600,500]],"a":["X"],"c":"0...."}').toString("base64")), null, "horas imposibles");
+  igual(leerEnlaceHorario("<script>"), null);
+});
+
+// ---------- DÍAS SIN CLASE ----------
+prueba("Horario", "en vacaciones y festivos no hay clase, pero sí actividades", function () {
+  semanaDe("Inglés");
+  estado.horario.push({ id: "f", titulo: "Fútbol", tipo: "deporte", dia: diaDeHoy(), inicio: "17:30", fin: "19:00" });
+  igual(bloquesDeFecha(hoy()).length, 2);
+  estado.diasSinClase = [hoy()];
+  igual(bloquesDeFecha(hoy()).map(function (b) { return b.titulo; }), ["Fútbol"]);
+  estado.diasSinClase = [];
+  estado.vacaciones = [{ id: "v", desde: hoy(), hasta: sumarDias(hoy(), 10) }];
+  igual(bloquesDeFecha(hoy()).map(function (b) { return b.titulo; }), ["Fútbol"]);
+  igual(proximaClase("Inglés"), sumarDias(hoy(), 11), "los deberes, para la vuelta");
+});
+prueba("Horario", "la próxima clase de cada asignatura", function () {
+  const pasado = (diaDeHoy() + 2) % 7;
+  estado.horario = [clasePrueba("a", "Inglés", pasado, "08:15", "09:10")];
+  igual(proximaClase("Inglés"), sumarDias(hoy(), 2));
+  igual(proximaClase("Latín"), null);
+  estado.horario[0].dia = diaDeHoy();
+  igual(proximaClase("Inglés"), sumarDias(hoy(), 7), "la de hoy ya no cuenta");
+});
+prueba("Horario", "Apix no te pone a estudiar durante el fútbol", function () {
+  const dia = sumarDias(hoy(), 1);
+  estado.horario = [{ id: "f", titulo: "Fútbol", tipo: "deporte", dia: diaDeFecha(dia), inicio: "17:30", fin: "19:00" }];
+  igual(horaLibre(dia, "18:00", 45, []), "19:00");
+  igual(horaLibre(sumarDias(dia, 1), "18:00", 45, []), "18:00", "otro día no molesta");
+  estado.horario[0].tipo = "estudio";
+  igual(horaLibre(dia, "18:00", 45, []), "18:00", "tu rato de estudio es justo para eso");
+});
+prueba("Horario", "una copia trucada no puede meter código por las horas", function () {
+  const d = limpiarIds({ horario: [{ id: "a", dia: 0, inicio: '08:00"><b>', fin: "09:00" }, { id: "b", dia: 9, inicio: "08:00", fin: "09:00" }, { id: "c", dia: 1, inicio: "08:00", fin: "09:00" }], tramos: [{ inicio: "<i>", fin: "09:00" }], colores: { X: "red;" }, diasSinClase: ["hoy"] });
+  igual([d.horario.map(function (b) { return b.id; }), d.tramos, d.colores, d.diasSinClase], [["c"], [], { X: 0 }, []]);
+});
+
+// ---------- LEER LA FOTO DEL HORARIO ----------
+prueba("Foto del horario", "entiende las horas aunque falten los dos puntos", function () {
+  igual([horasDe("8:15"), horasDe("815-910"), horasDe("10:05-11:00"), horasDe("1130-1225")], [[495], [495, 550], [605, 660], [690, 745]]);
+  igual([horasDe("Aula 101"), horasDe("2026"), horasDe("315")], [[], [], []]);
+});
+prueba("Foto del horario", "reconoce asignaturas con siglas, abreviadas o mal leídas", function () {
+  const lista = [{ nombre: "Matemáticas I", siglas: [] }, { nombre: "Matemáticas II", siglas: [] }, { nombre: "Filosofía", siglas: [] }, { nombre: "Historia de la Filosofía", siglas: [] }, { nombre: "Física y Química", siglas: ["fyq"] }];
+  const lee = function (texto) { return asignaturaDe(texto.split(" ").map(function (t) { return { t: sinTildes(t) }; }), lista); };
+  igual(["Matematlcas ll", "Matemáticas I", "Ha de la Filosofía", "Filosofía", "FYQ", "Fis. y Quim.", "Recreo"].map(lee),
+    ["Matemáticas II", "Matemáticas I", "Historia de la Filosofía", "Filosofía", "Física y Química", "Física y Química", null]);
+});
+
 // ---------- ASIGNATURAS ----------
+prueba("Asignaturas", "cada una con su nombre corto, y las de la ESO sin colores repetidos en un curso normal", function () {
+  igual(["Sistemas Operativos en Red", "Itinerario Personal para la Empleabilidad II", "Web", "Programación"].map(nombreCorto), ["SOR", "IPE2", "Web", "Program."]);
+  const tercero = ["Matemáticas", "Lengua Castellana y Literatura", "Inglés", "Geografía e Historia", "Biología y Geología", "Física y Química", "Educación Física", "Tecnología y Digitalización", "Música", "Religión", "Tutoría"].map(colorAsig);
+  igual(new Set(tercero).size, tercero.length);
+});
 prueba("Asignaturas", "en FP solo salen las tuyas", function () {
   estado.nivel = "fp";
   estado.misAsignaturas = ["Redes Locales"];

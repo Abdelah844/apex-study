@@ -14,13 +14,15 @@ const TIPOS = {
   clase:    { nombre: "Clase",    icono: "🏫", color: "#4DB8FF" },
   estudio:  { nombre: "Estudio",  icono: "📚", color: "#9B7EFF" },
   deberes:  { nombre: "Deberes",  icono: "✏️", color: "#FF8A3D" },
-  deporte:  { nombre: "Deporte",  icono: "🏃", color: "#3CE0A0" },
+  deporte:  { nombre: "Deporte",  icono: "⚽", color: "#3CE0A0" },
+  academia: { nombre: "Academia", icono: "🎓", color: "#4DB8FF" },
+  musica:   { nombre: "Música",   icono: "🎸", color: "#FF85BA" },
   descanso: { nombre: "Descanso", icono: "😴", color: "#FFC94D" },
   otro:     { nombre: "Otro",     icono: "📌", color: "#C77DFF" }
 };
 
 let vistaHorario = "dia";           // "dia" o "semana"
-let diaHorario = diaDeHoy();        // día que se está viendo (0-6)
+let diaHorario = null;              // día que se está viendo (0-6). null = el que toque (ver diaParaVer)
 
 // Día de la semana de hoy (0 = lunes)
 function diaDeHoy() { return (new Date().getDay() + 6) % 7; }
@@ -43,8 +45,20 @@ function bloquesDelDia(dia) {
     .sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
 }
 
+// Día de la semana de una fecha: "2027-01-13" → 2 (miércoles)
+function diaDeFecha(fecha) { return (new Date(fecha + "T12:00:00").getDay() + 6) % 7; }
+
+// ¿Ese día no hay clase? Por vacaciones (vacaciones.js) o porque lo has marcado tú (una fiesta, un puente…)
+function sinClase(fecha) { return vacacionesDe(fecha) !== null || (estado.diasSinClase || []).includes(fecha); }
+
+// Lo que tienes de verdad un día concreto
+function bloquesDeFecha(fecha) {
+  return bloquesDelDia(diaDeFecha(fecha)).filter(function (b) { return b.tipo !== "clase" || !sinClase(fecha); });
+}
+
 // ¿Este bloque está pasando ahora mismo?
 function esAhora(b) {
+  if (b.tipo === "clase" && sinClase(hoy())) return false;
   const ahora = minutosAhora();
   return b.dia === diaDeHoy() && ahora >= aMinutos(b.inicio) && ahora < aMinutos(b.fin);
 }
@@ -59,123 +73,261 @@ function duracionTexto(b) {
   return m + " min";
 }
 
-// ---------- Una fila de bloque ----------
-// modo: "completo" (con Editar y Borrar) o "inicio" (solo el botón Empezar)
-function filaBloque(b, modo) {
+// "08:15" → "8:15"
+function horaCorta(hora) { return hora.replace(/^0/, ""); }
+
+// ---------- Qué día y qué semana enseñar ----------
+// Hoy si aún te queda algo; si no, el siguiente día que tenga algo
+function diaParaVer() {
+  for (let i = 0; i < 7; i++) {
+    const quedan = bloquesDeFecha(sumarDias(hoy(), i)).filter(function (b) { return i > 0 || aMinutos(b.fin) > minutosAhora(); });
+    if (quedan.length) return (diaDeHoy() + i) % 7;
+  }
+  // En vacaciones no hay nada esta semana: enseñamos el primer día con clases, para poder mirar el horario
+  const conAlgo = [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return bloquesDelDia(d).length; });
+  return conAlgo.length ? conAlgo[0] : diaDeHoy();
+}
+
+// Fecha de cada día. Si esta semana ya se han acabado las clases, son las fechas de la que viene
+function fechaDelDia(d) {
+  const lunes = lunesDe(hoy());
+  return sumarDias(diaParaVer() < diaDeHoy() ? sumarDias(lunes, 7) : lunes, d);
+}
+
+function nombreDelDia(d) {
+  const dias = diasEntre(hoy(), fechaDelDia(d));
+  if (vacacionesDe(fechaDelDia(d))) return DIAS[d];
+  if (dias === 0) return "Hoy";
+  if (dias === 1) return "Mañana";
+  return DIAS[d];
+}
+
+// De lunes a viernes, y el fin de semana solo si tienes algo
+function diasDelHorario() {
+  return [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return d < 5 || bloquesDelDia(d).length; });
+}
+
+// Las horas de clase, sin repetir y en orden. Salen de cortar el día cada vez que empieza o acaba una clase:
+// así también funcionan los horarios antiguos, donde una clase podía durar 2 horas y otra 1
+// deDiario = solo las de lunes a viernes (una clase el sábado no debe partir en trozos las demás)
+function tramosHorario(deDiario) {
+  const todas = (estado.tramos || []).concat((estado.horario || []).filter(function (b) { return b.tipo === "clase" && (!deDiario || b.dia < 5); }));
+  const cortes = [];
+  for (const t of todas) for (const hora of [t.inicio, t.fin]) if (!cortes.includes(hora)) cortes.push(hora);
+  cortes.sort();
+  const tramos = [];
+  for (let i = 0; i + 1 < cortes.length; i++) {
+    const a = cortes[i], b = cortes[i + 1];
+    if (todas.some(function (t) { return t.inicio <= a && t.fin >= b; })) tramos.push({ inicio: a, fin: b });   // si no, es el recreo
+  }
+  return tramos;
+}
+
+// Icono y color de un bloque: los de la asignatura o los del tipo de actividad
+function fichaBloque(b) {
+  if (b.tipo === "clase") {
+    const f = fichaAsig(b.asignatura || b.titulo);
+    return { icono: f.icono, color: f.color, corto: f.corto };
+  }
   const t = TIPOS[b.tipo] || TIPOS.otro;
-  const ahora = esAhora(b);
-  let botones = "";
-  if (ahora && (b.tipo === "estudio" || b.tipo === "deberes")) {
-    botones += '<button class="btn auto" data-act="empezar-bloque" data-id="' + b.id + '">Empezar</button>';
+  return { icono: t.icono, color: t.color, corto: b.titulo };
+}
+
+// Dos o tres horas seguidas de lo mismo son un solo bloque (muy normal en FP)
+function juntarSeguidas(bloques) {
+  const juntas = [];
+  for (const b of bloques) {
+    const u = juntas[juntas.length - 1];
+    if (u && b.tipo === "clase" && u.tipo === "clase" && u.titulo === b.titulo && u.fin === b.inicio) u.fin = b.fin;
+    else juntas.push(Object.assign({}, b));
   }
-  if (modo === "completo") {
-    botones += '<button class="btn-sec" data-act="editar-bloque" data-id="' + b.id + '">Editar</button>' +
-               '<button class="btn-sec btn-danger" data-act="borrar-bloque" data-id="' + b.id + '">Borrar</button>';
-  }
-  return '<div class="item bloque' + (ahora ? ' ahora' : '') + '" style="--color-bloque:' + t.color + '">' +
-    '<div class="dia-caja hora-caja"><b>' + b.inicio + '</b><span>' + b.fin + '</span></div>' +
-    '<div class="grow"><span class="name">' + t.icono + ' ' + esc(b.titulo) + '</span>' +
-    '<p class="muted small">' + t.nombre + (b.asignatura ? ' · ' + esc(b.asignatura) : '') + ' · ' + duracionTexto(b) + '</p></div>' +
-    (ahora ? '<span class="pill ok">Ahora</span>' : '') +
-    (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div>';
+  return juntas;
+}
+
+// ¿Hay examen o deberes de esa asignatura ese día?
+function marcaClase(b, fecha) {
+  if (b.tipo !== "clase" || sinClase(fecha)) return "";
+  const asig = b.asignatura || b.titulo;
+  if (estado.examenes.some(function (e) { return e.fecha === fecha && e.asignatura === asig; })) return "Examen";
+  if ((estado.deberes || []).some(function (d) { return d.fecha === fecha && d.asignatura === asig && !d.hecho; })) return "Deberes";
+  return "";
+}
+
+// ---------- Un bloque en grande (vista del día y pantalla de Inicio) ----------
+function bloqueGrande(b, fecha) {
+  const f = fichaBloque(b), marca = marcaClase(b, fecha);
+  const ahora = fecha === hoy() && esAhora(b);
+  const pasada = !sinClase(fecha) && (fecha < hoy() || (fecha === hoy() && aMinutos(b.fin) <= minutosAhora()));
+  const total = aMinutos(b.fin) - aMinutos(b.inicio);
+  const quedan = aMinutos(b.fin) - minutosAhora();
+  let debajo = b.aula ? esc(b.aula) : "";
+  if (ahora) debajo = "Quedan " + (quedan >= 60 ? Math.floor(quedan / 60) + " h " + (quedan % 60 ? quedan % 60 + " min" : "") : quedan + " min") + (debajo ? " · " + debajo : "");
+  return '<button class="clase' + (ahora ? ' ahora' : '') + (pasada ? ' pasada' : '') + '" style="--k:' + f.color + '" data-act="ver-bloque" data-id="' + b.id + '">' +
+    '<span class="clase-hora"><b>' + horaCorta(b.inicio) + '</b>' + horaCorta(b.fin) + '</span>' +
+    '<span class="clase-caja"><span class="clase-icono" aria-hidden="true">' + f.icono + '</span>' +
+    '<span class="grow"><b>' + esc(b.titulo) + '</b>' + (debajo ? '<small>' + debajo + '</small>' : '') +
+    (ahora ? '<span class="clase-barra"><i style="width:' + Math.round((total - quedan) / total * 100) + '%"></i></span>' : '') + '</span>' +
+    (marca ? '<span class="clase-marca">' + marca + '</span>' : '') + '</span></button>';
 }
 
 // ---------- Vista del horario (dentro de Agenda) ----------
 function vistaHorarioHTML() {
-  const total = (estado.horario || []).length;
-
-  // Cuántas horas de estudio y deberes hay en la semana
-  let minEstudio = 0;
-  for (const b of estado.horario || []) {
-    if (b.tipo === "estudio" || b.tipo === "deberes") minEstudio += aMinutos(b.fin) - aMinutos(b.inicio);
-  }
-
-  let html = '<div class="seg">' +
-    '<button class="' + (vistaHorario === "dia" ? "on" : "") + '" data-act="vista-horario" data-v="dia">Por días</button>' +
-    '<button class="' + (vistaHorario === "semana" ? "on" : "") + '" data-act="vista-horario" data-v="semana">Semana entera</button></div>';
-
-  if (vistaHorario === "dia") {
-    // Botones de los días con un puntito si ese día tiene algo
-    let chips = "";
-    for (let d = 0; d < 7; d++) {
-      const clases = (d === diaHorario ? "on " : "") + (d === diaDeHoy() ? "hoy" : "");
-      const punto = bloquesDelDia(d).length ? '<i></i>' : '';
-      chips += '<button class="dia-chip ' + clases + '" data-act="dia-horario" data-d="' + d + '">' + DIAS_CORTOS[d] + punto + '</button>';
-    }
-    const bloques = bloquesDelDia(diaHorario);
-    html += '<div class="dias-chips">' + chips + '</div>' +
-      '<div class="card"><div class="row between"><h2>' + DIAS[diaHorario] + (diaHorario === diaDeHoy() ? ' · hoy' : '') + '</h2>' +
-      (bloques.length ? '<button class="btn-txt" data-act="copiar-dia">Copiar día</button>' : '') + '</div>' +
-      '<div class="list">' + (bloques.length ? bloques.map(function (b) { return filaBloque(b, "completo"); }).join("") :
-        '<p class="vacio">Nada este día. Añade tus clases, ratos de estudio, deporte…</p>') + '</div></div>';
-  } else {
-    html += total ? semanaHTML() : '<div class="card"><p class="vacio">Tu semana está vacía. Añade tu primer bloque.</p></div>';
-  }
-
-  html += '<button class="btn" data-act="nuevo-bloque">+ Añadir al horario</button>';
-  if (minEstudio) {
-    html += '<p class="muted small" style="text-align:center">📚 Esta semana tienes <b>' + (minEstudio / 60).toFixed(1).replace(".", ",") + ' h</b> de estudio y deberes en tu horario.</p>';
-  }
-  return html;
+  if (!(estado.horario || []).length) return tarjetaCrearHorario() + '<button class="btn-txt" data-act="nuevo-bloque">Solo quiero apuntar actividades</button>';
+  if (diaHorario === null) diaHorario = diaParaVer();
+  const hayClases = estado.horario.some(function (b) { return b.tipo === "clase"; });
+  return (vistaHorario === "semana" ? semanaHTML() : diaHTML()) +
+    '<div class="dos">' +
+    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar clases</button>' : '<button class="btn-sec" data-act="foto-horario">📷 Añadir clases</button>') +
+    '<button class="btn-sec" data-act="nuevo-bloque">＋ Actividad</button></div>' +
+    (hayClases ? '<button class="btn-sec full" data-act="pasar-horario">📤 Pasar mi horario a la clase</button>' : '') +
+    '<input type="file" id="hoArchivo" accept="image/*,application/pdf" hidden>';
 }
 
-// ---------- Vista "Semana entera": rejilla con los 7 días ----------
+function cabeceraHorario(titulo, sub, boton, vista) {
+  return '<div class="row between"><div><h2 class="dia-titulo">' + titulo + '</h2><p class="muted">' + sub + '</p></div>' +
+    '<button class="btn-sec" data-act="vista-horario" data-v="' + vista + '">' + boton + '</button></div>';
+}
+
+// ---------- El día ----------
+function diaHTML() {
+  const fecha = fechaDelDia(diaHorario);
+  const vacaciones = vacacionesDe(fecha), festivo = !vacaciones && sinClase(fecha);
+  // En vacaciones se ve el horario normal con un aviso; en un festivo, solo las actividades
+  const delDia = festivo ? bloquesDeFecha(fecha) : bloquesDelDia(diaHorario);
+  const bloques = juntarSeguidas(delDia);
+  const clases = delDia.filter(function (b) { return b.tipo === "clase"; });
+  const dias = diasDelHorario();
+  if (!dias.includes(diaHorario)) dias.push(diaHorario);
+  const chips = dias.map(function (d) {
+    const elegido = d === diaHorario;
+    return '<button class="dia-num' + (elegido ? ' on' : '') + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="dia-horario" data-d="' + d + '" aria-pressed="' + elegido + '" aria-label="' + DIAS[d] + '">' +
+      DIAS_CORTOS[d] + '<b>' + Number(fechaDelDia(d).slice(8)) + '</b></button>';
+  }).join("");
+
+  let lista = "";
+  bloques.forEach(function (b, i) {
+    const antes = bloques[i - 1];
+    const hueco = antes ? aMinutos(b.inicio) - aMinutos(antes.fin) : 0;
+    if (antes && antes.tipo === "clase" && b.tipo === "clase" && hueco > 0) lista += '<p class="pausa">' + (hueco <= 45 ? "Recreo" : "Hora libre") + ' · ' + hueco + ' min</p>';
+    if (antes && antes.tipo === "clase" && b.tipo !== "clase") lista += '<p class="pausa">Sales a las ' + horaCorta(antes.fin) + '</p>';
+    lista += bloqueGrande(b, fecha);
+  });
+  if (!bloques.length && !festivo) lista = '<p class="vacio">Nada este día. ¡A descansar!</p>';
+  let aviso = "";
+  if (vacaciones) aviso = '<p class="aviso-dia">❄️ Vacaciones hasta el ' + fechaCorta(vacaciones.hasta) + '</p>';
+  if (festivo) aviso = '<div class="aviso-dia row between"><span>🎉 Este día no hay clase</span><button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Deshacer</button></div>';
+
+  const nombre = nombreDelDia(diaHorario);
+  const sub = clases.length ? clases.length + (clases.length === 1 ? " clase" : " clases") + " · de " + horaCorta(clases[0].inicio) + " a " + horaCorta(clases[clases.length - 1].fin) : "Sin clases";
+  return cabeceraHorario(nombre === DIAS[diaHorario] ? nombre : nombre + ', ' + DIAS[diaHorario].toLowerCase(), sub, "Semana", "semana") +
+    '<div class="dias-num" style="grid-template-columns:repeat(' + dias.length + ',minmax(0,1fr))">' + chips + '</div>' +
+    aviso + '<div class="clases" id="listaDia">' + lista + '</div>' +
+    (clases.length && !vacaciones && fecha >= hoy() ? '<button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Este día no hay clase</button>' : '');
+}
+
+// ---------- La semana ----------
 function semanaHTML() {
-  // Desde la hora del bloque más temprano hasta la del más tardío
-  let primera = 24 * 60, ultima = 0;
-  for (const b of estado.horario) {
-    primera = Math.min(primera, aMinutos(b.inicio));
-    ultima = Math.max(ultima, aMinutos(b.fin));
-  }
-  const desde = Math.floor(primera / 60);      // hora entera de inicio
-  const hasta = Math.ceil(ultima / 60);        // hora entera de fin
-  const PX_HORA = 46;                          // alto de cada hora en píxeles
-  const alto = (hasta - desde) * PX_HORA;
-
-  // Cabecera con los días
-  let html = '<div class="card sg"><div class="sg-cab"><span></span>';
-  for (let d = 0; d < 7; d++) html += '<span class="' + (d === diaDeHoy() ? "hoy" : "") + '">' + DIAS_CORTOS[d] + '</span>';
-  html += '</div><div class="sg-cuerpo" style="height:' + alto + 'px">';
-
-  // Columna de horas
-  html += '<div class="sg-horas">';
-  for (let h = desde; h < hasta; h++) html += '<span style="top:' + ((h - desde) * PX_HORA) + 'px">' + h + '</span>';
-  html += '</div>';
-
-  // Una columna por día, con sus bloques colocados según la hora
-  for (let d = 0; d < 7; d++) {
-    html += '<div class="sg-col' + (d === diaDeHoy() ? ' hoy' : '') + '">';
-    for (const b of bloquesDelDia(d)) {
-      const t = TIPOS[b.tipo] || TIPOS.otro;
-      const arriba = (aMinutos(b.inicio) - desde * 60) / 60 * PX_HORA;
-      const altura = Math.max(16, (aMinutos(b.fin) - aMinutos(b.inicio)) / 60 * PX_HORA - 2);
-      html += '<button class="sg-bloque' + (esAhora(b) ? ' ahora' : '') + '" style="top:' + arriba + 'px;height:' + altura + 'px;--color-bloque:' + t.color + '" data-act="editar-bloque" data-id="' + b.id + '" title="' + esc(b.titulo) + ' ' + b.inicio + '–' + b.fin + '">' +
-        '<span>' + t.icono + '</span>' + (altura > 34 ? '<small>' + esc(b.titulo) + '</small>' : '') + '</button>';
+  const dias = diasDelHorario(), tramos = tramosHorario();
+  let html = '<span></span>';
+  dias.forEach(function (d) {
+    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS_CORTOS[d] + '</button>';
+  });
+  let fila = 1;
+  const altos = ["44px"];   // alto de cada fila: los días, las clases y los recreos
+  const filaDe = tramos.map(function (t, i) {
+    const hueco = i ? aMinutos(t.inicio) - aMinutos(tramos[i - 1].fin) : 0;
+    if (hueco > 0) { fila++; altos.push("6px"); }
+    fila++;
+    // Una clase normal (55 min) mide 52 px; un tramo más corto, menos
+    altos.push(Math.max(20, Math.min(52, Math.round((aMinutos(t.fin) - aMinutos(t.inicio)) * 1.05))) + "px");
+    html += '<span class="semana-hora" style="grid-row:' + fila + '">' + horaCorta(t.inicio) + '</span>';
+    return fila;
+  });
+  dias.forEach(function (d, columna) {
+    for (const b of juntarSeguidas(bloquesDelDia(d).filter(function (b) { return b.tipo === "clase"; }))) {
+      const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
+      const primera = tramos.findIndex(function (t) { return t.inicio === b.inicio; });
+      let ultima = primera;
+      while (tramos[ultima + 1] && tramos[ultima + 1].fin <= b.fin) ultima++;
+      html += '<button class="semana-celda' + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
+        ' style="--k:' + f.color + ';grid-column:' + (columna + 2) + ';grid-row:' + filaDe[primera] + ' / ' + (filaDe[ultima] + 1) + '">' +
+        '<span aria-hidden="true">' + f.icono + '</span>' + esc(f.corto) + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
     }
-    html += '</div>';
+  });
+  // Las actividades, debajo de las clases
+  const actividades = estado.horario.filter(function (b) { return b.tipo !== "clase"; });
+  if (actividades.length) {
+    fila += 2;
+    altos.push("6px", "auto");
+    dias.forEach(function (d, columna) {
+      const suyas = bloquesDelDia(d).filter(function (b) { return b.tipo !== "clase"; });
+      if (!suyas.length) return;
+      html += '<span class="semana-pila" style="grid-column:' + (columna + 2) + ';grid-row:' + fila + '">' + suyas.map(function (b) {
+        const f = fichaBloque(b);
+        return '<button class="semana-celda" data-act="ver-bloque" data-id="' + b.id + '" style="--k:' + f.color + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + '"><span aria-hidden="true">' + f.icono + '</span>' + horaCorta(b.inicio) + '</button>';
+      }).join("") + '</span>';
+    });
   }
-  html += '</div></div>';
-
-  // Leyenda de colores
-  html += '<div class="leyenda" style="justify-content:center">';
-  for (const clave in TIPOS) html += '<span><i style="background:' + TIPOS[clave].color + '"></i>' + TIPOS[clave].nombre + '</span>';
-  return html + '</div><p class="muted small" style="text-align:center">Toca un bloque para editarlo.</p>';
+  const horas = estado.horario.filter(function (b) { return b.tipo === "clase"; }).length;
+  return cabeceraHorario("Tu semana", horas + " clases", "Día", "dia") +
+    '<div class="semana' + (dias.length > 5 ? ' estrecha' : '') + '" style="grid-template-columns:34px repeat(' + dias.length + ',minmax(0,1fr));grid-template-rows:' + altos.join(" ") + '">' + html + '</div>';
 }
 
-// ---------- Tarjeta "Hoy en tu horario" (pantalla de Inicio) ----------
+// ---------- Tarjeta para Inicio: qué toca ahora o qué tienes mañana ----------
 function tarjetaHorarioHoy() {
   if (!(estado.horario || []).length) return "";   // se añade desde la tarjeta "Apunta algo" (pantallas.js)
-  const ahora = minutosAhora();
-  // Lo que está pasando ahora y lo que queda por hacer hoy
-  const quedan = bloquesDelDia(diaDeHoy()).filter(function (b) { return aMinutos(b.fin) > ahora; }).slice(0, 4);
-  return '<div class="card"><div class="row between"><h2>Hoy en tu horario</h2><button class="btn-txt" data-act="ir-horario">Ver todo</button></div>' +
-    '<div class="list">' + (quedan.length ? quedan.map(function (b) { return filaBloque(b, "inicio"); }).join("") :
-      '<p class="vacio">Ya no te queda nada en el horario de hoy. ¡Descansa! 😴</p>') + '</div></div>';
+  const d = diaParaVer(), fecha = fechaDelDia(d), esHoy = fecha === hoy();
+  const quedan = juntarSeguidas(bloquesDeFecha(fecha)).filter(function (b) { return !esHoy || aMinutos(b.fin) > minutosAhora(); });
+  if (!quedan.length) return "";
+  const cabeza = '<div class="card stack tight"><div class="row between"><h2>' + nombreDelDia(d) + '</h2><button class="btn-txt" data-act="ir-horario">Ver horario</button></div>';
+  if (esHoy) return cabeza + '<div class="clases">' + quedan.slice(0, 2).map(function (b) { return bloqueGrande(b, fecha); }).join("") + '</div></div>';
+  // Otro día: solo los iconos, para preparar la mochila
+  return cabeza + '<p class="muted">Entras a las ' + horaCorta(quedan[0].inicio) + '</p><div class="chips">' + quedan.map(function (b) {
+    const f = fichaBloque(b);
+    return '<span class="mochila" style="--k:' + f.color + '">' + f.icono + ' ' + esc(f.corto) + '</span>';
+  }).join("") + '</div></div>';
 }
 
-// ---------- Formulario para añadir o editar un bloque ----------
-let tipoElegido = "clase";
+// ---------- Al tocar una clase ----------
+function hojaClase(b) {
+  const asig = b.asignatura || b.titulo, f = fichaBloque(b);
+  abrirHoja('<div class="row between"><div><p class="label">' + DIAS[b.dia] + ', ' + horaCorta(b.inicio) + '</p><h2>' + f.icono + ' ' + esc(b.titulo) + '</h2></div><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    '<div class="dos"><button class="btn-sec" data-act="deberes-de" data-a="' + esc(asig) + '">✏️ Tengo deberes</button>' +
+    '<button class="btn-sec" data-act="examen-de" data-a="' + esc(asig) + '">📅 Hay examen</button></div>' +
+    '<label class="f">Aula o profe (opcional)<input id="clAula" data-id="' + b.id + '" maxlength="30" placeholder="Ej: Aula 12" value="' + esc(b.aula || "") + '"></label>' +
+    '<button class="btn-sec full" data-act="cambiar-esta" data-id="' + b.id + '">Cambiar esta clase</button>');
+}
+
+// Deja elegida una asignatura en el desplegable. Si no está en la lista, la añade
+function elegirAsig(id, nombre) {
+  const caja = $(id);
+  if (!Array.from(caja.options).some(function (o) { return o.value === nombre; })) caja.add(new Option(nombre, nombre));
+  caja.value = nombre;
+}
+
+// El aula se guarda sola al escribirla, en todas las clases de esa asignatura
+document.addEventListener("change", function (ev) {
+  if (ev.target.id !== "clAula") return;
+  const b = estado.horario.find(function (x) { return x.id === ev.target.dataset.id; });
+  const nueva = ev.target.value.trim(), vieja = b.aula || "";
+  for (const x of estado.horario) if (x.tipo === "clase" && x.titulo === b.titulo && (x.aula || "") === vieja) x.aula = nueva;
+  guardar(); pintar();
+});
+
+// El próximo día que tienes esa asignatura (sin contar hoy ni los días sin clase). null = no está en tu horario
+function proximaClase(asignatura) {
+  for (let i = 1; i <= 100; i++) {
+    const fecha = sumarDias(hoy(), i);
+    if (bloquesDeFecha(fecha).some(function (b) { return b.tipo === "clase" && (b.asignatura || b.titulo) === asignatura; })) return fecha;
+  }
+  return null;
+}
+
+// ---------- Formulario de actividades (fútbol, academia, ratos de estudio…) ----------
+let tipoElegido = "deporte";
 let avisarElegido = false;
+let duraElegida = 60;
+const DURACIONES = [[30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"]];
 
 // Por defecto avisamos en los bloques de Estudio y Deberes (en las clases sería un rollo)
 function avisaBloque(b) {
@@ -183,53 +335,43 @@ function avisaBloque(b) {
   return b.tipo === "estudio" || b.tipo === "deberes";
 }
 
-function botonAvisar() {
-  return '<button class="chip ' + (avisarElegido ? "on" : "") + '" data-act="avisar-bloque" id="blAvisar">🔔 ' +
-    (avisarElegido ? "Apix me avisa al empezar" : "Sin aviso") + '</button>';
-}
-
-function hojaBloque(id) {
+function hojaBloque(id, tipo) {
   const b = (estado.horario || []).find(function (x) { return x.id === id; });
-  tipoElegido = b ? b.tipo : "clase";
-  avisarElegido = b ? avisaBloque(b) : false;
-  const diasMarcados = b ? [b.dia] : [diaHorario];
+  tipoElegido = b ? b.tipo : tipo || "deporte";
+  avisarElegido = b ? avisaBloque(b) : tipoElegido === "estudio";
+  duraElegida = b ? aMinutos(b.fin) - aMinutos(b.inicio) : 60;
+  const duraciones = DURACIONES.slice();
+  if (!duraciones.some(function (d) { return d[0] === duraElegida; })) duraciones.push([duraElegida, duracionTexto(b)]);
+  const tipos = ["deporte", "academia", "musica", "estudio", "otro"];
+  if (!tipos.includes(tipoElegido)) tipos.push(tipoElegido);
 
-  let tipos = "";
-  for (const clave in TIPOS) {
-    tipos += '<button class="chip ' + (clave === tipoElegido ? "on" : "") + '" data-act="tipo-bloque" data-tipo="' + clave + '">' + TIPOS[clave].icono + ' ' + TIPOS[clave].nombre + '</button>';
-  }
-  let dias = "";
-  for (let d = 0; d < 7; d++) {
-    dias += '<button class="dia-chip ' + (diasMarcados.includes(d) ? "on" : "") + '" data-act="marcar-dia" data-d="' + d + '">' + DIAS_CORTOS[d] + '</button>';
-  }
-
-  abrirHoja('<div class="row between"><h2>' + (b ? "Editar bloque" : "Añadir al horario") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    '<label class="f">¿Qué es?<input id="blTitulo" value="' + (b ? esc(b.titulo) : '') + '" placeholder="Ej: Clase de Matemáticas, repasar inglés, fútbol..." maxlength="50"></label>' +
-    '<div><p class="label" style="margin-bottom:8px">Tipo</p><div class="chips">' + tipos + '</div></div>' +
-    '<label class="f">Asignatura (opcional)' + selectorAsig("blAsig", b ? b.asignatura : "") + '</label>' +
-    '<div><p class="label" style="margin-bottom:8px">' + (b ? "Día" : "Días (puedes marcar varios)") + '</p><div class="dias-chips">' + dias + '</div></div>' +
-    '<div class="dos"><label class="f">Empieza<input id="blInicio" type="time" value="' + (b ? b.inicio : "16:00") + '"></label>' +
-    '<label class="f">Termina<input id="blFin" type="time" value="' + (b ? b.fin : "17:00") + '"></label></div>' +
-    '<div><p class="label" style="margin-bottom:8px">Aviso</p>' + botonAvisar() + '</div>' +
+  abrirHoja('<div class="row between"><h2>' + (b ? "Editar" : "Nueva actividad") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    '<div class="tipos">' + tipos.map(function (t) {
+      return '<button class="tipo' + (t === tipoElegido ? ' on' : '') + '" data-act="tipo-bloque" data-tipo="' + t + '" aria-pressed="' + (t === tipoElegido) + '"><span aria-hidden="true">' + TIPOS[t].icono + '</span>' + TIPOS[t].nombre + '</button>';
+    }).join("") + '</div>' +
+    '<label class="f">Nombre<input id="blTitulo" value="' + (b ? esc(b.titulo) : '') + '" placeholder="Ej: Fútbol" maxlength="50"></label>' +
+    '<div><p class="label" style="margin-bottom:8px">Días</p><div class="dias-chips">' + DIAS_CORTOS.map(function (l, d) {
+      return '<button class="dia-chip' + (b && b.dia === d ? ' on' : '') + '" data-act="marcar-dia" data-d="' + d + '" aria-label="' + DIAS[d] + '">' + l + '</button>';
+    }).join("") + '</div></div>' +
+    '<label class="f">Empieza<input id="blInicio" type="time" value="' + (b ? b.inicio : "17:00") + '"></label>' +
+    '<div><p class="label" style="margin-bottom:8px">Dura</p><div class="chips">' + duraciones.map(function (d) {
+      return '<button class="chip' + (d[0] === duraElegida ? ' on' : '') + '" data-act="dura-bloque" data-min="' + d[0] + '">' + d[1] + '</button>';
+    }).join("") + '</div></div>' +
+    '<button class="interruptor' + (avisarElegido ? ' on' : '') + '" data-act="avisar-bloque" id="blAvisar">Avisarme al empezar<i></i></button>' +
     '<p class="err" id="blErr"></p>' +
-    '<button class="btn" data-act="guardar-bloque" data-id="' + (b ? b.id : "") + '">' + (b ? "Guardar cambios" : "Añadir") + '</button>');
+    '<button class="btn" data-act="guardar-bloque" data-id="' + (b ? b.id : "") + '">' + (b ? "Guardar" : "Añadir") + '</button>' +
+    (b ? '<button class="btn-sec btn-danger full" data-act="borrar-bloque" data-id="' + b.id + '">Borrar</button>' : ''));
 }
 
 function guardarBloque(id) {
-  const asignatura = leerAsig("blAsig");
-  let titulo = $("blTitulo").value.trim();
-  if (!titulo && asignatura) titulo = asignatura;   // si no pone nombre, usamos la asignatura
+  const titulo = $("blTitulo").value.trim() || TIPOS[tipoElegido].nombre;   // sin nombre: "Deporte", "Academia"…
   const inicio = $("blInicio").value;
-  const fin = $("blFin").value;
-
-  // Días marcados en los botones L M X J V S D
   const dias = [];
   document.querySelectorAll('[data-act="marcar-dia"].on').forEach(function (c) { dias.push(Number(c.dataset.d)); });
-
-  if (!titulo) { $("blErr").textContent = "Escribe qué es (o elige una asignatura)."; return; }
   if (!dias.length) { $("blErr").textContent = "Marca al menos un día."; return; }
-  if (!inicio || !fin) { $("blErr").textContent = "Pon la hora de empezar y de terminar."; return; }
-  if (aMinutos(fin) <= aMinutos(inicio)) { $("blErr").textContent = "La hora de terminar tiene que ser más tarde que la de empezar."; return; }
+  if (!inicio) { $("blErr").textContent = "Pon a qué hora empieza."; return; }
+  const finMin = Math.min(23 * 60 + 59, aMinutos(inicio) + duraElegida);
+  const fin = String(Math.floor(finMin / 60)).padStart(2, "0") + ":" + String(finMin % 60).padStart(2, "0");
 
   estado.horario = estado.horario || [];
   const cambiados = [];
@@ -237,22 +379,23 @@ function guardarBloque(id) {
     // Editar: quitamos los avisos que tenía y cambiamos el bloque con el primer día marcado...
     const b = estado.horario.find(function (x) { return x.id === id; });
     cancelarAvisosBloque(b);
-    Object.assign(b, { titulo: titulo, tipo: tipoElegido, asignatura: asignatura, dia: dias[0], inicio: inicio, fin: fin, avisar: avisarElegido });
+    Object.assign(b, { titulo: titulo, tipo: tipoElegido, dia: dias[0], inicio: inicio, fin: fin, avisar: avisarElegido });
     cambiados.push(b);
     dias.shift();
   }
   // ...y creamos uno nuevo por cada día que quede
   for (const d of dias) {
-    const nuevo = { id: nuevoId(), titulo: titulo, tipo: tipoElegido, asignatura: asignatura, dia: d, inicio: inicio, fin: fin, avisar: avisarElegido };
+    const nuevo = { id: nuevoId(), titulo: titulo, tipo: tipoElegido, asignatura: "", dia: d, inicio: inicio, fin: fin, avisar: avisarElegido };
     estado.horario.push(nuevo);
     cambiados.push(nuevo);
   }
   for (const b of cambiados) programarAvisosBloque(b);
+  diaHorario = cambiados[0].dia;
   guardar(); cerrarHoja();
   // Si choca con otra cosa del horario, avisamos (pero se guarda igual)
   const choque = buscarChoque(titulo, inicio, fin);
   if (choque) toast("⚠️ Ojo: coincide con «" + choque.titulo + "» (" + DIAS[choque.dia] + ")");
-  else toast(id ? "✓ Cambios guardados" : "🗓️ Añadido a tu horario");
+  else toast(id ? "✓ Cambios guardados" : TIPOS[tipoElegido].icono + " Añadido a tu horario");
   pintar();
 }
 
@@ -269,61 +412,58 @@ function buscarChoque(titulo, inicio, fin) {
   return null;
 }
 
-// Elegir a qué días copiar todo lo del día que estás viendo
-function hojaCopiarDia() {
-  let dias = "";
-  for (let d = 0; d < 7; d++) {
-    if (d === diaHorario) continue;
-    dias += '<button class="dia-chip" data-act="marcar-dia" data-d="' + d + '">' + DIAS_CORTOS[d] + '</button>';
-  }
-  abrirHoja('<div class="row between"><h2>Copiar ' + DIAS[diaHorario].toLowerCase() + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    '<p class="muted">Se copiará todo lo del ' + DIAS[diaHorario].toLowerCase() + ' a los días que marques (lo que ya tengan se queda).</p>' +
-    '<div class="dias-chips">' + dias + '</div><p class="err" id="blErr"></p>' +
-    '<button class="btn" data-act="confirmar-copia">Copiar</button>');
-}
-
 // ---------- Botones del horario ----------
 const ACCIONES_HORARIO = {
-  "ir-horario": function () { vistaAgenda = "horario"; irA("agenda"); },
+  "ir-horario": function () { vistaAgenda = "horario"; diaHorario = null; irA("agenda"); },
   "vista-horario": function (b) { vistaHorario = b.dataset.v; pintarAgenda(); },
   "dia-horario": function (b) { diaHorario = Number(b.dataset.d); pintarAgenda(); },
-  "nuevo-bloque": function () { hojaBloque(null); },
-  "editar-bloque": function (b) { hojaBloque(b.dataset.id); },
+  "ir-dia": function (b) { diaHorario = Number(b.dataset.d); vistaHorario = "dia"; pintarAgenda(); },
+  "nuevo-bloque": function (b) { hojaBloque(null, b.dataset.tipo); },
+  "ver-bloque": function (boton) {
+    const b = estado.horario.find(function (x) { return x.id === boton.dataset.id; });
+    if (b.tipo === "clase") hojaClase(b);
+    else if (esAhora(b) && b.tipo === "estudio") avisoBloque(b);   // toca estudiar ahora mismo
+    else hojaBloque(b.id);
+  },
+  "deberes-de": function (b) {
+    hojaDeber(proximaClase(b.dataset.a), null);
+    elegirAsig("deAsig", b.dataset.a);
+  },
+  "examen-de": function (b) {
+    hojaExamen(proximaClase(b.dataset.a), null);
+    elegirAsig("exAsig", b.dataset.a);
+  },
+  "dia-sin-clase": function (b) {
+    const lista = estado.diasSinClase || [], fecha = b.dataset.fecha;
+    // Se quitan los que ya han pasado, para que la lista no crezca sin parar
+    estado.diasSinClase = (lista.includes(fecha) ? lista.filter(function (f) { return f !== fecha; }) : lista.concat([fecha])).filter(function (f) { return f >= hoy(); });
+    guardar(); pintar();
+  },
+  "pasar-horario": function () { pasarHorario(); },
+  "cambiar-esta": function (boton) {
+    const b = estado.horario.find(function (x) { return x.id === boton.dataset.id; });
+    cerrarHoja();
+    editarHorario(b.dia, b.inicio);   // crear-horario.js
+  },
   "tipo-bloque": function (b) {
     tipoElegido = b.dataset.tipo;
-    document.querySelectorAll('[data-act="tipo-bloque"]').forEach(function (c) { c.classList.toggle("on", c === b); });
-    // Al cambiar de tipo, ponemos el aviso que le toca por defecto
-    avisarElegido = tipoElegido === "estudio" || tipoElegido === "deberes";
-    $("blAvisar").outerHTML = botonAvisar();
+    document.querySelectorAll('[data-act="tipo-bloque"]').forEach(function (c) { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", c === b); });
+    avisarElegido = tipoElegido === "estudio";   // el aviso que le toca por defecto
+    $("blAvisar").classList.toggle("on", avisarElegido);
   },
-  "avisar-bloque": function () {
-    avisarElegido = !avisarElegido;
-    $("blAvisar").outerHTML = botonAvisar();
+  "dura-bloque": function (b) {
+    duraElegida = Number(b.dataset.min);
+    document.querySelectorAll('[data-act="dura-bloque"]').forEach(function (c) { c.classList.toggle("on", c === b); });
   },
+  "avisar-bloque": function (b) { avisarElegido = !avisarElegido; b.classList.toggle("on", avisarElegido); },
   "marcar-dia": function (b) { b.classList.toggle("on"); },
   "guardar-bloque": function (b) { guardarBloque(b.dataset.id); },
   "borrar-bloque": function (b) {
-    if (!confirm("¿Borrar este bloque del horario?")) return;
     const viejo = estado.horario.find(function (x) { return x.id === b.dataset.id; });
     if (viejo) cancelarAvisosBloque(viejo);
     estado.horario = estado.horario.filter(function (x) { return x.id !== b.dataset.id; });
-    guardar(); pintar();
-  },
-  "copiar-dia": function () { hojaCopiarDia(); },
-  "confirmar-copia": function () {
-    const destino = [];
-    document.querySelectorAll('[data-act="marcar-dia"].on').forEach(function (c) { destino.push(Number(c.dataset.d)); });
-    if (!destino.length) { $("blErr").textContent = "Marca al menos un día."; return; }
-    for (const d of destino) {
-      for (const b of bloquesDelDia(diaHorario)) {
-        const copia = { id: nuevoId(), titulo: b.titulo, tipo: b.tipo, asignatura: b.asignatura, dia: d, inicio: b.inicio, fin: b.fin, avisar: avisaBloque(b) };
-        estado.horario.push(copia);
-        programarAvisosBloque(copia);
-      }
-    }
-    guardar(); cerrarHoja();
-    toast("✓ Copiado a " + destino.length + (destino.length === 1 ? " día" : " días"));
-    pintar();
+    guardar(); cerrarHoja(); pintar();
+    toast("Borrado");
   },
   // Empezar a estudiar desde un bloque de estudio: dura lo que le queda al bloque
   "empezar-bloque": function (b) {
@@ -334,6 +474,25 @@ const ACCIONES_HORARIO = {
     empezarSesion(bloque.titulo, bloque.asignatura, quedan, null);
   }
 };
+
+// Pasar de día deslizando el dedo sobre la lista
+let dedoX = null, dedoY = null;
+document.addEventListener("touchstart", function (ev) {
+  const dentro = ev.target.closest && ev.target.closest("#listaDia");
+  dedoX = dentro ? ev.touches[0].clientX : null;
+  dedoY = dentro ? ev.touches[0].clientY : null;
+}, { passive: true });
+document.addEventListener("touchend", function (ev) {
+  if (dedoX === null) return;
+  const x = ev.changedTouches[0].clientX - dedoX, y = ev.changedTouches[0].clientY - dedoY;
+  dedoX = null;
+  if (Math.abs(x) < 60 || Math.abs(y) > 50) return;   // no ha sido un deslizamiento claro
+  const dias = diasDelHorario();
+  const siguiente = dias[dias.indexOf(diaHorario) + (x < 0 ? 1 : -1)];
+  if (siguiente === undefined) return;
+  diaHorario = siguiente;
+  pintarAgenda();
+}, { passive: true });
 
 // =====================================================
 // AVISOS DEL HORARIO
@@ -364,7 +523,7 @@ function textoAvisoBloque(b) {
 
 function programarAvisosBloque(b) {
   if (!avisaBloque(b)) return;
-  for (const v of proximasVecesBloque(b)) avisoNube(v.clave, v.cuando, "Apix 🗓️", textoAvisoBloque(b));
+  for (const v of proximasVecesBloque(b)) if (b.tipo !== "clase" || !sinClase(fechaISO(v.cuando))) avisoNube(v.clave, v.cuando, "Apix 🗓️", textoAvisoBloque(b));
 }
 
 function cancelarAvisosBloque(b) {
@@ -382,7 +541,7 @@ function programarHorarioNube() {
 
 // Con la app abierta: si empieza un bloque con aviso, Apix sale en grande
 function comprobarHorario() {
-  for (const b of bloquesDelDia(diaDeHoy())) {
+  for (const b of bloquesDeFecha(hoy())) {
     if (!avisaBloque(b)) continue;
     const vez = proximasVecesBloque(b)[0];
     if (!vez || fechaISO(vez.cuando) !== hoy()) continue;

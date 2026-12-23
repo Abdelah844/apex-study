@@ -21,6 +21,9 @@ function datosVacios() {
     boletinQuitadas: [], // asignaturas que no quieres ver en el boletín
     diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
+    tramos: [],          // horas de clase: [{ inicio, fin }] (ver crear-horario.js)
+    diasSinClase: [],    // festivos y puentes que has marcado: ["2027-02-12"]
+    colores: {},         // color de cada asignatura que no está en la lista (ver asignaturas.js)
     pau: null,           // modo PAU de 2º de Bachillerato (ver pau.js)
     vacaciones: [],      // días con la racha congelada (ver vacaciones.js)
     objetivoNota: 5,
@@ -223,23 +226,16 @@ function estadoPlan(p) {
   return { texto: "Pendiente", clase: "pend" };
 }
 
-// Cada asignatura tiene su color (se calcula a partir del nombre)
-const COLORES = ["#9B7EFF", "#FF8A3D", "#3CE0A0", "#FF4D8D", "#4DB8FF", "#FFC94D", "#C77DFF"];
-function colorAsig(nombre) {
-  let suma = 0;
-  for (const letra of (nombre || "").toLowerCase()) suma += letra.charCodeAt(0);
-  return COLORES[suma % COLORES.length];
-}
-
 // Asignaturas de la ESO y Bachillerato (salen en el desplegable)
 const ASIGNATURAS = {
   "ESO": [
     "Lengua Castellana y Literatura", "Matemáticas", "Inglés", "Geografía e Historia",
     "Biología y Geología", "Física y Química", "Tecnología y Digitalización", "Educación Física",
     "Música", "Educación Plástica, Visual y Audiovisual", "Francés", "Latín",
-    "Economía y Emprendimiento", "Filosofía", "Valores Cívicos y Éticos", "Religión"
+    "Economía y Emprendimiento", "Filosofía", "Valores Cívicos y Éticos", "Religión", "Digitalización", "Tutoría"
   ],
   "Bachillerato": [
+    "Lengua Castellana y Literatura", "Inglés", "Filosofía", "Educación Física", "Francés", "Latín", "Religión", "Tutoría",
     "Matemáticas I", "Matemáticas II", "Matemáticas Aplicadas a las CCSS", "Física", "Química",
     "Biología", "Geología y Ciencias Ambientales", "Dibujo Técnico", "Tecnología e Ingeniería",
     "Historia de España", "Historia de la Filosofía", "Historia del Mundo Contemporáneo",
@@ -257,7 +253,8 @@ function gruposAsignaturas() {
   if (mias.length) grupos["Mis asignaturas"] = mias;
   const nivel = estado.nivel || "todos";
   if (nivel === "eso" || nivel === "todos") grupos["ESO"] = ASIGNATURAS["ESO"];
-  if (nivel === "bachillerato" || nivel === "todos") grupos["Bachillerato"] = ASIGNATURAS["Bachillerato"];
+  if (nivel === "bachillerato") grupos["Bachillerato"] = ASIGNATURAS["Bachillerato"];
+  if (nivel === "todos") grupos["Bachillerato"] = ASIGNATURAS["Bachillerato"].filter(function (a) { return !ASIGNATURAS["ESO"].includes(a); });   // sin repetir
   return grupos;
 }
 
@@ -342,6 +339,13 @@ function limpiarIds(datos) {
       if (!Array.isArray(a.temas)) a.temas = [];
     }
   }
+  // Horario: solo días y horas que existan
+  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
+  datos.horario = datos.horario.filter(function (b) { return hora.test(b.inicio) && hora.test(b.fin) && b.inicio < b.fin && [0, 1, 2, 3, 4, 5, 6].includes(b.dia); });
+  datos.tramos = (Array.isArray(datos.tramos) ? datos.tramos : []).filter(function (t) { return t && hora.test(t.inicio) && hora.test(t.fin) && t.inicio < t.fin; });
+  datos.diasSinClase = (Array.isArray(datos.diasSinClase) ? datos.diasSinClase : []).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); });
+  if (!datos.colores || typeof datos.colores !== "object") datos.colores = {};
+  for (const n in datos.colores) datos.colores[n] = Number(datos.colores[n]) || 0;
   // Unas vacaciones con fechas raras podrían bloquear la racha: fuera
   datos.vacaciones = datos.vacaciones.filter(function (v) {
     const bien = /^\d{4}-\d{2}-\d{2}$/;
