@@ -1,14 +1,16 @@
 // =====================================================
 // APIX STUDY · CREAR EL HORARIO
-// 1. Eliges tus horas: a qué hora empieza y acaba cada clase.
-// 2. Eliges tus clases: tocas una asignatura y va al hueco que parpadea, que pasa solo al siguiente.
-// Las mismas dos pantallas sirven para cambiarlo después.
+// Todo en una pantalla: arriba la semana y abajo lo que estás poniendo, con su hora y su clase.
+// Si la hora no es esa, la cambias; tocas la clase, se pone en la semana y pasa sola a la siguiente.
+// La misma pantalla sirve para cambiarlo después.
 // =====================================================
 
 const SIN_CLASE = "-";   // esa hora la tienes libre
 
 // Lo que se está haciendo. No se guarda en tu horario hasta que pulsas "Listo":
-//   horas: [{ inicio, fin, puesto }] en minutos. puesto = la has elegido tú, así que no se cambia sola
+//   horas: [{ inicio, fin, puesto, aparte }] en minutos. puesto = la has elegido tú, así que no se cambia sola.
+//          aparte = no es de todos los días (una 7ª hora suelta), así que no se pregunta
+//          recreo = los minutos que hay entre la hora de antes y esta
 //   celdas: una fila por hora, con sus 5 días
 //   cursor: el hueco que parpadea { f, d } · antes: copias para deshacer · cambiado: si has tocado algo
 let borrador = null;
@@ -16,6 +18,10 @@ let borrador = null;
 // ---------- 1. EL BORRADOR ----------
 // Sin celdas: semana vacía, empezando por el lunes. Con celdas: un horario que ya está hecho
 function borradorNuevo(horas, celdas) {
+  horas.forEach(function (h, i) {
+    h.aparte = i > 5;
+    h.recreo = i ? h.inicio - horas[i - 1].fin : 0;
+  });
   borrador = {
     horas: horas,
     celdas: celdas || horas.map(function () { return ["", "", "", "", ""]; }),
@@ -24,21 +30,29 @@ function borradorNuevo(horas, celdas) {
     cambiado: false,
     empezo: Date.now()
   };
+  filaDeMas();
 }
 
-// De la 7ª hora en adelante no se pregunta cada día: la pones solo si la tienes
-function filasNormales() { return Math.min(6, borrador.horas.length); }
+// ¿Esa hora tiene alguna clase?
+function horaConClases(f) { return borrador.celdas[f].some(function (a) { return a && a !== SIN_CLASE; }); }
+
+// Debajo siempre hay una fila vacía, por si un día sales más tarde
+function filaDeMas() {
+  const b = borrador, ultima = b.horas.length - 1;
+  if (b.horas[ultima].aparte && !horaConClases(ultima)) return;
+  const tarde = b.horas.reduce(function (a, h) { return h.fin > a.fin ? h : a; });
+  const acaba = tarde.fin + tarde.fin - tarde.inicio;
+  if (acaba >= 1440 || b.horas.length > 11) return;
+  b.horas.push({ inicio: tarde.fin, fin: acaba, aparte: true, recreo: 0 });
+  b.celdas.push(["", "", "", "", ""]);
+}
 
 // El siguiente hueco: hacia abajo en el mismo día y luego los días siguientes. null = semana completa
 function siguienteVacia(desde) {
-  const filas = filasNormales(), total = filas * 5;
-  const inicio = desde ? desde.d * filas + desde.f + 1 : 0;
-  for (let i = 0; i < total; i++) {
-    const n = (inicio + i) % total;
-    const f = n % filas, d = Math.floor(n / filas);
-    if (!borrador.celdas[f][d]) return { f: f, d: d };
-  }
-  return null;
+  const huecos = [];
+  for (let d = 0; d < 5; d++) borrador.horas.forEach(function (h, f) { if (!h.aparte && !borrador.celdas[f][d]) huecos.push({ f: f, d: d }); });
+  const despues = desde && huecos.find(function (h) { return h.d > desde.d || (h.d === desde.d && h.f > desde.f); });
+  return despues || huecos[0] || null;
 }
 
 // Pone una asignatura (o hora libre) en el hueco y pasa al siguiente
@@ -47,18 +61,20 @@ function ponerEnHueco(valor) {
   if (!c) return;
   b.antes.push(JSON.stringify({ celdas: b.celdas, cursor: c }));
   b.cambiado = true;
-  const opcional = c.f >= filasNormales(), corregir = b.celdas[c.f][c.d] || opcional;
-  b.celdas[c.f][c.d] = opcional && valor === SIN_CLASE ? "" : valor;
+  const aparte = b.horas[c.f].aparte, corregir = b.celdas[c.f][c.d] || aparte;
+  b.celdas[c.f][c.d] = aparte && valor === SIN_CLASE ? "" : valor;
+  filaDeMas();
   b.cursor = siguienteVacia(corregir ? null : c);   // al corregir, vuelve a donde ibas
 }
 
 function deshacer() {
   if (!borrador.antes.length) return false;
   Object.assign(borrador, JSON.parse(borrador.antes.pop()));
+  borrador.horas.length = borrador.celdas.length;   // si había salido una fila de más, fuera
   return true;
 }
 
-// ---------- 2. TUS HORAS ----------
+// ---------- 2. LAS HORAS ----------
 // Minutos → "8:15"
 function horaTexto(min) { return Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0"); }
 // Minutos → "08:15" (como se guarda)
@@ -79,9 +95,9 @@ function horasDeSalida() {
 function cambiarHora(i, que, min) {
   const h = borrador.horas, x = h[i], dura = x.fin - x.inicio;
   if (x[que] === min) return;
-  const recreos = h.map(function (y, k) { return k ? y.inicio - h[k - 1].fin : 0; });
   borrador.cambiado = true;
   x[que] = min;
+  if (que === "inicio" && i > 0) x.recreo = min - h[i - 1].fin;
   if (x.puesto !== "fin") {
     if (que === "inicio") x.fin = min + dura;   // aún no has elegido cuándo acaba: se mueve entera
     x.puesto = que;
@@ -89,107 +105,71 @@ function cambiarHora(i, que, min) {
   if (x.fin <= x.inicio) return;
   for (let k = i + 1; k < h.length && !h[k].puesto; k++) {
     const larga = i === 0 ? x.fin - x.inicio : h[k].fin - h[k].inicio;   // la primera dice cuánto dura una clase
-    h[k].inicio = h[k - 1].fin + recreos[k];
+    h[k].inicio = h[k - 1].fin + h[k].recreo;
     h[k].fin = h[k].inicio + larga;
   }
 }
 
-function anadirHora() {
-  const u = borrador.horas[borrador.horas.length - 1];
-  borrador.horas.push({ inicio: u.fin, fin: u.fin + u.fin - u.inicio });
-  borrador.celdas.push(["", "", "", "", ""]);
-  borrador.cambiado = true;
-}
-
-// Las pone de la más temprana a la más tarde, cada una con sus clases
-function ordenarHoras() {
-  const b = borrador;
-  const orden = b.horas.map(function (x, i) { return i; }).sort(function (a, c) { return b.horas[a].inicio - b.horas[c].inicio; });
-  const horas = b.horas, celdas = b.celdas;
-  b.horas = orden.map(function (i) { return horas[i]; });
-  b.celdas = orden.map(function (i) { return celdas[i]; });
+// Antes de guardar: fuera las filas de más sin usar, de la más temprana a la más tarde y sin que se pisen
+function cuadrarHoras() {
+  const b = borrador, horas = b.horas, celdas = b.celdas;
+  const orden = horas.map(function (h, f) { return f; })
+    .filter(function (f) { return !horas[f].aparte || horaConClases(f); })
+    .sort(function (a, c) { return horas[a].inicio - horas[c].inicio; });
+  b.horas = orden.map(function (f) { return horas[f]; });
+  b.celdas = orden.map(function (f) { return celdas[f]; });
   b.antes = [];   // las filas pueden ser otras: ya no se puede deshacer lo anterior
+  b.horas.forEach(function (h, f) {
+    const sigue = b.horas[f + 1];
+    if (sigue && sigue.inicio > h.inicio && sigue.inicio < h.fin) h.fin = sigue.inicio;   // acaba cuando empieza la otra
+  });
 }
 
-// Qué está mal en las horas, o "" si están bien
+// La primera fila con una hora imposible, o null si están todas bien
 function falloEnHoras() {
   const h = borrador.horas;
-  for (let i = 0; i < h.length; i++) {
-    if (h[i].fin <= h[i].inicio) return "La " + (i + 1) + "ª tiene que acabar después de empezar";
-    if (h[i].fin >= 1440) return "La " + (i + 1) + "ª acaba demasiado tarde";
-    if (i && h[i].inicio < h[i - 1].fin) return "La " + (i + 1) + "ª empieza antes de que acabe la " + i + "ª";
-  }
-  return "";
+  const mal = h.findIndex(function (x, f) { return x.fin <= x.inicio || x.fin >= 1440 || (f > 0 && x.inicio < h[f - 1].fin); });
+  return mal < 0 ? null : mal;
 }
 
+// ---------- 3. LA PANTALLA ----------
 function tarjetaCrearHorario() {
   return '<div class="card stack crear-horario">' + apixSVG("anima", "lg") +
     '<h2>Pon tu horario</h2>' +
-    '<p class="muted">Primero eliges tus horas y luego tus clases.</p>' +
+    '<p class="muted">Pones la hora y la clase, y pasa sola a la siguiente.</p>' +
     '<button class="btn" data-act="horario-a-mano">Empezar</button></div>';
 }
 
-function cabeceraCreador(texto) {
-  return '<div class="creador-arriba" id="creArriba"><div class="grow" id="creTexto" aria-live="polite" aria-atomic="true">' + texto + '</div>' +
-    '<button class="icon-btn" data-act="salir-rellenar" aria-label="Salir">✕</button></div>';
-}
-
-function pintarHoras() {
-  const caja = function (i, que) {
-    return '<input type="time" data-i="' + i + '" data-que="' + que + '" value="' + horaGuardada(borrador.horas[i][que]) + '" aria-label="' + (que === "inicio" ? "Empieza" : "Acaba") + ' la ' + (i + 1) + 'ª">';
-  };
-  mostrarCapa('<div class="creador">' + cabeceraCreador('<h1>Tus horas</h1><p>Toca una hora para cambiarla</p>') +
-    '<div class="creador-horas" id="creHoras">' + borrador.horas.map(function (x, i) {
-      return '<div class="hora-fila"><b>' + (i + 1) + 'ª</b>' + caja(i, "inicio") + '<span>a</span>' + caja(i, "fin") +
-        '<button class="icon-btn" data-act="quitar-hora" data-i="' + i + '" aria-label="Quitar la ' + (i + 1) + 'ª">✕</button></div>';
-    }).join("") + '<button class="btn-sec full" data-act="mas-hora">＋ Añadir hora</button></div>' +
-    '<button class="btn" data-act="horas-listas">Siguiente</button></div>');
-}
-
-// Al elegir una hora en el reloj del móvil. No se vuelve a pintar todo, porque se cerraría el reloj
-document.addEventListener("change", function (ev) {
-  const caja = ev.target;
-  if (!caja.closest || !caja.closest("#creHoras")) return;
-  const i = Number(caja.dataset.i), que = caja.dataset.que;
-  if (caja.value) cambiarHora(i, que, aMinutos(caja.value));
-  else caja.value = horaGuardada(borrador.horas[i][que]);   // si la borras, vuelve la que había
-  for (const otra of document.querySelectorAll("#creHoras input")) {
-    if (otra !== caja) otra.value = horaGuardada(borrador.horas[otra.dataset.i][otra.dataset.que]);
-  }
-});
-
-// ---------- 3. TUS CLASES ----------
-// Cómo está la pantalla: las asignaturas de abajo, si cambias un horario ya hecho y si escribes una nueva
+// Las asignaturas de abajo, si cambias un horario ya hecho y si estás escribiendo una nueva
 let creador = null;
 
 function empezarHorario() {
   borradorNuevo(horasDeSalida());
-  creador = { editando: false };
-  pintarHoras();
+  abrirCreador(false);
 }
 
 function editarHorario(dia, inicio) {
   // Con menos de 3 horas no es un horario de clases: es un bloque suelto, como "Instituto"
   if (tramosHorario(true).length < 3) { empezarHorario(); return; }
   borradorDelHorario(dia, inicio);
-  creador = { editando: true };
-  abrirClases();
+  abrirCreador(true);
 }
 
-function abrirClases() {
-  if (!creador.piezas) {
-    // Al cambiar un horario, delante van las asignaturas que ya tienes puestas
-    const puestas = [];
-    for (const fila of borrador.celdas) for (const a of fila) if (a && a !== SIN_CLASE && !puestas.includes(a)) puestas.push(a);
-    creador.piezas = puestas.concat(asignaturasParaHorario().filter(function (a) { return !puestas.includes(a); }));
-  }
-  creador.escribiendo = false;
-  creador.pintado = {};
-  repartirColores(creador.piezas);
-  mostrarCapa('<div class="creador" id="creTodo">' + cabeceraCreador("") +
-    '<div class="creador-arriba" id="creNueva" hidden><input class="grow" id="reOtra" maxlength="40" placeholder="Nombre de la asignatura" aria-label="Nombre de la asignatura" autocomplete="off">' +
+function abrirCreador(editando) {
+  // Al cambiar un horario, delante van las asignaturas que ya tienes puestas
+  const puestas = [];
+  for (const fila of borrador.celdas) for (const a of fila) if (a && a !== SIN_CLASE && !puestas.includes(a)) puestas.push(a);
+  const piezas = puestas.concat(asignaturasParaHorario().filter(function (a) { return !puestas.includes(a); }));
+  repartirColores(piezas);
+  creador = { piezas: piezas, editando: editando, escribiendo: false, pintado: {} };
+  const reloj = function (id, que) { return '<input type="time" id="' + id + '" data-que="' + que + '" aria-label="' + (que === "inicio" ? "Empieza" : "Acaba") + '">'; };
+  mostrarCapa('<div class="creador" id="creTodo">' +
+    '<div class="creador-tabla" id="creTabla"></div>' +
+    '<div class="creador-nueva" id="creNueva" hidden><input class="grow" id="reOtra" maxlength="40" placeholder="Nombre de la asignatura" aria-label="Nombre de la asignatura" autocomplete="off">' +
     '<button class="btn auto" data-act="poner-otra">Poner</button><button class="icon-btn" data-act="salir-rellenar" aria-label="Cancelar">✕</button></div>' +
-    '<div class="creador-tabla" id="creTabla"></div><div class="creador-piezas"><div id="crePiezas"></div></div><div class="creador-pie" id="crePie"></div></div>');
+    '<div class="creador-panel"><div class="creador-cuando" id="creCuando"><b id="creDia" aria-live="polite"></b>' + reloj("creInicio", "inicio") + '<span>a</span>' + reloj("creFin", "fin") + '</div>' +
+    '<div class="creador-piezas" id="crePiezas"></div></div>' +
+    '<div class="creador-pie" id="crePie"></div></div>');
   pintarCreador();
 }
 
@@ -201,15 +181,23 @@ function pintarParte(id, html) {
 }
 
 function pintarCreador() {
-  const texto = textoCreador(), tabla = $("creTabla");
+  const b = borrador, c = b.cursor, tabla = $("creTabla");
   // Para que quepa todo: con más asignaturas o más horas, las filas son más bajas
   $("creTodo").style.setProperty("--filas", Math.min(4, Math.max(3, Math.ceil(creador.piezas.length / 4))));
-  $("creTodo").style.setProperty("--horas", borrador.horas.length);
+  $("creTodo").style.setProperty("--horas", b.horas.filter(function (h) { return !h.aparte; }).length);
   const dentro = tabla.contains(document.activeElement);
-  $("creArriba").hidden = creador.escribiendo;
-  $("creNueva").hidden = !creador.escribiendo;
-  pintarParte("creTexto", '<h1>' + texto[0] + '</h1><p>' + texto[1] + '</p>');
   pintarParte("creTabla", tablaCreador());
+  $("creNueva").hidden = !creador.escribiendo;
+  tabla.hidden = creador.escribiendo;   // al escribir, la caja va arriba para que no la tape el teclado
+  $("creCuando").hidden = !c;
+  if (c) {
+    $("creDia").textContent = DIAS[c.d];
+    // Los relojes no se vuelven a pintar: si no, se cerrarían mientras eliges la hora
+    for (const caja of [$("creInicio"), $("creFin")]) {
+      const hora = horaGuardada(b.horas[c.f][caja.dataset.que]);
+      if (caja.value !== hora) caja.value = hora;
+    }
+  }
   pintarParte("crePiezas", piezasCreador());
   pintarParte("crePie", pieCreador());
   // Para quien usa teclado o lector de pantalla: no perder el sitio al redibujar
@@ -217,26 +205,20 @@ function pintarCreador() {
   if (dentro && aqui) aqui.focus();
 }
 
-// En FP, al principio, aún no has escrito tus módulos: solo están Inglés y Tutoría
-function pocasPiezas() { return creador.piezas.length < 3; }
-
-// Lo que pone arriba: [grande, pequeño]
-function textoCreador() {
-  const b = borrador, c = b.cursor;
-  if (c) {
-    const hueco = pocasPiezas() ? "Toca «＋ Otra» y escríbela" : "Toca la que tienes";
-    return [DIAS[c.d] + ", " + horaTexto(b.horas[c.f].inicio), b.celdas[c.f][c.d] ? "Toca otra para cambiarla" : hueco];
-  }
-  if (creador.editando) return ["Tu horario", b.cambiado ? "¿Algo más? Si no, pulsa Listo" : "Toca lo que quieras cambiar"];
-  return ["¡Ya está!", "Si algo está mal, tócalo"];
-}
+// Al elegir la hora en el reloj del móvil
+document.addEventListener("change", function (ev) {
+  if (ev.target.id !== "creInicio" && ev.target.id !== "creFin") return;
+  if (ev.target.value) cambiarHora(borrador.cursor.f, ev.target.dataset.que, aMinutos(ev.target.value));
+  pintarCreador();
+});
 
 function tablaCreador() {
-  const b = borrador;
-  let html = '<span></span>' + DIAS_CORTOS.slice(0, 5).map(function (l, d) { return '<span class="creador-dia' + (b.cursor && b.cursor.d === d ? ' on' : '') + '">' + l + '</span>'; }).join("");
+  const b = borrador, c = b.cursor;
+  let html = '<button class="creador-salir" data-act="salir-rellenar" aria-label="Salir">✕</button>' +
+    ["Lun", "Mar", "Mié", "Jue", "Vie"].map(function (dia, d) { return '<span class="creador-dia' + (c && c.d === d ? ' on' : '') + '">' + dia + '</span>'; }).join("");
   b.horas.forEach(function (x, f) {
     const recreo = f > 0 && x.inicio > b.horas[f - 1].fin ? " tras-recreo" : "";
-    html += '<button class="creador-hora' + recreo + '" data-act="cambiar-horas" aria-label="Cambiar las horas. La ' + (f + 1) + 'ª es de ' + horaTexto(x.inicio) + ' a ' + horaTexto(x.fin) + '">' + horaTexto(x.inicio) + '<small>' + horaTexto(x.fin) + '</small></button>';
+    html += '<span class="creador-hora' + recreo + (c && c.f === f ? ' on' : '') + '">' + horaTexto(x.inicio) + '<small>' + horaTexto(x.fin) + '</small></span>';
     for (let d = 0; d < 5; d++) html += casillaCreador(f, d, recreo);
   });
   return html;
@@ -253,18 +235,21 @@ function sigueAbajo(f, d) {
 
 function casillaCreador(f, d, recreo) {
   const b = borrador, c = b.cursor, a = b.celdas[f][d];
-  const aqui = c && c.f === f && c.d === d, opcional = f >= filasNormales();
+  const aqui = c && c.f === f && c.d === d, aparte = b.horas[f].aparte;
   const ficha = a && a !== SIN_CLASE ? fichaAsig(a) : null;
   let largo = 1;   // cuántas horas seguidas, para poner el nombre en el centro
   while (sigueAbajo(f + largo - 1, d)) largo++;
-  let dentro = aqui ? "?" : opcional ? "+" : "";
+  let dentro = aqui ? "?" : aparte ? "+" : "";
   if (a === SIN_CLASE) dentro = "Libre";
   if (ficha) dentro = '<b>' + esc(ficha.corto) + '</b>';
-  return '<button class="casilla' + recreo + (ficha ? ' llena' : '') + (a === SIN_CLASE ? ' libre' : '') + (opcional ? ' opcional' : '') + (aqui ? ' aqui' : '') +
+  return '<button class="casilla' + recreo + (ficha ? ' llena' : '') + (a === SIN_CLASE ? ' libre' : '') + (aparte ? ' aparte' : '') + (aqui ? ' aqui' : '') +
     (sigueAbajo(f, d) ? ' une-abajo' : '') + (sigueAbajo(f - 1, d) ? ' une-arriba' : '') + '" data-act="ir-casilla" data-f="' + f + '" data-d="' + d + '"' +
     (ficha ? ' style="--k:' + ficha.color + ';--largo:' + largo + '"' : '') +
     ' aria-label="' + DIAS[d] + ', ' + horaTexto(b.horas[f].inicio) + ': ' + (ficha ? esc(a) : a === SIN_CLASE ? 'libre' : 'vacía') + '">' + dentro + '</button>';
 }
+
+// En FP, al principio, aún no has escrito tus módulos: solo están Inglés y Tutoría
+function pocasPiezas() { return creador.piezas.length < 3; }
 
 function piezasCreador() {
   const b = borrador;
@@ -276,8 +261,7 @@ function piezasCreador() {
   }
   // Ya no hay nada que poner
   const cuantas = b.celdas.reduce(function (n, fila) { return n + fila.filter(function (a) { return a && a !== SIN_CLASE; }).length; }, 0);
-  return '<div class="creador-resumen"><p>' + cuantas + ' clases a la semana</p>' +
-    '<button class="btn-txt" data-act="cambiar-horas">Cambiar horas</button>' +
+  return '<div class="creador-resumen"><h2>' + (creador.editando ? 'Tu horario' : '¡Ya está!') + '</h2><p>' + cuantas + ' clases. Toca cualquiera para cambiarla</p>' +
     (creador.editando ? '<button class="btn-txt" data-act="horario-a-mano">Empezar de cero</button>' : '') + '</div>';
 }
 
@@ -293,8 +277,9 @@ function pieCreador() {
 function aplicarBorrador() {
   // Si quedan huecos, al volver a abrirlo se sigue por ahí
   estado.horarioAMedias = siguienteVacia(null) !== null;
+  cuadrarHoras();
   // Fuera las últimas horas si ningún día tiene clase (a medias no, que aún las puedes rellenar)
-  while (!estado.horarioAMedias && borrador.celdas.length > 1 && borrador.celdas[borrador.celdas.length - 1].every(function (c) { return !c || c === SIN_CLASE; })) {
+  while (!estado.horarioAMedias && borrador.celdas.length > 1 && !horaConClases(borrador.celdas.length - 1)) {
     borrador.celdas.pop();
     borrador.horas.pop();
   }
@@ -437,28 +422,6 @@ const ACCIONES_CREAR = {
     cerrarCapa(); pintar();
   },
 
-  // Tus horas
-  "cambiar-horas": function () { pintarHoras(); },
-  "mas-hora": function () { anadirHora(); pintarHoras(); $("creHoras").scrollTop = 9999; },
-  "quitar-hora": function (b) {
-    const i = Number(b.dataset.i);
-    if (borrador.horas.length === 1) return;
-    const conClases = borrador.celdas[i].some(function (a) { return a && a !== SIN_CLASE; });
-    if (conClases && !confirm("¿Quitar la " + (i + 1) + "ª hora y sus clases?")) return;
-    borrador.horas.splice(i, 1);
-    borrador.celdas.splice(i, 1);
-    borrador.cambiado = true;
-    pintarHoras();
-  },
-  "horas-listas": function () {
-    ordenarHoras();
-    const fallo = falloEnHoras();
-    if (fallo) { pintarHoras(); toast(fallo); return; }
-    borrador.cursor = siguienteVacia(null);
-    abrirClases();
-  },
-
-  // Tus clases
   "ir-casilla": function (b) {
     borrador.cursor = { f: Number(b.dataset.f), d: Number(b.dataset.d) };
     creador.escribiendo = false;
@@ -491,6 +454,15 @@ const ACCIONES_CREAR = {
   "terminar-rellenar": function () {
     const hay = borrador.celdas.some(function (fila) { return fila.some(function (a) { return a && a !== SIN_CLASE; }); });
     if (!hay) { toast("Pon al menos una clase"); return; }
+    cuadrarHoras();
+    const mal = falloEnHoras();
+    if (mal !== null) {   // te lleva a esa hora para que la cambies
+      borrador.cursor = { f: mal, d: 0 };
+      filaDeMas();
+      pintarCreador();
+      toast("Esa hora no cuadra con las demás. Cámbiala");
+      return;
+    }
     guardarHorarioNuevo();
   },
 

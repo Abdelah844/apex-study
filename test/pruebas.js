@@ -259,13 +259,13 @@ function semanaDe(asignatura) { estado.horario = [0, 1, 2, 3, 4, 5, 6].map(funct
 
 prueba("Crear horario", "eliges una hora y las de debajo van detrás", function () {
   semanaVacia();
-  igual(enTexto(borrador.horas), "8:15-9:10 9:10-10:05 10:05-11:00 11:30-12:25 12:25-13:20 13:20-14:15", "para no empezar en blanco");
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:10 9:10-10:05 10:05-11:00 11:30-12:25 12:25-13:20 13:20-14:15", "para no empezar en blanco");
   cambiarHora(0, "inicio", 505);
-  igual(enTexto(borrador.horas), "8:25-9:20 9:20-10:15 10:15-11:10 11:40-12:35 12:35-13:30 13:30-14:25");
+  igual(enTexto(borrador.horas), "8:25-9:20 9:20-10:15 10:15-11:10 11:40-12:35 12:35-13:30 13:30-14:25 14:25-15:20");
   cambiarHora(3, "inicio", 690);
-  igual(enTexto(borrador.horas), "8:25-9:20 9:20-10:15 10:15-11:10 11:30-12:25 12:25-13:20 13:20-14:15", "con dos cambios, un horario de verdad");
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:25-9:20 9:20-10:15 10:15-11:10 11:30-12:25 12:25-13:20 13:20-14:15", "con dos cambios, un horario de verdad");
   semanaVacia(); cambiarHora(0, "fin", 545);
-  igual(enTexto(borrador.horas), "8:15-9:05 9:05-9:55 9:55-10:45 11:15-12:05 12:05-12:55 12:55-13:45", "la primera dice cuánto dura una clase");
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:05 9:05-9:55 9:55-10:45 11:15-12:05 12:05-12:55 12:55-13:45", "la primera dice cuánto dura una clase");
 });
 prueba("Crear horario", "lo que has elegido tú no se cambia solo", function () {
   semanaVacia();
@@ -276,15 +276,28 @@ prueba("Crear horario", "lo que has elegido tú no se cambia solo", function () 
   semanaVacia(); cambiarHora(0, "fin", 550); cambiarHora(0, "inicio", 510);
   igual(enTexto(borrador.horas.slice(0, 1)), "8:30-9:25", "abrir el reloj y dejar la misma hora no cuenta como elegirla");
 });
-prueba("Crear horario", "avisa si dos horas se pisan y las ordena", function () {
+prueba("Crear horario", "pasar por una hora imposible mientras giras el reloj no estropea las demás", function () {
+  semanaVacia(); cambiarHora(2, "fin", 600); cambiarHora(2, "fin", 665);
+  igual(enTexto(borrador.horas.slice(2, 5)), "10:05-11:05 11:35-12:30 12:30-13:25", "el recreo sigue siendo de 30");
+});
+prueba("Crear horario", "si dos horas se pisan, la de antes acaba cuando empieza la otra", function () {
+  semanaVacia(); cambiarHora(0, "fin", 555); cambiarHora(1, "inicio", 545); cuadrarHoras();
+  igual([enTexto(borrador.horas.slice(0, 2)), falloEnHoras()], ["8:15-9:05 9:05-10:05", null]);
+});
+prueba("Crear horario", "avisa de una hora imposible y dice cuál es", function () {
+  semanaVacia(); cambiarHora(2, "fin", 600); cuadrarHoras();
+  igual(falloEnHoras(), 2);
+});
+prueba("Crear horario", "una hora que pones al final pero es temprano va a su sitio, con su clase", function () {
   semanaVacia();
-  igual(falloEnHoras(), "");
-  cambiarHora(5, "inicio", 780);
-  igual(falloEnHoras(), "La 6ª empieza antes de que acabe la 5ª");
-  semanaVacia(); cambiarHora(2, "fin", 600);
-  igual(falloEnHoras(), "La 3ª tiene que acabar después de empezar");
-  semanaVacia(); anadirHora(); cambiarHora(6, "inicio", 430); borrador.celdas[6][0] = "Coro"; ordenarHoras();
-  igual([enTexto(borrador.horas.slice(0, 2)), borrador.celdas[0][0], falloEnHoras()], ["7:10-8:05 8:15-9:10", "Coro", ""], "la clase va con su hora");
+  borrador.cursor = { f: 6, d: 2 }; cambiarHora(6, "inicio", 430); ponerEnHueco("Coro"); cuadrarHoras();
+  igual([enTexto(borrador.horas.slice(0, 2)), borrador.celdas[0][2], falloEnHoras()], ["7:10-8:05 8:15-9:10", "Coro", null]);
+});
+prueba("Crear horario", "siempre queda una fila de más para salir más tarde", function () {
+  semanaVacia();
+  igual(borrador.horas.map(function (h) { return h.aparte; }), [false, false, false, false, false, false, true]);
+  borrador.cursor = { f: 6, d: 2 }; ponerEnHueco("FFE2");
+  igual([borrador.horas.length, enTexto(borrador.horas.slice(6))], [8, "14:15-15:10 15:10-16:05"]);
 });
 prueba("Crear horario", "guardar cambia las clases y respeta lo demás", function () {
   estado.nivel = "fp";
@@ -302,7 +315,7 @@ prueba("Crear horario", "un horario antiguo con clases de distinta duración no 
   estado.horario = [clasePrueba("a", "Redes", 0, "08:30", "10:20"), clasePrueba("b", "Web", 1, "08:30", "09:25"), clasePrueba("c", "Redes", 1, "09:25", "10:20"), clasePrueba("d", "Web", 0, "10:50", "11:45")];
   igual(tramosHorario(), [{ inicio: "08:30", fin: "09:25" }, { inicio: "09:25", fin: "10:20" }, { inicio: "10:50", fin: "11:45" }]);
   borradorDelHorario(9, "");
-  igual(borrador.celdas.map(function (f) { return f.slice(0, 2); }), [["Redes", "Web"], ["Redes", "Redes"], ["Web", "-"]], "la de 2 horas ocupa dos casillas");
+  igual(borrador.celdas.map(function (f) { return f.slice(0, 2); }), [["Redes", "Web"], ["Redes", "Redes"], ["Web", "-"], ["", ""]], "la de 2 horas ocupa dos casillas");
   aplicarBorrador();
   igual(juntarSeguidas(bloquesDelDia(0)).map(function (b) { return b.titulo + b.inicio + b.fin; }), ["Redes08:3010:20", "Web10:5011:45"], "y se sigue viendo como una sola");
 });
@@ -321,7 +334,7 @@ prueba("Crear horario", "el hueco baja por el día y salta al siguiente", functi
   igual(borrador.cursor, null, "semana completa");
 });
 prueba("Crear horario", "después de corregir una clase vuelve a donde ibas", function () {
-  semanaVacia(); anadirHora();
+  semanaVacia();
   ponerEnHueco("Mates"); ponerEnHueco("Lengua"); ponerEnHueco("Música");
   borrador.cursor = { f: 0, d: 0 }; ponerEnHueco("Inglés");
   igual(borrador.cursor, { f: 3, d: 0 });
@@ -343,7 +356,7 @@ prueba("Crear horario", "si lo dejas a medias, al volver sigue por donde ibas", 
   aplicarBorrador();
   igual([estado.horario.length, estado.tramos.length], [4, 6], "no se pierden las horas que aún no tienen clase");
   borradorDelHorario(9, "");
-  igual([borrador.horas.length, borrador.cursor], [6, { f: 4, d: 0 }]);
+  igual([borrador.horas.length, borrador.cursor], [7, { f: 4, d: 0 }]);
   while (borrador.cursor) ponerEnHueco("Lengua");
   aplicarBorrador();
   borradorDelHorario(9, "");
@@ -352,7 +365,7 @@ prueba("Crear horario", "si lo dejas a medias, al volver sigue por donde ibas", 
 prueba("Crear horario", "un horario de verdad de FP, con su 7ª hora solo un día", function () {
   estado.nivel = "fp";
   semanaVacia();
-  cambiarHora(0, "inicio", 505); cambiarHora(3, "inicio", 690); anadirHora(); cambiarHora(6, "inicio", 865);
+  cambiarHora(0, "inicio", 505); cambiarHora(3, "inicio", 690); cambiarHora(6, "inicio", 865);
   for (let i = 0; i < 30; i++) ponerEnHueco("Módulo " + i % 6);
   igual(borrador.cursor, null, "la 7ª no se pregunta todos los días");
   borrador.cursor = { f: 6, d: 2 }; ponerEnHueco("FFE2");
