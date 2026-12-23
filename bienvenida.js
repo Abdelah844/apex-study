@@ -143,7 +143,7 @@ const ACCIONES_BIENVENIDA = {
     cerrarCapa();
     confeti();
     if (b.dataset.luego === "examen") { irA("inicio"); hojaExamen(); }
-    else if (b.dataset.luego === "horario") { vistaAgenda = "horario"; irA("agenda"); }
+    else if (b.dataset.luego === "horario") irA("horario");
     else irA("inicio");
   }
 };

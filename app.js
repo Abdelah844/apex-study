@@ -123,7 +123,7 @@ const ACCIONES = {
     if (recu) hojaRecu(recu.id);   // es una recuperación: tiene su propio formulario
     else hojaExamen(null, b.dataset.id);
   },
-  "editar-plan": function (b) { hojaPlan(null, null, b.dataset.id); },
+  "ver-plan": function (b) { verPlan(b.dataset.id); },
   "antes-plan": function (b) {
     antesElegido = Number(b.dataset.a);
     document.querySelectorAll('[data-act="antes-plan"]').forEach(function (c) { c.classList.toggle("on", c === b); });
@@ -135,7 +135,7 @@ const ACCIONES = {
     if (recu) recu.examenId = null;
     estado.examenes = estado.examenes.filter(function (e) { return e.id !== b.dataset.id; });
     cancelarAvisosExamenNube(b.dataset.id);
-    guardar(); pintar();
+    guardar(); cerrarHoja(); pintar();
   },
   "nuevo-plan": function (b) { hojaPlan(b.dataset.fecha, null); },
   "plan-de-examen": function (b) {
@@ -157,6 +157,7 @@ const ACCIONES = {
     p.asignatura = "";
     p.min = 0;
     guardar();
+    cerrarHoja();
     pintar();
     toast("Cambiado a «otra cosa»");
   },
@@ -166,6 +167,7 @@ const ACCIONES = {
     p.hecho = true;
     cancelarAvisosPlan(p.id);   // ya está hecho: no hace falta avisar
     guardar();
+    cerrarHoja();
     cerrarCapa();
     pintar();
     vibrar(20);
@@ -175,7 +177,7 @@ const ACCIONES = {
     if (!confirm("¿Borrar este plan?")) return;
     estado.planes = estado.planes.filter(function (p) { return p.id !== b.dataset.id; });
     cancelarAvisosPlan(b.dataset.id);
-    guardar(); pintar();
+    guardar(); cerrarHoja(); pintar();
   },
   "mes": function (b) { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() + Number(b.dataset.n), 1); pintarAgenda(); },
   "dia": function (b) { diaSel = b.dataset.dia; pintarAgenda(); },
@@ -252,7 +254,7 @@ function abrirDesdeAviso(planId) {
   if (planId.indexOf("hor-") === 0) {
     const b = (estado.horario || []).find(function (x) { return planId.indexOf("hor-" + x.id + "-") === 0; });
     if (b && esAhora(b) && !estado.sesionActual) avisoBloque(b);
-    else { vistaAgenda = "horario"; irA("agenda"); }
+    else irA("horario");
     return;
   }
   // Aviso de examen ("ex-ID-antes" o "ex-ID-dia")

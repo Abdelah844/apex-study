@@ -156,10 +156,20 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .list { display: flex; flex-direction: column; }
 .item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .item > .acciones { flex-basis: 100%; padding-left: 58px; margin-top: 0; }
+.tocar { flex: 1; min-width: 0; min-height: 44px; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+.sub { display: block; font-size: .85rem; color: var(--muted); }
+.sub .tarde { color: color-mix(in srgb, var(--danger) 80%, var(--fg)); }
+.redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 900; }
+.redondo.suave { background: var(--surface2); color: var(--fg); }
+.deber .name { white-space: normal; }   /* los deberes se leen enteros */
+.pista { text-align: center; font-size: .82rem; color: var(--muted); margin: -4px 0; }
 .item:last-child { border-bottom: 0; }
 .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .dia-caja { width: 46px; flex: none; text-align: center; border-radius: 12px; background: var(--surface2); padding: 6px 0; }
 .dia-caja b { display: block; font-family: var(--display); font-size: 1.25rem; line-height: 1; }
+.dia-caja b + span { display: block; }
+.dia-caja.hora { width: 54px; }
+.dia-caja.hora b { font-size: 1.02rem; line-height: 1.2; }
 .dia-caja span { font-size: .65rem; text-transform: uppercase; font-weight: 800; color: var(--muted); }
 .dia-caja.exam { background: color-mix(in srgb, var(--exam) 15%, transparent); color: var(--exam); }
 .dia-caja.exam span { color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
@@ -222,7 +232,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .horas-cajas input { width: 104px; padding: 6px 8px; }
 .horas-lista .recreo-linea { justify-content: center; color: var(--muted); font-size: .8rem; border-block: 1px dashed var(--line); margin: 4px 0; }
 /* El día */
-.dia-titulo { font-size: 1.5rem; }
+.sin-clase { color: var(--muted); font-size: .85rem; }
 .dias-num { display: grid; gap: 6px; }
 .dia-num { min-height: 54px; border-radius: 14px; background: var(--surface2); color: var(--muted); font-weight: 700; font-size: .75rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .dia-num b { font-family: var(--display); font-size: 1.15rem; line-height: 1.1; color: var(--fg); }
@@ -274,7 +284,6 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .check { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px solid var(--surface3); color: transparent; font-weight: 900; display: grid; place-items: center; }
 .check.on { background: var(--good); border-color: var(--good); color: var(--on-good); }
 .deber.hecho .name { text-decoration: line-through; color: var(--muted); }
-.deber > .acciones { padding-left: 42px; }
 .icon-btn.mini { width: 30px; height: 30px; border-radius: 9px; font-size: 1.1rem; color: var(--muted); }
 .nota-fila { padding: 8px 0; }
 /* Boletín: asignatura + 1ª, 2ª, 3ª y final */
@@ -443,7 +452,7 @@ button:active { transform: scale(.97); }
 
 /* ===== BARRA DE PESTAÑAS ===== */
 nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-nav.tabs .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+nav.tabs .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 nav.tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 9px; font-size: .75rem; font-weight: 700; color: var(--muted); }
 nav.tabs button svg { width: 22px; height: 22px; }
 nav.tabs button.on { color: var(--fg); }
@@ -460,6 +469,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <!-- Barra de pestañas de abajo -->
 <nav class="tabs" id="tabs"><div class="in">
   <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button data-tab="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 10v11M15 10v11M3 15.5h18"/></svg>Horario</button>
   <button data-tab="estudiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Estudiar</button>
   <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v18H5.5A1.5 1.5 0 0 1 4 19.5z"/><path d="M8 8h7M8 12h7M8 16h4"/></svg>Agenda</button>
   <button data-tab="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>

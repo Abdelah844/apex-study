@@ -503,7 +503,6 @@ function tarjetaDiario() {
 const ACCIONES_PLANIFICADOR = {
   "estudiar-asig": function (b) { cerrarCapa(); empezarSesion("Repasar " + b.dataset.asig, b.dataset.asig, 25, null); },
   "repaso-expres": function (b) { empezarRepaso(b.dataset.asig, true); },
-  "ir-horario": function () { vistaAgenda = "horario"; irA("agenda"); },
   "consejo-vale": function () { cerrarConsejo(); pintar(); },
   "consejo-probar": function () {
     const c = cerrarConsejo();

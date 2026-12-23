@@ -330,8 +330,7 @@ function guardarHorarioNuevo() {
   guardar(); cerrarCapa();
   diaHorario = diaParaVer();
   vistaHorario = "dia";
-  vistaAgenda = "horario";
-  irA("agenda");
+  irA("horario");
   if (primera) confeti();
   toast(primera && segundos < 300 ? "🎉 Horario hecho en " + segundos + " segundos" : "✓ Horario guardado");
 }

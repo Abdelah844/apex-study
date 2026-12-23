@@ -78,6 +78,9 @@ function fichaAsig(nombre) {
   return { corto: nombreCorto(nombre || "?"), icono: icono ? icono[1] : "📘", color: COLORES_ASIG[color % COLORES_ASIG.length] };
 }
 
+// En las filas, los nombres largos van cortos: "Lengua Castellana y Literatura" → "Lengua"
+function asigEnFila(nombre) { return nombre.length > 20 ? fichaAsig(nombre).corto : nombre; }
+
 // El mismo color en toda la app (exámenes, boletín, deberes…)
 function colorAsig(nombre) { return fichaAsig(nombre).color; }
 

@@ -19,7 +19,8 @@ function hojaExamen(fecha, id) {
     '<div class="dos"><label class="f">Fecha<input id="exFecha" type="date" value="' + (e ? e.fecha : (fecha || sumarDias(hoy(), 7))) + '"></label>' +
     '<label class="f">Hora (opcional)<input id="exHora" type="time" value="' + (e ? e.hora : '') + '"></label></div>' +
     '<p class="err" id="exErr"></p>' +
-    '<button class="btn" data-act="guardar-examen" data-id="' + (e ? e.id : '') + '">' + (e ? "Guardar cambios" : "Guardar examen") + '</button>');
+    '<button class="btn" data-act="guardar-examen" data-id="' + (e ? e.id : '') + '">' + (e ? "Guardar cambios" : "Guardar examen") + '</button>' +
+    (e ? '<button class="btn-sec btn-danger full" data-act="borrar-examen" data-id="' + e.id + '">Borrar examen</button>' : ''));
 }
 
 // id = plan a editar (si no hay, es uno nuevo)
@@ -62,7 +63,7 @@ function hojaPlan(fecha, examen, id) {
   if (fecha && fecha !== hoy()) horaSugerida = "18:00";
   if (p) horaSugerida = p.hora;
   abrirHoja('<div class="row between"><h2>' + (p ? "Editar plan" : "Nuevo plan") + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    tarjetaApix("anima", "Apix", "Cuando llegue la hora te avisaré. Si lo dices, lo cumples.", "") +
+    (p ? "" : tarjetaApix("anima", "Apix", "Cuando llegue la hora te avisaré. Si lo dices, lo cumples.", "")) +
     '<div class="seg" id="plTipo">' +
       '<button class="' + (otro ? "" : "on") + '" data-act="tipo-plan" data-t="estudio">📚 Estudiar</button>' +
       '<button class="' + (otro ? "on" : "") + '" data-act="tipo-plan" data-t="otro">✅ Otra cosa</button></div>' +
@@ -74,7 +75,21 @@ function hojaPlan(fecha, examen, id) {
     '<div class="solo-estudio"' + (otro ? " hidden" : "") + '><p class="label" style="margin-bottom:8px">Duración</p><div class="chips" id="plTiempos">' + tiempos + '</div></div>' +
     '<div><p class="label" style="margin-bottom:8px">Avisarme también</p><div class="chips">' + antes + '</div></div>' +
     '<p class="err" id="plErr"></p>' +
-    '<button class="btn" data-act="guardar-plan" data-min="' + minutos + '" data-id="' + (p ? p.id : '') + '" id="plGuardar">' + (p ? "Guardar cambios" : "Doy mi palabra") + '</button>');
+    '<button class="btn" data-act="guardar-plan" data-min="' + minutos + '" data-id="' + (p ? p.id : '') + '" id="plGuardar">' + (p ? "Guardar cambios" : "Doy mi palabra") + '</button>' +
+    (p ? '<button class="btn-sec btn-danger full" data-act="borrar-plan" data-id="' + p.id + '">Borrar plan</button>' : ''));
+}
+
+// Al tocar un plan: si aún se puede cumplir, se cambia; si ya ha pasado o está hecho, solo lo que tiene sentido
+function verPlan(id) {
+  const p = estado.planes.find(function (x) { return x.id === id; });
+  if (!p) return;
+  if (!p.hecho && p.fecha >= hoy()) { hojaPlan(null, null, id); return; }
+  let boton = "";
+  if (!p.hecho && esPlanEstudio(p)) boton = '<button class="btn-sec full" data-act="plan-a-otro" data-id="' + id + '">No era de estudiar</button>';   // quizá era cargar los cascos…
+  if (!p.hecho && !esPlanEstudio(p)) boton = '<button class="btn" data-act="plan-hecho" data-id="' + id + '">✓ Lo hice</button>';
+  abrirHoja('<div class="row between"><h2>' + esc(p.objetivo) + '</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    '<p class="muted">' + fechaLarga(p.fecha) + ' a las ' + horaCorta(p.hora) + ' · ' + estadoPlan(p).texto.toLowerCase() + '</p>' + boton +
+    '<button class="btn-sec btn-danger full" data-act="borrar-plan" data-id="' + id + '">Borrar plan</button>');
 }
 
 

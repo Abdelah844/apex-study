@@ -1,6 +1,6 @@
 // =====================================================
 // APIX STUDY · PANTALLAS
-// Dibuja cada pestaña: Inicio, Estudiar, Agenda, Calendario y Progreso.
+// Dibuja cada pestaña: Inicio, Estudiar, Agenda y Progreso. La de Horario está en horario.js.
 // =====================================================
 
 // ---------- 4. PANTALLAS ----------
@@ -12,6 +12,7 @@ function pintar() {
   if (tab === "inicio") pintarInicio();
   if (tab === "estudiar") pintarEstudiar();
   if (tab === "calendario") { tab = "agenda"; vistaAgenda = "calendario"; }   // el calendario ahora está dentro de Agenda
+  if (tab === "horario") pintarHorario();   // horario.js
   if (tab === "agenda") pintarAgenda();
   if (tab === "progreso") pintarProgreso();
 }
@@ -32,7 +33,7 @@ function tarjetaApix(humor, titulo, mensaje, botones) {
 }
 
 // Una fila de examen
-function filaExamen(e, conBotones) {
+function filaExamen(e, conBoton) {
   const d = new Date(e.fecha + "T12:00:00");
   const pasado = e.fecha < hoy();
   const nota = notaDeExamen(e.id);
@@ -41,39 +42,39 @@ function filaExamen(e, conBotones) {
   let pill = '<span class="pill exam">' + cuentaAtras(e.fecha) + '</span>';
   if (pasado) pill = nota ? '<span class="pill" style="color:' + colorNota(nota.nota) + '">Nota ' + formatoNota(nota.nota) + '</span>' : '<span class="pill pend">Pasado</span>';
 
-  let botones = "";
-  if (pasado && !nota) botones += '<button class="btn auto" data-act="nota-de-examen" data-id="' + e.id + '">Poner nota</button>';
-  if (conBotones && !pasado) botones += '<button class="btn-sec" data-act="plan-de-examen" data-id="' + e.id + '">Planificar estudio</button>';
-  if (conBotones) botones += '<button class="btn-sec" data-act="editar-examen" data-id="' + e.id + '">Editar</button>' +
-    '<button class="btn-sec btn-danger" data-act="borrar-examen" data-id="' + e.id + '">Borrar</button>';
+  let boton = "";
+  if (pasado && !nota) boton = '<button class="btn auto" data-act="nota-de-examen" data-id="' + e.id + '">Poner nota</button>';
+  if (conBoton && !pasado) boton = '<button class="btn-sec" data-act="plan-de-examen" data-id="' + e.id + '">Planificar estudio</button>';
 
-  return '<div class="item"><div class="dia-caja exam"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("es-ES", { month: "short" }) + '</span></div>' +
-    '<div class="grow"><span class="name"><span class="punto-asig" style="background:' + colorAsig(e.asignatura) + '"></span> ' + esc(e.asignatura) + '</span>' +
-    '<p class="muted small">' + esc(e.tema || "Examen") + (e.hora ? ' · ' + e.hora : '') + '</p>' +
-    '</div>' + pill +
-    (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div>';
+  const fila = '<span class="dia-caja exam"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("es-ES", { month: "short" }) + '</span></span>' +
+    '<span class="grow"><span class="name"><span class="punto-asig" style="background:' + colorAsig(e.asignatura) + '"></span> ' + esc(asigEnFila(e.asignatura)) + '</span>' +
+    '<span class="sub">' + esc(e.tema || "Examen") + (e.hora ? ' · ' + e.hora : '') + '</span></span>' + pill;
+  return '<div class="item">' + parteTocable("editar-examen", e.id, fila) +
+    (boton ? '<div class="acciones">' + boton + '</div>' : '') + '</div>';
 }
 
-// Una fila de plan de estudio
-function filaPlan(p, conBotones) {
+// La parte de la fila que se toca para cambiar o borrar (los botones de borrar están dentro del formulario)
+function parteTocable(accion, id, fila) {
+  return '<button class="tocar" data-act="' + accion + '" data-id="' + id + '">' + fila + '</button>';
+}
+
+// Una fila de plan: se toca para cambiarlo y a la derecha tiene un botón redondo
+function filaPlan(p, conBoton) {
   const st = estadoPlan(p);
-  let botones = "";
-  if (conBotones) {
-    // Puedes ponerte a estudiar ya, aunque el plan sea para más tarde
-    if (!p.hecho) botones += botonPlan(p, "▶ Estudiar");   // de estudio: "Estudiar"; otra cosa: "Hecho"
-    if (!p.hecho) botones += '<button class="btn-sec" data-act="editar-plan" data-id="' + p.id + '">Editar</button>';
-    botones += '<button class="btn-sec btn-danger" data-act="borrar-plan" data-id="' + p.id + '">Borrar</button>';
-  } else if (!p.hecho && !esPlanEstudio(p)) {
-    botones = botonPlan(p, "");   // aunque ya haya pasado, puedes marcarlo como hecho
-  } else if (!p.hecho) {
-    // Plan antiguo de estudio sin cumplir: quizá era otra cosa (cargar los cascos...)
-    botones = '<button class="btn-sec" data-act="plan-a-otro" data-id="' + p.id + '">No era de estudiar</button>';
-  }
-  return '<div class="item"><div class="dia-caja"><b>' + p.hora + '</b><span>' + (p.fecha === hoy() ? "hoy" : fechaCorta(p.fecha)) + '</span></div>' +
-    '<div class="grow"><span class="name">' + esc(p.objetivo) + '</span>' +
-    '<p class="muted small">' + (esPlanEstudio(p) ? (p.asignatura ? esc(p.asignatura) + ' · ' : '') + p.min + ' min' : '✅ Otra cosa') + '</p>' +
-    '</div><span class="pill ' + st.clase + '">' + st.texto + '</span>' +
-    (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div>';
+  const cuando = p.fecha === hoy() ? "hoy" : new Date(p.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  let detalle = esPlanEstudio(p) ? (p.asignatura ? esc(asigEnFila(p.asignatura)) + ' · ' : '') + p.min + ' min' : 'Otra cosa';
+  if (st.clase === "mal") detalle = '<b class="tarde">' + st.texto + '</b> · ' + detalle;
+
+  const fila = '<span class="dia-caja hora"><b>' + horaCorta(p.hora) + '</b><span>' + cuando + '</span></span>' +
+    '<span class="grow"><span class="name">' + esc(p.objetivo) + '</span><span class="sub">' + detalle + '</span></span>';
+  return '<div class="item">' + parteTocable("ver-plan", p.id, fila) +
+    (p.hecho ? '<span class="pill ok">Cumplido</span>' : conBoton ? botonRedondo(p) : '') + '</div>';
+}
+
+// ▶ para ponerte a estudiar ya (aunque el plan sea para más tarde) o ✓ para marcarlo como hecho
+function botonRedondo(p) {
+  if (esPlanEstudio(p)) return '<button class="redondo" data-act="empezar-plan" data-id="' + p.id + '" aria-label="Estudiar: ' + esc(p.objetivo) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>';
+  return '<button class="redondo suave" data-act="plan-hecho" data-id="' + p.id + '" aria-label="Marcar como hecho: ' + esc(p.objetivo) + '">✓</button>';
 }
 
 // Un solo sitio para añadir lo que aún no tienes (en vez de una tarjeta vacía por cada cosa)
@@ -187,6 +188,9 @@ function pintarEstudiar() {
 }
 
 // ===== Pestaña AGENDA =====
+// Se ve debajo de cada lista
+const pistaTocar = '<p class="pista">Toca uno para cambiarlo o borrarlo</p>';
+
 function pintarAgenda() {
   let contenido = "";
   if (vistaAgenda === "examenes") {
@@ -195,13 +199,12 @@ function pintarAgenda() {
     contenido = '<div class="card"><div class="list">' +
       (futuros.length ? futuros.map(function (e) { return filaExamen(e, true); }).join("") : '<p class="vacio">No tienes exámenes apuntados.</p>') +
       '</div></div>' +
+      (futuros.length ? pistaTocar : '') +
       '<button class="btn" data-act="nuevo-examen">+ Añadir examen</button>' +
       tarjetaRecusAgenda() +   // recuperaciones.js
       (pasados.length ? '<div class="card"><p class="label">Ya pasados</p><div class="list">' + pasados.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '');
   } else if (vistaAgenda === "deberes") {
     contenido = vistaDeberesHTML();
-  } else if (vistaAgenda === "horario") {
-    contenido = vistaHorarioHTML();
   } else if (vistaAgenda === "calendario") {
     contenido = vistaCalendarioHTML();
   } else {
@@ -210,6 +213,7 @@ function pintarAgenda() {
     contenido = '<div class="card"><div class="list">' +
       (futuros.length ? futuros.map(function (p) { return filaPlan(p, true); }).join("") : '<p class="vacio">No tienes planes. Apunta cuándo vas a estudiar o cualquier cosa que tengas que hacer.</p>') +
       '</div></div>' +
+      (futuros.length ? pistaTocar : '') +
       '<button class="btn" data-act="nuevo-plan">+ Nuevo plan</button>' +
       (pasados.length ? '<div class="card"><p class="label">Anteriores</p><div class="list">' + pasados.map(function (p) { return filaPlan(p, false); }).join("") + '</div></div>' : '');
   }
@@ -221,7 +225,6 @@ function pintarAgenda() {
       '<button class="' + (vistaAgenda === "examenes" ? "on" : "") + '" data-act="vista-agenda" data-v="examenes">Exámenes</button>' +
       '<button class="' + (vistaAgenda === "deberes" ? "on" : "") + '" data-act="vista-agenda" data-v="deberes">Deberes</button>' +
       '<button class="' + (vistaAgenda === "planes" ? "on" : "") + '" data-act="vista-agenda" data-v="planes">Planes</button>' +
-      '<button class="' + (vistaAgenda === "horario" ? "on" : "") + '" data-act="vista-agenda" data-v="horario">Horario</button>' +
     '</div>' + contenido + '</div>';
 }
 
@@ -262,7 +265,7 @@ function vistaCalendarioHTML() {
     const min = minutosDelDia(diaSel);
     const de = estado.deberes.filter(function (x) { return x.fecha === diaSel; });
     let lista = ex.map(function (e) { return filaExamen(e, true); }).join("") +
-      de.map(function (x) { return filaDeber(x, true); }).join("") +
+      de.map(filaDeber).join("") +
       pl.map(function (p) { return filaPlan(p, true); }).join("");
     if (!lista) lista = '<p class="vacio">Nada apuntado este día.</p>';
     detalle = '<div class="card stack tight"><h2>' + fechaLarga(diaSel) + '</h2>' +

@@ -170,22 +170,39 @@ function bloqueGrande(b, fecha) {
     (marca ? '<span class="clase-marca">' + marca + '</span>' : '') + '</span></button>';
 }
 
-// ---------- Vista del horario (dentro de Agenda) ----------
+// ===== Pestaña HORARIO =====
+function pintarHorario() {
+  $("app").innerHTML = '<div class="stack">' + vistaHorarioHTML() + '</div>';
+}
+
 function vistaHorarioHTML() {
-  if (!(estado.horario || []).length) return tarjetaCrearHorario() + '<button class="btn-txt" data-act="nuevo-bloque">Solo quiero apuntar actividades</button>';
+  if (!(estado.horario || []).length) {
+    return cabecera("Horario", "Tus clases") + tarjetaCrearHorario() + '<button class="btn-txt" data-act="nuevo-bloque">Solo quiero apuntar actividades</button>';
+  }
   if (diaHorario === null) diaHorario = diaParaVer();
   const hayClases = estado.horario.some(function (b) { return b.tipo === "clase"; });
   return (vistaHorario === "semana" ? semanaHTML() : diaHTML()) +
-    '<div class="dos">' +
-    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar clases</button>' : '<button class="btn-sec" data-act="foto-horario">📷 Añadir clases</button>') +
-    '<button class="btn-sec" data-act="nuevo-bloque">＋ Actividad</button></div>' +
-    (hayClases ? '<button class="btn-sec full" data-act="pasar-horario">📤 Pasar mi horario a la clase</button>' : '') +
+    '<div class="tres">' +
+    (hayClases ? '<button class="btn-sec" data-act="cambiar-clases">✏️ Cambiar</button>' : '<button class="btn-sec" data-act="foto-horario">📷 Clases</button>') +
+    '<button class="btn-sec" data-act="nuevo-bloque">＋ Actividad</button>' +
+    '<button class="btn-sec" data-act="pasar-horario"' + (hayClases ? '' : ' disabled') + '>📤 Compartir</button></div>' +
+    (vistaHorario === "dia" ? botonSinClase() : '') +
     '<input type="file" id="hoArchivo" accept="image/*,application/pdf" hidden>';
 }
 
-function cabeceraHorario(titulo, sub, boton, vista) {
-  return '<div class="row between"><div><h2 class="dia-titulo">' + titulo + '</h2><p class="muted">' + sub + '</p></div>' +
-    '<button class="btn-sec" data-act="vista-horario" data-v="' + vista + '">' + boton + '</button></div>';
+// Título grande y los dos botones, como en las demás pestañas
+function cabeceraHorario(arriba, titulo) {
+  return cabecera(titulo, arriba) + '<div class="seg">' +
+    '<button class="' + (vistaHorario === "dia" ? "on" : "") + '" data-act="vista-horario" data-v="dia">Día</button>' +
+    '<button class="' + (vistaHorario === "semana" ? "on" : "") + '" data-act="vista-horario" data-v="semana">Semana</button></div>';
+}
+
+// Para festivos y puentes. No sale en vacaciones ni en días que ya han pasado
+function botonSinClase() {
+  const fecha = fechaDelDia(diaHorario);
+  const tieneClase = bloquesDeFecha(fecha).some(function (b) { return b.tipo === "clase"; });
+  if (!tieneClase || fecha < hoy()) return "";
+  return '<button class="btn-txt sin-clase" data-act="dia-sin-clase" data-fecha="' + fecha + '">¿Es fiesta? Marcar sin clase</button>';
 }
 
 // ---------- El día ----------
@@ -195,7 +212,6 @@ function diaHTML() {
   // En vacaciones se ve el horario normal con un aviso; en un festivo, solo las actividades
   const delDia = festivo ? bloquesDeFecha(fecha) : bloquesDelDia(diaHorario);
   const bloques = juntarSeguidas(delDia);
-  const clases = delDia.filter(function (b) { return b.tipo === "clase"; });
   const dias = diasDelHorario();
   if (!dias.includes(diaHorario)) dias.push(diaHorario);
   const chips = dias.map(function (d) {
@@ -211,18 +227,16 @@ function diaHTML() {
     if (antes && antes.tipo === "clase" && b.tipo === "clase" && hueco > 0) lista += '<p class="pausa">' + (hueco <= 45 ? "Recreo" : "Hora libre") + ' · ' + hueco + ' min</p>';
     if (antes && antes.tipo === "clase" && b.tipo !== "clase") lista += '<p class="pausa">Sales a las ' + horaCorta(antes.fin) + '</p>';
     lista += bloqueGrande(b, fecha);
+    if (b.tipo === "clase" && i === bloques.length - 1) lista += '<p class="pausa">Sales a las ' + horaCorta(b.fin) + '</p>';
   });
   if (!bloques.length && !festivo) lista = '<p class="vacio">Nada este día. ¡A descansar!</p>';
   let aviso = "";
   if (vacaciones) aviso = '<p class="aviso-dia">❄️ Vacaciones hasta el ' + fechaCorta(vacaciones.hasta) + '</p>';
   if (festivo) aviso = '<div class="aviso-dia row between"><span>🎉 Este día no hay clase</span><button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Deshacer</button></div>';
 
-  const nombre = nombreDelDia(diaHorario);
-  const sub = clases.length ? clases.length + (clases.length === 1 ? " clase" : " clases") + " · de " + horaCorta(clases[0].inicio) + " a " + horaCorta(clases[clases.length - 1].fin) : "Sin clases";
-  return cabeceraHorario(nombre === DIAS[diaHorario] ? nombre : nombre + ', ' + DIAS[diaHorario].toLowerCase(), sub, "Semana", "semana") +
+  return cabeceraHorario(fechaLarga(fecha), nombreDelDia(diaHorario)) +
     '<div class="dias-num" style="grid-template-columns:repeat(' + dias.length + ',minmax(0,1fr))">' + chips + '</div>' +
-    aviso + '<div class="clases" id="listaDia">' + lista + '</div>' +
-    (clases.length && !vacaciones && fecha >= hoy() ? '<button class="btn-txt" data-act="dia-sin-clase" data-fecha="' + fecha + '">Este día no hay clase</button>' : '');
+    aviso + '<div class="clases" id="listaDia">' + lista + '</div>';
 }
 
 // ---------- La semana ----------
@@ -268,8 +282,7 @@ function semanaHTML() {
       }).join("") + '</span>';
     });
   }
-  const horas = estado.horario.filter(function (b) { return b.tipo === "clase"; }).length;
-  return cabeceraHorario("Tu semana", horas + " clases", "Día", "dia") +
+  return cabeceraHorario("Horario", "Tu semana") +
     '<div class="semana' + (dias.length > 5 ? ' estrecha' : '') + '" style="grid-template-columns:34px repeat(' + dias.length + ',minmax(0,1fr));grid-template-rows:' + altos.join(" ") + '">' + html + '</div>';
 }
 
@@ -414,10 +427,10 @@ function buscarChoque(titulo, inicio, fin) {
 
 // ---------- Botones del horario ----------
 const ACCIONES_HORARIO = {
-  "ir-horario": function () { vistaAgenda = "horario"; diaHorario = null; irA("agenda"); },
-  "vista-horario": function (b) { vistaHorario = b.dataset.v; pintarAgenda(); },
-  "dia-horario": function (b) { diaHorario = Number(b.dataset.d); pintarAgenda(); },
-  "ir-dia": function (b) { diaHorario = Number(b.dataset.d); vistaHorario = "dia"; pintarAgenda(); },
+  "ir-horario": function () { diaHorario = null; vistaHorario = "dia"; irA("horario"); },
+  "vista-horario": function (b) { vistaHorario = b.dataset.v; pintarHorario(); },
+  "dia-horario": function (b) { diaHorario = Number(b.dataset.d); pintarHorario(); },
+  "ir-dia": function (b) { diaHorario = Number(b.dataset.d); vistaHorario = "dia"; pintarHorario(); },
   "nuevo-bloque": function (b) { hojaBloque(null, b.dataset.tipo); },
   "ver-bloque": function (boton) {
     const b = estado.horario.find(function (x) { return x.id === boton.dataset.id; });
@@ -491,7 +504,7 @@ document.addEventListener("touchend", function (ev) {
   const siguiente = dias[dias.indexOf(diaHorario) + (x < 0 ? 1 : -1)];
   if (siguiente === undefined) return;
   diaHorario = siguiente;
-  pintarAgenda();
+  pintarHorario();
 }, { passive: true });
 
 // =====================================================

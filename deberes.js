@@ -23,16 +23,14 @@ function etiquetaEntrega(d) {
 }
 
 // Una fila de deberes con su casilla para marcarlo como hecho
-function filaDeber(d, conBorrar) {
+function filaDeber(d) {
   const et = etiquetaEntrega(d);
+  const fila = '<span class="grow"><span class="name">' + esc(d.titulo) + '</span>' +
+    '<span class="sub">' + (d.asignatura ? '<span class="punto-asig" style="background:' + colorAsig(d.asignatura) + '"></span> ' + esc(asigEnFila(d.asignatura)) + ' · ' : '') + fechaCorta(d.fecha) + '</span></span>' +
+    '<span class="pill ' + et.clase + '">' + et.texto + '</span>';
   return '<div class="item deber' + (d.hecho ? ' hecho' : '') + '">' +
     '<button class="check' + (d.hecho ? ' on' : '') + '" data-act="hecho-deber" data-id="' + d.id + '" aria-label="Marcar como hecho">✓</button>' +
-    '<div class="grow"><span class="name">' + esc(d.titulo) + '</span>' +
-    '<p class="muted small">' + (d.asignatura ? '<span class="punto-asig" style="background:' + colorAsig(d.asignatura) + '"></span> ' + esc(d.asignatura) + ' · ' : '') + 'Entrega: ' + fechaCorta(d.fecha) + '</p></div>' +
-    '<span class="pill ' + et.clase + '">' + et.texto + '</span>' +
-    (conBorrar ? '<div class="acciones">' + (d.hecho ? '' : '<button class="btn-sec" data-act="editar-deber" data-id="' + d.id + '">Editar</button>') +
-      '<button class="btn-sec btn-danger" data-act="borrar-deber" data-id="' + d.id + '">Borrar</button></div>' : '') +
-    '</div>';
+    parteTocable("editar-deber", d.id, fila) + '</div>';   // pantallas.js
 }
 
 // ---------- Vista de deberes (dentro de Agenda) ----------
@@ -41,11 +39,12 @@ function vistaDeberesHTML() {
   const hechos = (estado.deberes || []).filter(function (d) { return d.hecho; })
     .sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 10);
   return '<div class="card"><div class="list">' +
-      (pendientes.length ? pendientes.map(function (d) { return filaDeber(d, true); }).join("") :
+      (pendientes.length ? pendientes.map(filaDeber).join("") :
         '<p class="vacio">No tienes deberes pendientes. 🎉</p>') +
     '</div></div>' +
+    (pendientes.length ? pistaTocar : '') +
     '<button class="btn" data-act="nuevo-deber">+ Añadir deberes</button>' +
-    (hechos.length ? '<div class="card"><p class="label">Ya hechos</p><div class="list">' + hechos.map(function (d) { return filaDeber(d, true); }).join("") + '</div></div>' : '');
+    (hechos.length ? '<div class="card"><p class="label">Ya hechos</p><div class="list">' + hechos.map(filaDeber).join("") + '</div></div>' : '');
 }
 
 // ---------- Tarjeta para Inicio ----------
@@ -53,7 +52,7 @@ function tarjetaDeberesInicio() {
   const pendientes = deberesPendientes();
   if (!pendientes.length) return "";   // nada que enseñar
   return '<div class="card"><div class="row between"><h2>Deberes</h2><button class="btn-txt" data-act="ir-deberes">Ver todos</button></div>' +
-    '<div class="list">' + pendientes.slice(0, 3).map(function (d) { return filaDeber(d, false); }).join("") + '</div></div>';
+    '<div class="list">' + pendientes.slice(0, 3).map(filaDeber).join("") + '</div></div>';
 }
 
 // ---------- Formulario ----------
@@ -66,7 +65,8 @@ function hojaDeber(fecha, id) {
     '<label class="f">¿Cuándo hay que entregarlo?<input id="deFecha" type="date" value="' + (d ? d.fecha : (fecha || sumarDias(hoy(), 1))) + '"></label>' +
     '<p class="muted small" id="deProxima"></p>' +
     '<p class="err" id="deErr"></p>' +
-    '<button class="btn" data-act="guardar-deber" data-id="' + (d ? d.id : '') + '">' + (d ? "Guardar cambios" : "Guardar") + '</button>');
+    '<button class="btn" data-act="guardar-deber" data-id="' + (d ? d.id : '') + '">' + (d ? "Guardar cambios" : "Guardar") + '</button>' +
+    (d ? '<button class="btn-sec btn-danger full" data-act="borrar-deber" data-id="' + d.id + '">Borrar deberes</button>' : ''));
 }
 
 // Al elegir la asignatura, la fecha pasa a ser tu próxima clase (si la tienes en el horario y no has cambiado tú la fecha)
@@ -162,6 +162,6 @@ const ACCIONES_DEBERES = {
     const d = estado.deberes.find(function (x) { return x.id === b.dataset.id; });
     if (d) cancelarAvisosDeber(d);
     estado.deberes = estado.deberes.filter(function (x) { return x.id !== b.dataset.id; });
-    guardar(); pintar();
+    guardar(); cerrarHoja(); pintar();
   }
 };

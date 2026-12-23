@@ -39,7 +39,7 @@ const FRASES_HOLA = [
   "Crea tarjetas de repaso en Estudiar → Tarjetas. Yo te las pregunto.",
   "Un poco cada día y llegarás lejos.",
   "Apunta tus exámenes y planifica cuándo empiezas. Yo te aviso.",
-  "Organiza tu semana en Agenda → Horario y no se te escapará nada.",
+  "Organiza tu semana en la pestaña Horario y no se te escapará nada.",
   "Hoy es buen día para aprender algo nuevo.",
   "¿Tienes apuntes? Súbelos en Estudiar → Test y te hago un examen.",
   "Veinticinco minutos de estudio cuentan más que tres horas pensando en estudiar.",

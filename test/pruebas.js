@@ -282,6 +282,12 @@ prueba("Crear horario", "un horario antiguo con clases de distinta duración no 
   aplicarBorrador();
   igual(juntarSeguidas(bloquesDelDia(0)).map(function (b) { return b.titulo + b.inicio + b.fin; }), ["Redes08:3010:20", "Web10:5011:45"], "y se sigue viendo como una sola");
 });
+prueba("Horario", "en las filas, solo se acortan los nombres largos", function () {
+  igual(asigEnFila("Lengua Castellana y Literatura"), "Lengua");
+  igual(asigEnFila("Biología y Geología"), "Biología y Geología");
+  igual(asigEnFila("Redes"), "Redes");
+});
+
 prueba("Crear horario", "la siguiente casilla vacía baja por el día y salta al siguiente", function () {
   borradorPrueba([["A", "", "", "", ""], ["", "", "", "", ""]], null);
   igual(siguienteVacia({ f: 0, d: 0 }), { f: 1, d: 0 });
