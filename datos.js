@@ -22,6 +22,7 @@ function datosVacios() {
     diasEstudio: null,   // días de la semana en que estudias (null = todos; ver recuperaciones.js)
     numEvaluaciones: 3,  // evaluaciones del curso: 3 o 2 (ver curso.js)
     tramos: [],          // horas de clase: [{ inicio, fin }] (ver crear-horario.js)
+    horarioAMedias: false,  // true si guardaste el horario con huecos por rellenar
     diasSinClase: [],    // festivos y puentes que has marcado: ["2027-02-12"]
     colores: {},         // color de cada asignatura que no está en la lista (ver asignaturas.js)
     pau: null,           // modo PAU de 2º de Bachillerato (ver pau.js)

@@ -48,17 +48,46 @@ const FICHAS = [
   ["Literatura Universal", "Lit. Univ.", "📚", 1]
 ];
 
-// Para las que no están en la lista (por ejemplo, los módulos de FP): el icono sale de una palabra del nombre
-const ICONO_POR_PALABRA = [["insti", "🏫"], ["colegio", "🏫"], ["clase", "🏫"], ["seguridad", "🔒"], ["web", "🌐"], ["program", "👨‍💻"], ["datos", "🗄️"], ["sistema", "🖥️"], ["red", "📡"], ["montaje", "🔧"],
+// Para las que no están en la lista (por ejemplo, los módulos de FP): el icono sale de una palabra del nombre.
+// Con espacios a los lados, tiene que ser la palabra entera
+const ICONO_POR_PALABRA = [["python", "🐍"], ["optat", "🎯"], ["ffe", "🏢"], ["digital", "💻"], ["inglés", "💬"], ["ingles", "💬"], [" ipe ", "💼"], [" fol ", "💼"], [" som ", "🖥️"], [" sor ", "🖥️"],
+  ["insti", "🏫"], ["colegio", "🏫"], ["clase", "🏫"], ["seguridad", "🔒"], ["web", "🌐"], ["program", "👨‍💻"], ["datos", "🗄️"], ["sistema", "🖥️"], ["red", "📡"], ["montaje", "🔧"],
   ["mantenimiento", "🔧"], ["empres", "💼"], ["emple", "💼"], ["itinerario", "💼"], ["sostenib", "♻️"], ["proyecto", "🚀"], ["ofim", "📝"], ["marketing", "📣"],
   ["comerc", "🛒"], ["contab", "🧾"], ["cocina", "🍳"], ["sanit", "🩺"], ["enferm", "🩺"], ["electr", "⚡"], ["motor", "🔩"], ["infantil", "🧸"], ["deport", "🏃"], ["dibujo", "✏️"], ["robot", "🤖"], ["teatro", "🎭"]];
 
-// Nombre corto para la semana: "Sistemas Operativos en Red" → "SOR"
+// Las palabras que importan de un nombre (sin "de", "la", "en"…)
+function palabrasDe(nombre) {
+  return nombre.split(/[\s,.]+/).filter(function (p) { return p && !/^(de|del|la|las|el|los|y|e|en|a|con|para|por)$/i.test(p); });
+}
+
+// "Sistemas Operativos en Red" → "SOR"
+function siglasDe(nombre) {
+  return palabrasDe(nombre).map(function (p) { return p === "II" ? "2" : p === "I" ? "1" : p[0].toUpperCase(); }).join("").slice(0, 6);
+}
+
+// Las que todo el mundo llama de otra forma
+const CORTO_CONOCIDO = [["itinerario", "IPE"], ["orientación laboral", "FOL"], ["centros de trabajo", "FCT"], ["digitaliz", "Digital"], ["matem", "Mates"], ["inglés", "Inglés"], ["francés", "Francés"]];
+// Primeras palabras que no dicen de qué va: "Aplicaciones web" → "Web"
+const PALABRA_VACIA = /^(módulo|ámbito|aplicaciones|lenguajes|implantación|planificación|administración|gestión|operaciones|técnicas?)$/i;
+
+// Lo que se entiende de un vistazo: "Sistemas Operativos en Red" → "Sistemas"
+function nombreFacil(nombre) {
+  const palabras = palabrasDe(nombre);
+  if (nombre.length <= 9 || !palabras.length) return nombre;
+  if (palabras.length > 1 && PALABRA_VACIA.test(palabras[0])) palabras.shift();
+  const conocido = CORTO_CONOCIDO.find(function (x) { return nombre.toLowerCase().includes(x[0]); });
+  let corto = conocido ? conocido[1] : palabras[0][0].toUpperCase() + palabras[0].slice(1);
+  if (corto.length > 9) corto = corto.slice(0, 7) + ".";
+  // El número, si cabe: "IPE 2"
+  const numero = { I: " 1", II: " 2" }[palabras[palabras.length - 1]] || "";
+  return (corto + numero).length <= 9 ? corto + numero : corto;
+}
+
+// Nombre corto para las casillas. Si dos tuyas se quedan igual ("Sistemas"), salen con sus siglas
 function nombreCorto(nombre) {
-  if (nombre.length <= 9) return nombre;
-  const palabras = nombre.split(/[\s,.]+/).filter(function (p) { return p && !/^(de|del|la|las|el|los|y|e|en|a|con|para|por)$/i.test(p); });
-  if (palabras.length === 1) return nombre.slice(0, 7) + ".";
-  return palabras.map(function (p) { return p === "II" ? "2" : p === "I" ? "1" : p[0].toUpperCase(); }).join("").slice(0, 6);
+  const facil = nombreFacil(nombre);
+  const repetido = (estado.misAsignaturas || []).some(function (a) { return a !== nombre && nombreFacil(a) === facil; });
+  return repetido && palabrasDe(nombre).length > 1 ? siglasDe(nombre) : facil;
 }
 
 // Todo lo que hace falta para dibujar una asignatura: { corto, icono, color }
@@ -66,7 +95,7 @@ function fichaAsig(nombre) {
   const f = FICHAS.find(function (x) { return x[0] === nombre; });
   if (f) return { corto: f[1], icono: f[2], color: COLORES_ASIG[f[3]] };
   const minus = (nombre || "").toLowerCase();
-  const icono = ICONO_POR_PALABRA.find(function (x) { return minus.includes(x[0]); });
+  const icono = ICONO_POR_PALABRA.find(function (x) { return (" " + minus + " ").includes(x[0]); });
   // El color se reparte al guardar el horario para que no se repita; si aún no tiene, sale de sus letras
   let color = (estado.colores || {})[nombre];
   if (color === undefined) {
@@ -95,14 +124,25 @@ function repartirColores(nombres) {
   }
 }
 
+// "Instituto" era un bloque de los horarios antiguos, no una asignatura
+const NO_ES_ASIGNATURA = /^(instituto|insti|colegio|cole|escuela|clases?)$/i;
+
 // Las asignaturas que se ofrecen para rellenar el horario, según lo que estudias. Primero las tuyas
 function asignaturasParaHorario() {
-  const mias = (estado.misAsignaturas || []).filter(function (a) { return !esPalabraTodas(a); });
-  let lista = mias.slice();
-  const eso = FICHAS.slice(0, 18).map(function (f) { return f[0]; });
+  const mias = (estado.misAsignaturas || []).filter(function (a) {
+    const esActividad = (estado.horario || []).some(function (b) { return b.titulo === a && ["deporte", "musica", "descanso", "otro"].includes(b.tipo); });
+    return !esPalabraTodas(a) && !NO_ES_ASIGNATURA.test(a) && !esActividad;
+  });
   const nivel = estado.nivel || "todos";
-  if (nivel === "eso" || nivel === "todos") lista = lista.concat(eso);
-  if (nivel === "bachillerato" || nivel === "todos") lista = lista.concat(ASIGNATURAS["Bachillerato"]);
-  if (nivel === "fp") lista = lista.concat(["Inglés", "Tutoría"]);
-  return lista.filter(function (a, i) { return lista.indexOf(a) === i; });
+  let otras = nivel === "fp" ? ["Inglés", "Tutoría"] : [];
+  if (nivel === "eso" || nivel === "todos") otras = otras.concat(FICHAS.slice(0, 18).map(function (f) { return f[0]; }));
+  if (nivel === "bachillerato" || nivel === "todos") otras = otras.concat(ASIGNATURAS["Bachillerato"]);
+  // Sin dos piezas iguales: si ya tienes "Mates", no sale también "Matemáticas"
+  const cortos = [];
+  return mias.concat(otras).filter(function (a) {
+    const corto = fichaAsig(a).corto.toLowerCase();
+    if (cortos.includes(corto)) return false;
+    cortos.push(corto);
+    return true;
+  });
 }

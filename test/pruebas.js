@@ -251,16 +251,42 @@ prueba("Horario", "por defecto avisan los bloques de estudio y deberes, no las c
 // ---------- CREAR EL HORARIO ----------
 const enTexto = function (horas) { return horas.map(function (h) { return horaTexto(h.inicio) + "-" + horaTexto(h.fin); }).join(" "); };
 function clasePrueba(id, asignatura, dia, inicio, fin) { return { id: id, titulo: asignatura, asignatura: asignatura, tipo: "clase", dia: dia, inicio: inicio, fin: fin }; }
-function borradorPrueba(celdas, horas) { borrador = borradorVacio(0); borrador.celdas = celdas; borrador.horas = horas; }
+function borradorPrueba(celdas, horas) { borradorNuevo(horas, celdas); }
+const VACIA = ["", "", "", "", ""];
+// Un día normal, de 8:15 a 14:15, sin clases puestas
+function semanaVacia() { borradorNuevo(adivinarHoras(495, 855)); }
 // Rellena la semana entera con la misma asignatura, para no depender del día en que se pasen las pruebas
 function semanaDe(asignatura) { estado.horario = [0, 1, 2, 3, 4, 5, 6].map(function (d) { return clasePrueba("c" + d, asignatura, d, "08:15", "09:10"); }); }
 
-prueba("Crear horario", "reparte las horas con entrar, salir y el recreo", function () {
-  igual(enTexto(repartirHoras(495, 855, 6, [3], null)), "8:15-9:10 9:10-10:05 10:05-11:00 11:30-12:25 12:25-13:20 13:20-14:15");
-  igual(enTexto(repartirHoras(495, 855, 6, [2, 4], null)), "8:15-9:10 9:10-10:05 10:20-11:15 11:15-12:10 12:25-13:20 13:20-14:15", "dos recreos");
-  igual(enTexto(repartirHoras(930, 1290, 6, [3], null)), "15:30-16:25 16:25-17:20 17:20-18:15 18:45-19:40 19:40-20:35 20:35-21:30", "turno de tarde");
-  igual(enTexto(repartirHoras(495, 855, 6, [3], 0)), "8:15-9:15 9:15-10:15 10:15-11:15 11:15-12:15 12:15-13:15 13:15-14:15", "si dices que no hay recreo, no lo pone");
-  igual(recreosPosibles(495, 855, 6), [{ dura: 55, recreo: 30 }, { dura: 60, recreo: 0 }, { dura: 50, recreo: 60 }]);
+prueba("Crear horario", "con la hora de entrar y salir saca las demás y el recreo", function () {
+  igual(enTexto(adivinarHoras(495, 855)), "8:15-9:10 9:10-10:05 10:05-11:00 11:30-12:25 12:25-13:20 13:20-14:15");
+  igual(enTexto(adivinarHoras(505, 855)), "8:25-9:20 9:20-10:15 10:15-11:10 11:30-12:25 12:25-13:20 13:20-14:15", "recreo de 20");
+  igual(enTexto(adivinarHoras(495, 885)), "8:15-9:15 9:15-10:15 10:15-11:15 11:45-12:45 12:45-13:45 13:45-14:45", "clases de una hora");
+  igual(enTexto(adivinarHoras(480, 900)), "8:00-8:55 8:55-9:50 9:50-10:45 11:20-12:15 12:15-13:10 13:10-14:05 14:05-15:00", "7 clases");
+  igual(enTexto(adivinarHoras(1080, 1320)), "18:00-18:55 18:55-19:50 20:10-21:05 21:05-22:00", "nocturno");
+  igual(enTexto(adivinarHoras(600, 660)), "10:00-11:00", "una sola clase");
+});
+prueba("Crear horario", "al cambiar una hora, las de debajo se mueven solas", function () {
+  semanaVacia(); cambiarHora(0, 505);
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:25-9:20 9:20-10:15 10:15-11:10 11:40-12:35 12:35-13:30 13:30-14:25", "la primera las mueve todas");
+  semanaVacia(); cambiarHora(1, 545);
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:05 9:05-9:55 9:55-10:45 11:15-12:05 12:05-12:55 12:55-13:45", "la segunda dice cuánto duran todas");
+  semanaVacia(); cambiarHora(2, 600);
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:10 9:10-10:00 10:00-10:55 11:25-12:20 12:20-13:15 13:15-14:10", "la de antes acaba cuando empieza esta");
+  semanaVacia(); cambiarHora(3, 680);
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:10 9:10-10:05 10:05-11:00 11:20-12:15 12:15-13:10 13:10-14:05", "después del recreo, cambia el recreo");
+  semanaVacia(); cambiarHora(6, 865);
+  igual(enTexto(borrador.horas.slice(5)), "13:20-14:15 14:25-15:20", "la 7ª se mueve sola, sin alargar la 6ª");
+});
+prueba("Crear horario", "el recreo se alarga, se mueve y se quita", function () {
+  semanaVacia(); cambiarRecreo(2, 20);
+  igual(enTexto(borrador.horas.slice(2, 6)), "10:05-11:00 11:20-12:15 12:15-13:10 13:10-14:05");
+  semanaVacia(); cambiarRecreo(2, 0);
+  igual(enTexto(borrador.horas.slice(2, 4)), "10:05-11:00 11:00-11:55");
+  semanaVacia(); cierto(moverRecreo(2, -1));
+  igual(enTexto(borrador.horas.slice(0, 6)), "8:15-9:10 9:10-10:05 10:35-11:30 11:30-12:25 12:25-13:20 13:20-14:15", "sales a la misma hora");
+  semanaVacia(); cierto(moverRecreo(2, 1) && moverRecreo(3, 1) && !moverRecreo(4, 1), "no se sale del día");
+  igual(enTexto(borrador.horas.slice(4, 6)), "11:55-12:50 13:20-14:15");
 });
 prueba("Crear horario", "guardar cambia las clases y respeta lo demás", function () {
   estado.nivel = "fp";
@@ -278,7 +304,7 @@ prueba("Crear horario", "un horario antiguo con clases de distinta duración no 
   estado.horario = [clasePrueba("a", "Redes", 0, "08:30", "10:20"), clasePrueba("b", "Web", 1, "08:30", "09:25"), clasePrueba("c", "Redes", 1, "09:25", "10:20"), clasePrueba("d", "Web", 0, "10:50", "11:45")];
   igual(tramosHorario(), [{ inicio: "08:30", fin: "09:25" }, { inicio: "09:25", fin: "10:20" }, { inicio: "10:50", fin: "11:45" }]);
   borradorDelHorario(9, "");
-  igual(borrador.celdas.map(function (f) { return f.slice(0, 2); }), [["Redes", "Web"], ["Redes", "Redes"], ["Web", "-"]], "la de 2 horas ocupa dos casillas");
+  igual(borrador.celdas.map(function (f) { return f.slice(0, 2); }), [["Redes", "Web"], ["Redes", "Redes"], ["Web", "-"], ["", ""]], "la de 2 horas ocupa dos casillas");
   aplicarBorrador();
   igual(juntarSeguidas(bloquesDelDia(0)).map(function (b) { return b.titulo + b.inicio + b.fin; }), ["Redes08:3010:20", "Web10:5011:45"], "y se sigue viendo como una sola");
 });
@@ -288,12 +314,65 @@ prueba("Horario", "en las filas, solo se acortan los nombres largos", function (
   igual(asigEnFila("Redes"), "Redes");
 });
 
-prueba("Crear horario", "la siguiente casilla vacía baja por el día y salta al siguiente", function () {
-  borradorPrueba([["A", "", "", "", ""], ["", "", "", "", ""]], null);
-  igual(siguienteVacia({ f: 0, d: 0 }), { f: 1, d: 0 });
-  igual(siguienteVacia({ f: 1, d: 0 }), { f: 0, d: 1 });
-  borradorPrueba([["A", "A", "A", "A", "A"]], null);
-  igual(siguienteVacia(null), null);
+prueba("Crear horario", "el hueco baja por el día y salta al siguiente", function () {
+  borradorNuevo([{ inicio: 495, fin: 550 }, { inicio: 550, fin: 605 }]);
+  igual(borrador.cursor, { f: 0, d: 0 }, "empieza el lunes a primera");
+  ponerEnHueco("Mates"); igual(borrador.cursor, { f: 1, d: 0 });
+  ponerEnHueco("Mates"); igual(borrador.cursor, { f: 0, d: 1 }, "la fila de más no se pregunta");
+  for (let i = 0; i < 8; i++) ponerEnHueco(SIN_CLASE);
+  igual(borrador.cursor, null, "semana completa");
+});
+prueba("Crear horario", "después de corregir una clase vuelve a donde ibas", function () {
+  semanaVacia();
+  ponerEnHueco("Mates"); ponerEnHueco("Lengua"); ponerEnHueco("Música");
+  borrador.cursor = { f: 0, d: 0 }; ponerEnHueco("Inglés");
+  igual(borrador.cursor, { f: 3, d: 0 });
+  borrador.cursor = { f: 6, d: 2 }; ponerEnHueco("Física");
+  igual(borrador.cursor, { f: 3, d: 0 }, "también al poner una 7ª hora");
+  borrador.cursor = { f: 0, d: 4 }; ponerEnHueco("Latín");
+  igual(borrador.cursor, { f: 1, d: 4 }, "si saltas a un día vacío, sigue por ese día");
+});
+prueba("Crear horario", "siempre queda una fila de más, y solo una", function () {
+  semanaVacia();
+  igual(borrador.celdas.length, 7);
+  borrador.cursor = { f: 6, d: 2 }; ponerEnHueco("Física");
+  igual([borrador.celdas.length, enTexto(borrador.horas.slice(6))], [8, "14:15-15:10 15:10-16:05"]);
+  borrador.cursor = { f: 6, d: 2 }; ponerEnHueco(SIN_CLASE);
+  igual([borrador.celdas.length, borrador.celdas[6]], [7, VACIA], "al quitarla vuelve a haber una");
+});
+prueba("Crear horario", "deshacer vuelve atrás: clases, horas y recreo", function () {
+  semanaVacia();
+  const como = function () { return JSON.stringify([borrador.celdas, borrador.horas, borrador.cursor]); };
+  const antes = como();
+  ponerEnHueco("Mates"); cambiarHora(0, 505); cambiarRecreo(2, 20); moverRecreo(2, 1);
+  for (let i = 0; i < 4; i++) cierto(deshacer(), "paso " + i);
+  igual(como(), antes);
+  cierto(!deshacer(), "no queda nada que deshacer");
+});
+prueba("Crear horario", "si lo dejas a medias, al volver sigue por donde ibas", function () {
+  semanaVacia();
+  for (let i = 0; i < 4; i++) ponerEnHueco("Mates");
+  aplicarBorrador();
+  igual([estado.horario.length, estado.tramos.length], [4, 6], "no se pierden las horas que aún no tienen clase");
+  borradorDelHorario(9, "");
+  igual([borrador.normales, borrador.cursor], [6, { f: 4, d: 0 }]);
+  while (borrador.cursor) ponerEnHueco("Lengua");
+  aplicarBorrador();
+  borradorDelHorario(9, "");
+  igual([estado.horario.length, borrador.cursor], [30, null], "ya terminado, no pregunta más");
+});
+prueba("Crear horario", "un horario de verdad de FP, con su 7ª hora suelta", function () {
+  estado.nivel = "fp";
+  borradorNuevo(adivinarHoras(505, 855));
+  for (let i = 0; i < 30; i++) ponerEnHueco("Módulo " + i % 6);
+  borrador.cursor = { f: 6, d: 2 }; ponerEnHueco("FFE2");
+  cambiarHora(6, 865);
+  aplicarBorrador();
+  igual(estado.horario.length, 31);
+  igual(estado.tramos.map(function (t) { return t.inicio; }), ["08:25", "09:20", "10:15", "11:30", "12:25", "13:20", "14:25"]);
+  igual(bloquesDelDia(2)[6].titulo + " " + bloquesDelDia(2)[6].inicio + " " + bloquesDelDia(2)[6].fin, "FFE2 14:25 15:20");
+  borradorDelHorario(9, "");
+  igual([borrador.normales, borrador.celdas[6]], [6, ["", "", "FFE2", "", ""]], "al cambiarlo, la 7ª sigue siendo aparte");
 });
 prueba("Crear horario", "el enlace lleva el horario entero y nada más", function () {
   estado.horario = [Object.assign(clasePrueba("a", "Matemáticas", 0, "08:15", "09:10"), { aula: "Aula 3" }), clasePrueba("b", "Inglés", 4, "09:10", "10:05"), { id: "f", titulo: "Fútbol", tipo: "deporte", dia: 0, inicio: "17:30", fin: "19:00" }];
@@ -342,9 +421,34 @@ prueba("Horario", "una copia trucada no puede meter código por las horas", func
 
 // ---------- ASIGNATURAS ----------
 prueba("Asignaturas", "cada una con su nombre corto, y las de la ESO sin colores repetidos en un curso normal", function () {
-  igual(["Sistemas Operativos en Red", "Itinerario Personal para la Empleabilidad II", "Web", "Programación"].map(nombreCorto), ["SOR", "IPE2", "Web", "Program."]);
   const tercero = ["Matemáticas", "Lengua Castellana y Literatura", "Inglés", "Geografía e Historia", "Biología y Geología", "Física y Química", "Educación Física", "Tecnología y Digitalización", "Música", "Religión", "Tutoría"].map(colorAsig);
   igual(new Set(tercero).size, tercero.length);
+});
+prueba("Asignaturas", "el nombre corto se entiende: nada de siglas raras", function () {
+  igual(["Servicios en red", "Sistemas operativos en red", "Seguridad informática", "Aplicaciones web", "Módulo optativo II"].map(nombreCorto), ["Servicios", "Sistemas", "Seguridad", "Web", "Optativo"]);
+  igual(["Itinerario personal para la empleabilidad II", "Inglés profesional", "Digitalización aplicada a los sectores productivos", "Formación y Orientación Laboral"].map(nombreCorto), ["IPE 2", "Inglés", "Digital", "FOL"]);
+  igual(["Sostenibilidad", "Programación", "Python", "Ipe 2", "Web"].map(nombreCorto), ["Sosteni.", "Program.", "Python", "Ipe 2", "Web"]);
+});
+prueba("Asignaturas", "si dos tuyas se acortan igual, salen con sus siglas", function () {
+  estado.misAsignaturas = ["Sistemas Operativos Monopuesto", "Sistemas Operativos en Red", "Programación", "Programación de Servicios y Procesos"];
+  igual(estado.misAsignaturas.map(nombreCorto), ["SOM", "SOR", "Program.", "PSP"]);
+});
+prueba("Asignaturas", "cada módulo de FP con su dibujo", function () {
+  igual(["Python", "Ipe 2", "Módulo optativo II", "FFE2", "Som", "Servicios en red"].map(function (a) { return fichaAsig(a).icono; }), ["🐍", "💼", "🎯", "🏢", "🖥️", "📡"]);
+});
+prueba("Crear horario", "las piezas son asignaturas: ni actividades, ni «Instituto», ni repetidas", function () {
+  estado.nivel = "fp";
+  estado.misAsignaturas = ["Python", "Instituto", "Batido", "Inglés profesional"];
+  estado.horario = [{ id: "b", titulo: "Batido", tipo: "otro", dia: 0, inicio: "17:30", fin: "19:00" }];
+  igual(asignaturasParaHorario(), ["Python", "Inglés profesional", "Tutoría"]);
+});
+prueba("Crear horario", "nunca salen dos piezas con el mismo nombre", function () {
+  for (const nivel of ["eso", "bachillerato", "fp", "todos"]) {
+    estado.nivel = nivel;
+    estado.misAsignaturas = ["Mates", "Taller de Inglés"];
+    const cortos = asignaturasParaHorario().map(function (a) { return fichaAsig(a).corto; });
+    igual(cortos.length, new Set(cortos).size, nivel);
+  }
 });
 prueba("Asignaturas", "en FP solo salen las tuyas", function () {
   estado.nivel = "fp";

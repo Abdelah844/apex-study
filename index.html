@@ -190,43 +190,63 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .crear-horario { align-items: center; text-align: center; padding: 22px 18px; }
 .crear-horario .btn, .crear-horario .btn-sec { font-size: 1rem; }
 .crear-horario .apix { width: 112px; height: 119px; }
-.rellenar { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; width: 100%; }
-.rellenar-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.pregunta { text-align: center; }
-.pregunta h1 { font-size: clamp(1.35rem, 7vw, 1.7rem); }
-.pregunta p:last-child { font-weight: 700; color: var(--accent); }
+/* --alto: lo que mide una hora. Se reparte lo que deja libre todo lo demás */
+.creador { --alto: clamp(36px, calc((100vh - 252px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas) * 54px) / var(--horas)), 58px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+.creador input { user-select: text; -webkit-user-select: text; }   /* sin esto, en iPhone no deja escribir */
+.creador-arriba { display: flex; align-items: center; gap: 10px; min-height: 56px; flex: none; }
+.creador-arriba .apix { width: 48px; height: 52px; display: block; }
+.creador .creador-arriba h1 { font-size: 1.6rem; text-transform: none; letter-spacing: 0; line-height: 1.15; }
+.creador-arriba p { color: var(--muted); font-size: .92rem; }
+.creador-tabla { flex: none; display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); gap: 4px; }
+.creador-dia { text-align: center; font-weight: 800; font-size: .85rem; line-height: 1.3; color: var(--muted); }
+.creador-dia.on { color: var(--accent); }
+.creador-hora { padding: 0 4px 0 0; text-align: right; font-size: .75rem; font-weight: 700; color: var(--muted); border-radius: 8px; font-variant-numeric: tabular-nums; }
+.creador u { text-decoration: none; border-bottom: 1.5px dotted; color: var(--accent); }
+.creador-recreo { position: relative; grid-column: 1 / -1; height: 18px; padding: 0; font-size: .75rem; font-weight: 700; line-height: 18px; color: var(--muted); border-radius: 8px; }
+.creador-recreo::after { content: ""; position: absolute; inset: -7px 0; }   /* más fácil de tocar */
+.casilla, .pieza { position: relative; min-width: 0; padding: 0; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: clamp(.6rem, 3vw, .76rem); font-weight: 700; line-height: 1.2; }
+.casilla { height: var(--alto); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--surface3); color: var(--muted); }
+.casilla span, .pieza span { font-size: 1.05rem; line-height: 1.15; }
+.casilla b { font-weight: 700; }
+.casilla.libre { background: var(--surface2); box-shadow: none; }
+.casilla.llena { background: var(--k); color: #17131F; box-shadow: none; }
+.casilla.aparte:not(.llena):not(.aqui) { height: 26px; background: none; box-shadow: none; border: 1.5px dashed var(--surface3); font-size: .85rem; }
+.creador .aqui { outline: 3px solid var(--accent); outline-offset: -1px; z-index: 1; animation: aqui 1.1s ease-in-out infinite; }
+.creador .aqui:not(.llena) { color: var(--accent); }
+.casilla.aqui:not(.llena), .creador-hora.pregunta { font-size: 1.2rem; font-weight: 800; }
+.creador-hora.pregunta { padding: 0; text-align: center; }
+@keyframes aqui { 50% { outline-color: transparent; } }
+/* Horas seguidas de lo mismo: un solo bloque, con el nombre en el centro. Lo escribe la primera, por encima de las demás */
+.casilla > * { pointer-events: none; }
+.casilla.une-abajo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.casilla.une-abajo:not(.une-arriba) { overflow: visible; z-index: 2; }
+.casilla.une-abajo:not(.une-arriba) > * { transform: translateY(calc((var(--largo) - 1) * (var(--alto) + 4px) / 2)); }
+.casilla.une-arriba { height: calc(var(--alto) + 4px); margin-top: -4px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.casilla.une-arriba > * { visibility: hidden; }
+.creador-piezas { flex: 1 1 auto; min-height: 102px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.creador-piezas > div { margin-top: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.creador-pie { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.creador-pie:empty { display: none; }
+.pieza { height: 48px; background: var(--k); color: #17131F; }
+.pieza:active { transform: scale(.94); }
+.pieza.gris { background: var(--gris, var(--surface2)); color: var(--letra, var(--fg)); }
+.pieza.gris:disabled { opacity: .4; }
+.creador-piezas .pieza.gris:not(:has(span)) { font-size: .95rem; }
+.pieza.gris.on { background: var(--accent); color: var(--on-accent); }
+.pieza.listo { grid-column: span 2; background: var(--surface2); color: var(--muted); font-size: 1.05rem; }
+.pieza.listo.ya { background: var(--accent); color: var(--on-accent); }
+.pieza.listo.mas { grid-column: span 4; }
+.pieza.ancha { grid-column: 1 / -1; font-size: 1rem; }
+.pieza.vuela { position: fixed; z-index: 45; margin: 0; pointer-events: none; transform-origin: 0 0; }
+.otra-hora { cursor: pointer; }
+.otra-hora select { position: absolute; inset: 0; opacity: 0; }
+.creador-resumen { grid-column: 1 / -1; text-align: center; color: var(--muted); padding-bottom: 10px; }
+.creador-resumen b { color: var(--fg); }
 .icon-btn:disabled { opacity: .35; }
 .mini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.mini-dia { text-align: center; font-weight: 800; font-size: .8rem; color: var(--muted); }
-.mini-dia.on { color: var(--accent); }
 .mini-celda { min-height: 42px; border-radius: 10px; background: var(--surface2); color: var(--muted); font-weight: 800; font-size: .69rem; line-height: 1.15; padding: 2px 1px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .mini-celda span { font-size: .95rem; }
 .mini-celda.llena { background: var(--k); color: #17131F; }
-.mini-celda.aqui { box-shadow: 0 0 0 3px var(--accent); font-size: 1.1rem; color: var(--accent); animation: aqui 1s ease-in-out infinite alternate; }
-.mini-celda.aqui.llena { font-size: .69rem; color: #17131F; }
-@keyframes aqui { to { box-shadow: 0 0 0 3px var(--accent), 0 0 14px 2px var(--glow); } }
-.teclas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; flex: 1 1 auto; align-content: start; overflow-y: auto; min-height: 120px; padding: 2px 0; }
-.teclas.largas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.teclas.largas .tecla { min-height: 70px; }
-.tecla { min-height: 54px; border-radius: 12px; background: var(--k); color: #17131F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; }
-.tecla span { font-size: 1.2rem; line-height: 1.2; }
-.tecla b { font-size: .72rem; line-height: 1.3; font-weight: 800; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.tecla.otra { background: var(--surface2); color: var(--fg); }
-.fin-rellenar { margin-top: auto; align-items: center; }
-.capa .horas { gap: 16px; }
-.capa .horas h1 { font-size: 1.45rem; }
-.chips.cuatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
-.chips.centro { justify-content: center; }
-.horas .chip { font-size: 1rem; color: var(--fg); }
-.horas .chip.on { background: var(--accent); color: var(--on-accent); }
-.otra-hora { position: relative; cursor: pointer; }
-.otra-hora input { position: absolute; inset: 0; opacity: 0; }
-.horas-lista { width: 100%; padding: 12px 16px; }
-.horas-lista div { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
-.horas-lista > div { align-items: center; }
-.horas-cajas { display: flex; gap: 6px; }
-.horas-cajas input { width: 104px; padding: 6px 8px; }
-.horas-lista .recreo-linea { justify-content: center; color: var(--muted); font-size: .8rem; border-block: 1px dashed var(--line); margin: 4px 0; }
 /* El día */
 .sin-clase { color: var(--muted); font-size: .85rem; }
 .dias-num { display: grid; gap: 6px; }
@@ -260,7 +280,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .semana-dia { min-height: 44px; border-radius: 12px; font-weight: 800; color: var(--muted); }
 .semana-dia.hoy { background: var(--accent); color: var(--on-accent); }
 .semana-hora { grid-column: 1; align-self: center; text-align: right; padding-right: 4px; font-size: .69rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-.semana-celda { position: relative; min-height: 52px; min-width: 0; border-radius: 12px; background: var(--k); color: #17131F; font-weight: 800; font-size: .7rem; line-height: 1.2; padding: 3px 1px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.semana-celda { position: relative; min-height: 52px; min-width: 0; border-radius: 12px; background: var(--k); color: #17131F; font-weight: 700; font-size: clamp(.6rem, 3vw, .76rem); line-height: 1.2; padding: 3px 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .semana-celda span { font-size: 1.15rem; line-height: 1.25; }
 .semana-celda i { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #17131F; color: #fff; font-style: normal; font-size: .6rem; line-height: 14px; }
 .semana-celda i:not(:empty) { width: 14px; height: 14px; }
@@ -342,7 +362,7 @@ textarea { resize: vertical; line-height: 1.4; }
 .capa textarea { width: 100%; }
 
 /* ===== EFECTOS ===== */
-@media (prefers-reduced-motion: reduce) { .mini-celda.aqui { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .creador .aqui { animation: none; } }
 .confeti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .confeti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: caer linear forwards; }
 @keyframes caer { to { top: 105%; transform: translateX(40px) rotate(720deg); } }

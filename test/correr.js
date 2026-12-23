@@ -67,6 +67,18 @@ comprobar("Botones", "cada botón (data-act) tiene su acción", function () {
   const faltan = [...usados].filter(function (a) { return !definidos.has(a); });
   if (faltan.length) throw new Error("sin acción: " + faltan.join(", "));
 });
+comprobar("Botones", "no hay dos funciones con el mismo nombre en archivos distintos", function () {
+  // Todos los archivos comparten los nombres: la segunda función borraría a la primera sin avisar
+  const donde = {}, repetidas = [];
+  for (const f of fs.readdirSync(raiz).filter(function (x) { return x.endsWith(".js") && x !== "sw.js"; })) {
+    for (const linea of leer(f).match(/^(?:async )?(?:function|const|let) \w+/gm) || []) {
+      const nombre = linea.split(" ").pop();
+      if (donde[nombre]) repetidas.push(nombre + " (" + donde[nombre] + " y " + f + ")");
+      donde[nombre] = f;
+    }
+  }
+  if (repetidas.length) throw new Error("repetidas: " + repetidas.join(", "));
+});
 comprobar("App instalable", "la versión de Ajustes es la misma que la de sw.js", function () {
   const sw = leer("sw.js").match(/apex-study-([\d.]+)/)[1];
   const app = leer("ajustes.js").match(/VERSION_APP = "([\d.]+)"/)[1];
