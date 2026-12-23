@@ -430,6 +430,15 @@ prueba("Horario", "«Sales a las» sale una vez, después de la última clase", 
   estado.horario = estado.horario.slice(0, 1);
   igual(diaHTML().match(/Sales a las [\d:]+/g), ["Sales a las 12:25"], "solo con clases");
 });
+prueba("Horario", "la hora a la que terminas todo, sea clase o actividad", function () {
+  estado.horario = [clasePrueba("a", "Som", 0, "08:30", "14:15"), { id: "g", titulo: "Gimnasio", tipo: "deporte", dia: 0, inicio: "15:00", fin: "16:30" }, clasePrueba("b", "Som", 2, "08:30", "14:15"), { id: "e", titulo: "Estudio", tipo: "estudio", dia: 2, inicio: "12:00", fin: "14:00" }];
+  igual([terminasEl(0), terminasEl(2), terminasEl(4)], ["16:30", "14:15", ""]);
+});
+prueba("Horario", "si dos cosas coinciden, van una al lado de la otra", function () {
+  const b = function (id, inicio, fin) { return { id: id, inicio: inicio, fin: fin }; };
+  const c = ponerEnCarriles([b("a", "15:00", "16:30"), b("b", "16:00", "17:00"), b("c", "16:30", "18:30"), b("d", "19:00", "19:15")]);
+  igual(c.map(function (x) { return x.carril; }), ["izquierda", "derecha", "izquierda", "entero"]);
+});
 prueba("Horario", "la próxima clase de cada asignatura", function () {
   const pasado = (diaDeHoy() + 2) % 7;
   estado.horario = [clasePrueba("a", "Inglés", pasado, "08:15", "09:10")];

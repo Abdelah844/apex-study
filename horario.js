@@ -253,62 +253,76 @@ function diaHTML() {
 }
 
 // ---------- La semana ----------
-// Arriba van las clases de lunes a viernes; lo demás, debajo
-function esDeClase(b) { return b.tipo === "clase" && b.dia < 5; }
-
-function semanaHTML() {
-  const tramos = tramosHorario(true);
-  let html = '<span></span>';
-  for (let d = 0; d < 5; d++) {
-    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS[d].slice(0, 3) + '</button>';
-  }
-  let fila = 1;
-  const altos = ["40px"];   // alto de cada fila: los días, las clases y los recreos
-  const filaDe = tramos.map(function (t, i) {
-    const hueco = i ? aMinutos(t.inicio) - aMinutos(tramos[i - 1].fin) : 0;
-    if (hueco > 0) { fila++; altos.push("6px"); }
-    fila++;
-    // Una clase normal (55 min) mide 52 px; un tramo más corto, menos
-    altos.push(Math.max(20, Math.min(52, Math.round((aMinutos(t.fin) - aMinutos(t.inicio)) * 1.05))) + "px");
-    html += '<span class="semana-hora" style="grid-row:' + fila + '">' + horaCorta(t.inicio) + '</span>';
-    return fila;
-  });
-  for (let d = 0; d < 5; d++) {
-    for (const b of juntarSeguidas(bloquesDelDia(d).filter(esDeClase))) {
-      const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
-      const primera = tramos.findIndex(function (t) { return t.inicio === b.inicio; });
-      let ultima = primera;
-      while (tramos[ultima + 1] && tramos[ultima + 1].fin <= b.fin) ultima++;
-      const corta = aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // el recreo, en gris
-      html += '<button class="semana-celda' + (corta ? ' corta' : '') + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '" aria-label="' + DIAS[d] + ' ' + horaCorta(b.inicio) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
-        ' style="--k:' + f.color + ';grid-column:' + (d + 2) + ';grid-row:' + filaDe[primera] + ' / ' + (filaDe[ultima] + 1) + '">' +
-        esc(f.corto) + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
-    }
-  }
-  return cabeceraHorario("Horario", "Tu semana") +
-    (tramos.length ? '<div class="semana" style="grid-template-rows:' + altos.join(" ") + '">' + html + '</div>' : '') + actividadesHTML();
+// La hora a la que acabas lo último de ese día, sea clase o actividad
+function terminasEl(d) {
+  return bloquesDelDia(d).reduce(function (tarde, b) { return b.fin > tarde ? b.fin : tarde; }, "");
 }
 
-// Una línea por actividad, con los días que la tienes en color. Al tocar un día se abre la de ese día
-function actividadesHTML() {
-  const grupos = [];
-  const bloques = estado.horario.filter(function (b) { return !esDeClase(b); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
-  for (const b of bloques) {
-    let g = grupos.find(function (x) { return x.titulo === b.titulo && x.inicio === b.inicio && x.fin === b.fin; });
-    if (!g) {
-      g = { titulo: b.titulo, inicio: b.inicio, fin: b.fin, color: fichaBloque(b).color, dias: {} };
-      grupos.push(g);
-    }
-    g.dias[b.dia] = b.id;
+// Si dos cosas coinciden a la misma hora, se reparten el ancho: una a la izquierda y otra a la derecha
+function ponerEnCarriles(bloques) {
+  let libreIzquierda = "";   // hasta qué hora está ocupada la izquierda
+  return bloques.map(function (b) {
+    const coincide = bloques.some(function (x) { return x !== b && x.inicio < b.fin && b.inicio < x.fin; });
+    let carril = "entero";
+    if (coincide) carril = b.inicio >= libreIzquierda ? "izquierda" : "derecha";
+    if (carril !== "derecha") libreIzquierda = b.fin;
+    return Object.assign({}, b, { carril: carril });
+  });
+}
+
+function semanaHTML() {
+  const dias = [0, 1, 2, 3, 4].map(function (d) { return ponerEnCarriles(juntarSeguidas(bloquesDelDia(d))); });
+  const todos = dias.flat();
+  // Una fila cada vez que algo empieza o acaba. Los ratos sin nada se quedan en una rayita
+  const cortes = [];
+  for (const b of bloquesDelDia(0).concat(bloquesDelDia(1), bloquesDelDia(2), bloquesDelDia(3), bloquesDelDia(4))) {
+    for (const hora of [b.inicio, b.fin]) if (!cortes.includes(hora)) cortes.push(hora);
   }
-  if (!grupos.length) return "";
-  return '<div class="card actividades"><h2>Actividades</h2>' + grupos.map(function (g) {
-    return '<div class="actividad" style="--k:' + g.color + '"><span class="grow"><b>' + esc(g.titulo) + '</b><small>' + horaCorta(g.inicio) + ' – ' + horaCorta(g.fin) + '</small></span>' +
-      DIAS_CORTOS.map(function (l, d) {
-        if (!g.dias[d]) return '<span class="actividad-dia" aria-hidden="true">' + l + '</span>';
-        return '<button class="actividad-dia on" data-act="ver-bloque" data-id="' + g.dias[d] + '" aria-label="' + esc(g.titulo) + ', ' + DIAS[d].toLowerCase() + '">' + l + '</button>';
+  cortes.sort();
+  const altos = ["40px"];
+  let html = '<span></span>';
+  for (let d = 0; d < 5; d++) {
+    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" style="grid-column:' + (d * 2 + 2) + ' / span 2" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS[d].slice(0, 3) + '</button>';
+  }
+  cortes.slice(0, -1).forEach(function (hora, i) {
+    const minutos = aMinutos(cortes[i + 1]) - aMinutos(hora);
+    const hayAlgo = todos.some(function (b) { return b.inicio <= hora && b.fin > hora; });
+    altos.push(hayAlgo ? Math.max(20, Math.min(60, Math.round(minutos * 0.95))) + "px" : "8px");
+    if (todos.some(function (b) { return b.inicio === hora; })) html += '<span class="semana-hora" style="grid-row:' + (i + 2) + '">' + horaCorta(hora) + '</span>';
+  });
+  dias.forEach(function (bloques, d) {
+    for (const b of bloques) html += celdaSemana(b, d, cortes);
+  });
+  // La última fila: a qué hora terminas
+  const ultima = cortes.length + 1;
+  html += '<p class="semana-fin-titulo" style="grid-row:' + ultima + '">Terminas a las</p>';
+  altos.push("auto", "36px");
+  for (let d = 0; d < 5; d++) {
+    html += '<b class="semana-fin" style="grid-row:' + (ultima + 1) + ';grid-column:' + (d * 2 + 2) + ' / span 2">' + (terminasEl(d) ? horaCorta(terminasEl(d)) : '–') + '</b>';
+  }
+  return cabeceraHorario("Horario", "Tu semana") +
+    (todos.length ? '<div class="semana" style="grid-template-rows:' + altos.join(" ") + '">' + html + '</div>' : '') + finDeSemanaHTML();
+}
+
+function celdaSemana(b, d, cortes) {
+  const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
+  const recreo = b.tipo === "clase" && aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // en gris
+  // Cada día tiene dos columnas, para cuando coinciden dos cosas
+  const columna = d * 2 + (b.carril === "derecha" ? 3 : 2);
+  return '<button class="semana-celda ' + b.carril + (recreo ? ' corta' : '') + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '"' +
+    ' aria-label="' + DIAS[d] + ', de ' + horaCorta(b.inicio) + ' a ' + horaCorta(b.fin) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
+    ' style="--k:' + f.color + ';grid-column:' + columna + ' / span ' + (b.carril === "entero" ? 2 : 1) + ';grid-row:' + (cortes.indexOf(b.inicio) + 2) + ' / ' + (cortes.indexOf(b.fin) + 2) + '">' +
+    '<span>' + esc(b.tipo === "clase" ? f.corto : nombreCorto(b.titulo)) + '</span>' + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
+}
+
+// El sábado y el domingo van aparte, para que los nombres de la tabla no salgan cortados
+function finDeSemanaHTML() {
+  return [5, 6].filter(function (d) { return bloquesDelDia(d).length; }).map(function (d) {
+    return '<div class="card finde"><div class="row between"><h2>' + DIAS[d] + '</h2><p class="muted">Terminas a las <b>' + horaCorta(terminasEl(d)) + '</b></p></div>' +
+      bloquesDelDia(d).map(function (b) {
+        return '<button class="finde-cosa" style="--k:' + fichaBloque(b).color + '" data-act="ver-bloque" data-id="' + b.id + '"><b>' + esc(b.titulo) + '</b><span>' + horaCorta(b.inicio) + ' – ' + horaCorta(b.fin) + '</span></button>';
       }).join("") + '</div>';
-  }).join("") + '</div>';
+  }).join("");
 }
 
 // ---------- Tarjeta para Inicio: qué toca ahora o qué tienes mañana ----------
