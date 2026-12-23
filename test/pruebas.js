@@ -421,6 +421,15 @@ prueba("Horario", "en vacaciones y festivos no hay clase, pero sí actividades",
   igual(bloquesDeFecha(hoy()).map(function (b) { return b.titulo; }), ["Fútbol"]);
   igual(proximaClase("Inglés"), sumarDias(hoy(), 11), "los deberes, para la vuelta");
 });
+prueba("Horario", "«Sales a las» sale una vez, después de la última clase", function () {
+  const act = function (id, inicio, fin) { return { id: id, titulo: id, tipo: "estudio", dia: 3, inicio: inicio, fin: fin }; };
+  estado.horario = [clasePrueba("a", "Som", 3, "11:30", "12:25"), act("Estudio", "12:00", "14:00"), clasePrueba("b", "Python", 3, "12:25", "13:20"), act("Gimnasio", "15:00", "16:30")];
+  globalThis.cabecera = function () { return ""; };   // la de verdad está en pantallas.js, que aquí no se carga
+  diaHorario = 3;
+  igual(diaHTML().match(/Sales a las [\d:]+/g), ["Sales a las 13:20"], "con una actividad en medio");
+  estado.horario = estado.horario.slice(0, 1);
+  igual(diaHTML().match(/Sales a las [\d:]+/g), ["Sales a las 12:25"], "solo con clases");
+});
 prueba("Horario", "la próxima clase de cada asignatura", function () {
   const pasado = (diaDeHoy() + 2) % 7;
   estado.horario = [clasePrueba("a", "Inglés", pasado, "08:15", "09:10")];

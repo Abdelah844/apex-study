@@ -238,9 +238,9 @@ function diaHTML() {
     const antes = bloques[i - 1];
     const hueco = antes ? aMinutos(b.inicio) - aMinutos(antes.fin) : 0;
     if (antes && antes.tipo === "clase" && b.tipo === "clase" && hueco > 0) lista += '<p class="pausa">' + (hueco <= 45 ? "Recreo" : "Hora libre") + ' · ' + hueco + ' min</p>';
-    if (antes && antes.tipo === "clase" && b.tipo !== "clase") lista += '<p class="pausa">Sales a las ' + horaCorta(antes.fin) + '</p>';
     lista += bloqueGrande(b, fecha);
-    if (b.tipo === "clase" && i === bloques.length - 1) lista += '<p class="pausa">Sales a las ' + horaCorta(b.fin) + '</p>';
+    const quedanClases = bloques.slice(i + 1).some(function (x) { return x.tipo === "clase"; });
+    if (b.tipo === "clase" && !quedanClases) lista += '<p class="pausa">Sales a las ' + horaCorta(b.fin) + '</p>';
   });
   if (!bloques.length && !festivo) lista = '<p class="vacio">Nada este día. ¡A descansar!</p>';
   let aviso = "";
