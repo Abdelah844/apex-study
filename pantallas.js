@@ -31,6 +31,9 @@ function tarjetaApix(humor, titulo, mensaje, botones) {
     (botones ? '<div class="acciones">' + botones + '</div>' : '') + '</div></div>';
 }
 
+// La caja de la izquierda va del color de la asignatura, como en el horario
+function colorCaja(asignatura) { return asignatura ? ' style="background:' + colorAsig(asignatura) + ';color:#17131F"' : ''; }
+
 // Una fila de examen
 function filaExamen(e, conBoton) {
   const d = new Date(e.fecha + "T12:00:00");
@@ -45,8 +48,8 @@ function filaExamen(e, conBoton) {
   if (pasado && !nota) boton = '<button class="btn auto" data-act="nota-de-examen" data-id="' + e.id + '">Poner nota</button>';
   if (conBoton && !pasado) boton = '<button class="btn-sec" data-act="plan-de-examen" data-id="' + e.id + '">Planificar estudio</button>';
 
-  const fila = '<span class="dia-caja exam"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("es-ES", { month: "short" }) + '</span></span>' +
-    '<span class="grow"><span class="name"><span class="punto-asig" style="background:' + colorAsig(e.asignatura) + '"></span> ' + esc(asigEnFila(e.asignatura)) + '</span>' +
+  const fila = '<span class="dia-caja"' + colorCaja(e.asignatura) + '><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("es-ES", { month: "short" }) + '</span></span>' +
+    '<span class="grow"><span class="name">' + esc(asigEnFila(e.asignatura)) + '</span>' +
     '<span class="sub">' + esc(e.tema || "Examen") + (e.hora ? ' · ' + e.hora : '') + '</span></span>' + pill;
   return '<div class="item">' + parteTocable("editar-examen", e.id, fila) +
     (boton ? '<div class="acciones">' + boton + '</div>' : '') + '</div>';
@@ -57,14 +60,17 @@ function parteTocable(accion, id, fila) {
   return '<button class="tocar" data-act="' + accion + '" data-id="' + id + '">' + fila + '</button>';
 }
 
-// Una fila de plan: se toca para cambiarlo y a la derecha tiene un botón redondo
-function filaPlan(p, conBoton) {
+// Una fila de plan: se toca para cambiarlo y a la derecha tiene un botón redondo.
+// sinDia = ya va debajo del nombre del día, así que en la caja se ve lo que dura
+function filaPlan(p, conBoton, sinDia) {
   const st = estadoPlan(p);
-  const cuando = p.fecha === hoy() ? "hoy" : new Date(p.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-  let detalle = esPlanEstudio(p) ? (p.asignatura ? esc(asigEnFila(p.asignatura)) + ' · ' : '') + p.min + ' min' : 'Otra cosa';
+  const estudio = esPlanEstudio(p);
+  let cuando = p.fecha === hoy() ? "hoy" : new Date(p.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  if (sinDia) cuando = estudio ? p.min + " min" : "";
+  let detalle = estudio ? (p.asignatura ? esc(asigEnFila(p.asignatura)) : 'Estudio') + (sinDia ? '' : ' · ' + p.min + ' min') : 'Otra cosa';
   if (st.clase === "mal") detalle = '<b class="tarde">' + st.texto + '</b> · ' + detalle;
 
-  const fila = '<span class="dia-caja hora"><b>' + horaCorta(p.hora) + '</b><span>' + cuando + '</span></span>' +
+  const fila = '<span class="dia-caja hora"' + colorCaja(p.asignatura) + '><b>' + horaCorta(p.hora) + '</b>' + (cuando ? '<span>' + cuando + '</span>' : '') + '</span>' +
     '<span class="grow"><span class="name">' + esc(p.objetivo) + '</span><span class="sub">' + detalle + '</span></span>';
   return '<div class="item">' + parteTocable("ver-plan", p.id, fila) +
     (p.hecho ? '<span class="pill ok">Cumplido</span>' : conBoton ? botonRedondo(p) : '') + '</div>';
@@ -190,29 +196,50 @@ function pintarEstudiar() {
 // Se ve debajo de cada lista
 const pistaTocar = '<p class="pista">Toca uno para cambiarlo o borrarlo</p>';
 
+// ---------- Lo anterior ----------
+let anterioresAbiertos = false;   // empieza cerrado, para que la Agenda enseñe lo que viene
+
+function botonEliminarTodo(que) {
+  return '<button class="btn-txt peligro" data-act="eliminar-anteriores" data-que="' + que + '">Eliminar todo</button>';
+}
+
+// Tarjeta plegada: "Anteriores (12)" y a la derecha «Eliminar todo»
+function tarjetaAnteriores(titulo, que, filas) {
+  if (!filas.length) return "";
+  return '<div class="card anteriores"><div class="row between">' +
+    '<button class="plegar" data-act="abrir-anteriores" aria-expanded="' + anterioresAbiertos + '"><b>' + titulo + '</b> <span class="muted">' + filas.length + '</span><span class="flecha" aria-hidden="true">⌄</span></button>' +
+    botonEliminarTodo(que) + '</div>' +
+    (anterioresAbiertos ? '<div class="list">' + filas.join("") + '</div>' : '') + '</div>';
+}
+
+// Una sola línea: ✓ o ✕, qué era y el día
+function filaAnterior(accion, id, hecho, texto, fecha) {
+  return '<button class="fila-anterior" data-act="' + accion + '" data-id="' + id + '">' +
+    '<span class="' + (hecho ? 'si' : 'no') + '" role="img" aria-label="' + (hecho ? 'Hecho' : 'Sin hacer') + '">' + (hecho ? '✓' : '✕') + '</span>' +
+    '<span class="name grow">' + esc(texto) + '</span><span class="muted small">' + new Date(fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + '</span></button>';
+}
+
 function pintarAgenda() {
   let contenido = "";
   if (vistaAgenda === "examenes") {
     const futuros = proximosExamenes();
-    const pasados = estado.examenes.filter(function (e) { return e.fecha < hoy(); }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+    const pasados = examenesPasados();
     contenido = '<div class="card"><div class="list">' +
       (futuros.length ? futuros.map(function (e) { return filaExamen(e, true); }).join("") : '<p class="vacio">No tienes exámenes apuntados.</p>') +
       '</div></div>' +
       (futuros.length ? pistaTocar : '') +
       '<button class="btn" data-act="nuevo-examen">+ Añadir examen</button>' +
       tarjetaRecusAgenda() +   // recuperaciones.js
-      (pasados.length ? '<div class="card"><p class="label">Ya pasados</p><div class="list">' + pasados.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '');
+      (pasados.length ? '<div class="card"><div class="row between"><h2>Ya pasados</h2>' + botonEliminarTodo("examenes") + '</div><div class="list">' + pasados.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '');
   } else if (vistaAgenda === "deberes") {
     contenido = vistaDeberesHTML();
   } else {
     const futuros = estado.planes.filter(function (p) { return p.fecha >= hoy(); }).sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
-    const pasados = estado.planes.filter(function (p) { return p.fecha < hoy(); }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 10);
-    contenido = '<div class="card"><div class="list">' +
-      (futuros.length ? futuros.map(function (p) { return filaPlan(p, true); }).join("") : '<p class="vacio">No tienes planes. Apunta cuándo vas a estudiar o cualquier cosa que tengas que hacer.</p>') +
-      '</div></div>' +
-      (futuros.length ? pistaTocar : '') +
+    contenido = (futuros.length ? agruparPorDia(futuros).map(function (g) {
+        return '<div class="card dia-planes"><h2>' + g.titulo + '</h2><div class="list">' + g.lista.map(function (p) { return filaPlan(p, true, true); }).join("") + '</div></div>';
+      }).join("") + pistaTocar : '<div class="card"><p class="vacio">No tienes planes. Apunta cuándo vas a estudiar o cualquier cosa que tengas que hacer.</p></div>') +
       '<button class="btn" data-act="nuevo-plan">+ Nuevo plan</button>' +
-      (pasados.length ? '<div class="card"><p class="label">Anteriores</p><div class="list">' + pasados.map(function (p) { return filaPlan(p, false); }).join("") + '</div></div>' : '');
+      tarjetaAnteriores("Anteriores", "planes", planesAnteriores().map(function (p) { return filaAnterior("ver-plan", p.id, p.hecho, p.objetivo, p.fecha); }));
   }
 
   $("app").innerHTML = '<div class="stack">' +
@@ -246,7 +273,7 @@ function vistaCalendarioHTML() {
     if (sinClase(dia)) { clases += " libre"; hayLibres = true; }   // vacaciones, fiestas y puentes (horario.js)
     let puntos = "";
     if (estado.examenes.some(function (e) { return e.fecha === dia; })) puntos += '<i class="marca-e"></i>';
-    if (estado.planes.some(function (p) { return p.fecha === dia; })) puntos += '<i class="marca-p"></i>';
+    if (planesDelDia(dia).length) puntos += '<i class="marca-p"></i>';
     if (estado.deberes.some(function (x) { return x.fecha === dia && !x.hecho; })) puntos += '<i class="marca-d"></i>';
     if (minutosDelDia(dia) > 0) puntos += '<i class="marca-s"></i>';
     celdas += '<button class="' + clases + '" data-act="dia" data-dia="' + dia + '">' + d.getDate() + '<span class="puntos">' + puntos + '</span></button>';

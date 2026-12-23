@@ -171,8 +171,20 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .dia-caja.hora { width: 54px; }
 .dia-caja.hora b { font-size: 1.02rem; line-height: 1.2; }
 .dia-caja span { font-size: .65rem; text-transform: uppercase; font-weight: 800; color: var(--muted); }
-.dia-caja.exam { background: color-mix(in srgb, var(--exam) 15%, transparent); color: var(--exam); }
-.dia-caja.exam span { color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
+.dia-caja[style] span { color: inherit; }
+/* Agenda */
+.dia-planes .name { white-space: normal; }   /* se leen enteros */
+.cuando { font-weight: 800; }
+.cuando.mal { color: color-mix(in srgb, var(--danger) 80%, var(--fg)); }
+.cuando.exam { color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
+.btn-txt.peligro { color: color-mix(in srgb, var(--danger) 80%, var(--fg)); font-size: .88rem; }
+.anteriores { padding-top: 8px; padding-bottom: 8px; }
+.plegar { flex: 1; padding: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; text-align: left; }
+.plegar[aria-expanded="true"] .flecha { transform: rotate(180deg) translateY(-3px); }
+.fila-anterior { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; border-top: 1px solid var(--line); }
+.fila-anterior .name { font-weight: 600; font-size: .92rem; }
+.fila-anterior .si, .fila-anterior .no { flex: none; width: 18px; text-align: center; font-weight: 900; color: var(--muted); }
+.fila-anterior .si { color: color-mix(in srgb, var(--good) 80%, var(--fg)); }
 .pill { font-size: .68rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
 .pill.exam { background: color-mix(in srgb, var(--exam) 14%, transparent); color: color-mix(in srgb, var(--exam) 80%, var(--fg)); }
 .pill.ok { background: color-mix(in srgb, var(--good) 14%, transparent); color: color-mix(in srgb, var(--good) 80%, var(--fg)); }

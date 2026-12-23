@@ -12,7 +12,7 @@ function datosVacios() {
   return {
     sesiones: [],    // { fecha, hora, min, objetivo, asignatura, distracciones }
     examenes: [],    // { id, asignatura, tema, fecha, hora }
-    planes: [],      // { id, objetivo, asignatura, fecha, hora, min, hecho, avisado }
+    planes: [],      // { id, objetivo, asignatura, fecha, hora, min, hecho, avisado, oculto }
     horario: [],     // { id, titulo, tipo, asignatura, dia, inicio, fin } (ver horario.js)
     deberes: [],     // { id, titulo, asignatura, fecha, hecho } (ver deberes.js)
     notas: [],       // { id, asignatura, nombre, nota, porcentaje, evaluacion, examenId } (ver notas.js)
@@ -208,7 +208,7 @@ function proximosExamenes() {
 
 function planesDelDia(iso) {
   return estado.planes
-    .filter(function (p) { return p.fecha === iso; })
+    .filter(function (p) { return p.fecha === iso && !p.oculto; })
     .sort(function (a, b) { return a.hora < b.hora ? -1 : 1; });
 }
 
@@ -217,6 +217,44 @@ function proximosPlanes() {
   return estado.planes
     .filter(function (p) { return p.fecha >= ahora && !p.hecho; })
     .sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
+}
+
+// Los planes ya van por orden: junta los del mismo día debajo de "Hoy", "Mañana", "viernes, 25 de diciembre"…
+function agruparPorDia(planes) {
+  const grupos = [];
+  for (const p of planes) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.fecha === p.fecha) { ultimo.lista.push(p); continue; }
+    const dias = diasEntre(hoy(), p.fecha);
+    grupos.push({ fecha: p.fecha, titulo: dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : fechaLarga(p.fecha), lista: [p] });
+  }
+  return grupos;
+}
+
+// Lo anterior de la Agenda (se puede eliminar todo de una vez)
+function planesAnteriores() {
+  return estado.planes.filter(function (p) { return p.fecha < hoy() && !p.oculto; }).sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? 1 : -1; });
+}
+function deberesHechos() {
+  return (estado.deberes || []).filter(function (d) { return d.hecho; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+}
+function examenesPasados() {
+  return estado.examenes.filter(function (e) { return e.fecha < hoy(); }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+}
+
+// que = "planes", "deberes" o "examenes"
+function eliminarAnteriores(que) {
+  if (que === "deberes") estado.deberes = estado.deberes.filter(function (d) { return !d.hecho; });
+  if (que === "examenes") {
+    // La recuperación se queda, pero sin fecha. Las notas también se quedan
+    for (const e of examenesPasados()) { const recu = recuDelExamen(e.id); if (recu) recu.examenId = null; }
+    estado.examenes = estado.examenes.filter(function (e) { return e.fecha >= hoy(); });
+  }
+  if (que === "planes") {
+    // Los cumplidos dan puntos: se esconden en vez de borrarse, para que no bajes de rango
+    for (const p of planesAnteriores()) if (p.hecho) p.oculto = true;
+    estado.planes = estado.planes.filter(function (p) { return p.fecha >= hoy() || p.hecho; });
+  }
 }
 
 // Estado de un plan: cumplido, no cumplido o pendiente

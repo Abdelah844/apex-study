@@ -115,7 +115,19 @@ const ACCIONES = {
   },
 
   // Agenda y mes
-  "vista-agenda": function (b) { vistaAgenda = b.dataset.v; pintarAgenda(); },
+  "vista-agenda": function (b) { vistaAgenda = b.dataset.v; anterioresAbiertos = false; pintarAgenda(); },
+  "abrir-anteriores": function () { anterioresAbiertos = !anterioresAbiertos; pintarAgenda(); },
+  "eliminar-anteriores": function (b) {
+    const preguntas = {
+      planes: "¿Eliminar todos los planes anteriores (" + planesAnteriores().length + ")? Los de hoy en adelante se quedan y no pierdes puntos.",
+      deberes: "¿Eliminar todos los deberes ya hechos (" + deberesHechos().length + ")? Los pendientes se quedan.",
+      examenes: "¿Eliminar todos los exámenes pasados (" + examenesPasados().length + ")? Las notas que hayas puesto se quedan."
+    };
+    if (!confirm(preguntas[b.dataset.que])) return;
+    eliminarAnteriores(b.dataset.que);
+    guardar(); pintar();
+    toast("✓ Eliminado");
+  },
   "nuevo-examen": function (b) { hojaExamen(b.dataset.fecha, null); },
   "guardar-examen": function (b) { guardarExamen(b.dataset.id); },
   "editar-examen": function (b) {

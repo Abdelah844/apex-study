@@ -444,6 +444,28 @@ prueba("Horario", "dos actividades el mismo día a la misma hora van en filas di
   estado.horario = [act("a"), act("b")];
   igual(filasSemana().map(function (x) { return x.celdas.length; }), [1, 1]);
 });
+prueba("Agenda", "eliminar los planes anteriores no toca los de hoy en adelante ni quita puntos", function () {
+  const plan = function (id, dias, hecho) { return { id: id, objetivo: id, asignatura: "Inglés", fecha: sumarDias(hoy(), dias), hora: "18:00", min: 45, hecho: hecho }; };
+  estado.planes = [plan("fallado", -3, false), plan("cumplido", -2, true), plan("hoy", 0, false), plan("luego", 4, false)];
+  const antes = JSON.stringify(xpPorDia());
+  eliminarAnteriores("planes");
+  igual(planesAnteriores(), []);
+  igual(estado.planes.map(function (p) { return p.id; }), ["cumplido", "hoy", "luego"], "el cumplido se guarda escondido");
+  igual(JSON.stringify(xpPorDia()), antes, "los puntos no cambian");
+});
+prueba("Agenda", "eliminar los deberes hechos y los exámenes pasados deja lo pendiente y las notas", function () {
+  estado.deberes = [{ id: "a", titulo: "x", fecha: hoy(), hecho: true }, { id: "b", titulo: "y", fecha: sumarDias(hoy(), -1), hecho: false }];
+  estado.examenes = [{ id: "v", asignatura: "Inglés", fecha: sumarDias(hoy(), -5) }, { id: "n", asignatura: "Inglés", fecha: sumarDias(hoy(), 5) }];
+  estado.notas = [{ id: "nota", asignatura: "Inglés", nota: 7, examenId: "v" }];
+  estado.recuperaciones = [{ id: "r", asignatura: "Inglés", temas: [], examenId: "v" }];
+  eliminarAnteriores("deberes"); eliminarAnteriores("examenes");
+  igual([estado.deberes.map(function (d) { return d.id; }), estado.examenes.map(function (e) { return e.id; }), estado.notas.length, estado.recuperaciones[0].examenId], [["b"], ["n"], 1, null]);
+});
+prueba("Agenda", "los planes se agrupan por día", function () {
+  const plan = function (dias, hora) { return { id: "p" + dias + hora, fecha: sumarDias(hoy(), dias), hora: hora }; };
+  const g = agruparPorDia([plan(0, "17:00"), plan(0, "18:00"), plan(1, "18:00")]);
+  igual(g.map(function (x) { return x.titulo + x.lista.length; }), ["Hoy2", "Mañana1"]);
+});
 prueba("Horario", "la próxima clase de cada asignatura", function () {
   const pasado = (diaDeHoy() + 2) % 7;
   estado.horario = [clasePrueba("a", "Inglés", pasado, "08:15", "09:10")];

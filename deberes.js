@@ -22,29 +22,26 @@ function etiquetaEntrega(d) {
   return { texto: "En " + dias + " días", clase: "pend" };
 }
 
-// Una fila de deberes con su casilla para marcarlo como hecho
+// Una fila de deberes: el día, qué hay que hacer y la casilla para marcarlo como hecho
 function filaDeber(d) {
-  const et = etiquetaEntrega(d);
-  const fila = '<span class="grow"><span class="name">' + esc(d.titulo) + '</span>' +
-    '<span class="sub">' + (d.asignatura ? '<span class="punto-asig" style="background:' + colorAsig(d.asignatura) + '"></span> ' + esc(asigEnFila(d.asignatura)) + ' · ' : '') + fechaCorta(d.fecha) + '</span></span>' +
-    '<span class="pill ' + et.clase + '">' + et.texto + '</span>';
-  return '<div class="item deber' + (d.hecho ? ' hecho' : '') + '">' +
-    '<button class="check' + (d.hecho ? ' on' : '') + '" data-act="hecho-deber" data-id="' + d.id + '" aria-label="Marcar como hecho">✓</button>' +
-    parteTocable("editar-deber", d.id, fila) + '</div>';   // pantallas.js
+  const et = etiquetaEntrega(d), dia = new Date(d.fecha + "T12:00:00");
+  const fila = '<span class="dia-caja"' + colorCaja(d.asignatura) + '><b>' + dia.getDate() + '</b><span>' + dia.toLocaleDateString("es-ES", { month: "short" }) + '</span></span>' +
+    '<span class="grow"><span class="name">' + esc(d.titulo) + '</span>' +
+    '<span class="sub"><b class="cuando ' + et.clase + '">' + et.texto + '</b>' + (d.asignatura ? ' · ' + esc(asigEnFila(d.asignatura)) : '') + '</span></span>';
+  return '<div class="item deber' + (d.hecho ? ' hecho' : '') + '">' + parteTocable("editar-deber", d.id, fila) +   // pantallas.js
+    '<button class="check' + (d.hecho ? ' on' : '') + '" data-act="hecho-deber" data-id="' + d.id + '" aria-label="Marcar como hecho: ' + esc(d.titulo) + '">✓</button></div>';
 }
 
 // ---------- Vista de deberes (dentro de Agenda) ----------
 function vistaDeberesHTML() {
   const pendientes = deberesPendientes();
-  const hechos = (estado.deberes || []).filter(function (d) { return d.hecho; })
-    .sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 10);
   return '<div class="card"><div class="list">' +
       (pendientes.length ? pendientes.map(filaDeber).join("") :
         '<p class="vacio">No tienes deberes pendientes. 🎉</p>') +
     '</div></div>' +
     (pendientes.length ? pistaTocar : '') +
     '<button class="btn" data-act="nuevo-deber">+ Añadir deberes</button>' +
-    (hechos.length ? '<div class="card"><p class="label">Ya hechos</p><div class="list">' + hechos.map(filaDeber).join("") + '</div></div>' : '');
+    tarjetaAnteriores("Ya hechos", "deberes", deberesHechos().map(function (d) { return filaAnterior("editar-deber", d.id, true, d.titulo, d.fecha); }));
 }
 
 // ---------- Tarjeta para Inicio ----------
