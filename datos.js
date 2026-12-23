@@ -37,7 +37,7 @@ function datosVacios() {
     sonido: "nada",      // sonido para concentrarse (ver sonidos.js)
     // Copia de seguridad: cuándo se hizo la última, cuándo avisó Apix y si no quieres que te lo recuerde
     copia: { ultima: null, ultimoAviso: null, noRecordar: false },
-    // Cuándo avisa Apix de exámenes y deberes (se cambia en Ajustes → Recordatorios)
+    // Cuándo avisa Apix de exámenes y deberes (se cambia en Ajustes → Avisos)
     avisosConfig: { tarde: "18:00", manana: "07:30", semana: false, tresDias: true },
     avisosVistos: [],    // avisos que ya se enseñaron con la app abierta
     descanso: null,      // el descanso Pomodoro en marcha

@@ -61,7 +61,7 @@ function tarjetaCuentaAtras() {
     partes.push('<span>🎓 PAU: <b>' + dias + (dias === 1 ? " día" : " días") + '</b></span>');
   }
   if (!partes.length) return "";
-  return '<button class="cuenta-atras" data-act="ajustes" aria-label="Cambiar las fechas del curso">' + partes.join("") + '</button>';
+  return '<button class="cuenta-atras" data-act="ajustes" data-parte="curso" aria-label="Cambiar las fechas del curso">' + partes.join("") + '</button>';
 }
 
 // Ajustes: fechas del curso
@@ -70,15 +70,15 @@ function tarjetaFechasCurso() {
   const campo = function (clave, texto) {
     return '<label class="f">' + texto + '<input type="date" data-cambio="fecha-curso" data-clave="' + clave + '" value="' + f[clave] + '"></label>';
   };
-  return '<div class="card stack tight"><h3>Tu curso</h3>' +
+  return '<div class="card stack tight">' +
     '<p class="label">¿Cuántas evaluaciones tienes?</p><div class="chips">' + [2, 3].map(function (n) {
       const elegida = n === cuantasEvaluaciones();
       return '<button class="chip ' + (elegida ? "on" : "") + '" data-act="num-evaluaciones" data-n="' + n + '" aria-pressed="' + elegida + '">' + n + ' evaluaciones</button>';
     }).join("") + '</div>' +
-    '<button class="btn-sec full" data-act="ver-vacaciones">❄️ Vacaciones: congelar la racha</button>' +
-    '<p class="muted small">Estas fechas son aproximadas. Pon las de tu instituto para que la cuenta atrás y tu resumen de cada evaluación cuadren.</p>' +
+    '<p class="muted small">Las fechas son aproximadas: pon las de tu instituto.</p>' +
     '<div class="dos">' + campo("fin1", "Fin 1ª evaluación") + campo("fin2", "Fin 2ª evaluación") + '</div>' +
     '<div class="dos">' + (cuantasEvaluaciones() === 3 ? campo("fin3", "Fin 3ª evaluación") : '') + (pauActiva() ? campo("pau", "PAU (Selectividad)") : '') + '</div>' +
+    '<button class="btn-sec full" data-act="ver-vacaciones">❄️ Vacaciones: congelar la racha</button>' +
     (estado.nivel === "bachillerato" ? '<button class="btn-sec full" data-act="config-pau">🎓 ' + (pauActiva() ? "Cambiar mi PAU" : "Activar modo PAU (2º)") + '</button>' : '') +
     '</div>';
 }
@@ -392,10 +392,7 @@ const ACCIONES_CURSO = {
     estado.numEvaluaciones = Number(b.dataset.n);
     if (filtroEvaluacion === 3) filtroEvaluacion = "todas";
     guardar(); pintar();
-    const bajado = document.querySelector("#hoja .sheet").scrollTop;   // para seguir en el mismo sitio de Ajustes
     hojaAjustes();
-    document.querySelector("#hoja .sheet").style.animation = "none";
-    document.querySelector("#hoja .sheet").scrollTop = bajado;
   },
   "compartir-semana": function () { prepararImagen(datosImagenSemana(), "mi-semana-apix.png"); },
   "ver-evaluacion": function (b) { abrirResumenEvaluacion(Number(b.dataset.n)); },

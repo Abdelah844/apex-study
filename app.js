@@ -22,7 +22,7 @@ document.addEventListener("change", function (ev) {
 // Cada botón tiene data-act="nombre". Aquí está lo que hace cada uno.
 const ACCIONES = {
   "ir": function (b) { irA(b.dataset.tab); },
-  "ajustes": function () { hojaAjustes(); },
+  "ajustes": function (b) { hojaAjustes(b.dataset.parte || ""); },
   "cerrar-hoja": function () { cerrarHoja(); },
   "tema": function (b) { ponerTema(b.dataset.tema); hojaAjustes(); },
   "exportar": function () { exportarDatos(); },
@@ -37,6 +37,7 @@ const ACCIONES = {
     estado.copia = Object.assign({}, estado.copia, { noRecordar: no });
     guardar();
     b.classList.toggle("on", !no);
+    b.setAttribute("aria-checked", !no);
   },
   "no-he-salido": function () { noHeSalido(); },
   "pausar": function () { pausar(); },
@@ -50,6 +51,7 @@ const ACCIONES = {
     cambio[clave] = !configAvisos()[clave];
     guardarConfigAvisos(cambio);
     b.classList.toggle("on", cambio[clave]);
+    b.setAttribute("aria-checked", cambio[clave]);
   },
   "importar": function () { $("archivoCopia").click(); },
   "nivel": function (b) { estado.nivel = b.dataset.n; guardar(); hojaAjustes(); },
@@ -205,7 +207,6 @@ const ACCIONES = {
       pintar();
     });
   },
-  "probar-aviso": function () { mostrarAviso("Apix 📚", FRASE_PALABRA); },
   "diagnostico-avisos": function () { cerrarHoja(); diagnosticoAvisos(); },
   "borrar-todo": function () {
     if (!confirm("Se borrarán tus exámenes, planes y sesiones. ¿Seguro?")) return;

@@ -69,26 +69,35 @@ document.addEventListener("change", function (ev) {
 
 
 // ---------- RECORDATORIOS (Ajustes) ----------
-function tarjetaRecordatorios() {
+// Permiso del móvil: activarlos, o comprobar que llegan
+function permisoAvisosHTML() {
+  const permiso = permisoAvisos();
+  if (permiso === "granted") return '<div class="card row between"><p><b>✓ Avisos activados</b></p><button class="btn-txt" data-act="diagnostico-avisos">Probar</button></div>';
+  if (permiso === "denied") return '<div class="card"><p class="small">Has bloqueado los avisos. Actívalos en los ajustes del navegador para esta página.</p></div>';
+  if (permiso === "no") return '<div class="card"><p class="small">Este navegador no permite avisos.</p></div>';
+  return '<button class="btn" data-act="activar-avisos">Activar avisos de Apix</button>';
+}
+
+function parteAvisos() {
   const c = configAvisos();
   function interruptor(clave, texto) {
-    return '<button class="interruptor ' + (c[clave] ? "on" : "") + '" data-act="cambiar-aviso" data-clave="' + clave + '"><span>' + texto + '</span><i></i></button>';
+    return '<button class="interruptor ' + (c[clave] ? "on" : "") + '" data-act="cambiar-aviso" data-clave="' + clave + '" role="switch" aria-checked="' + !!c[clave] + '"><span>' + texto + '</span><i></i></button>';
   }
-  return '<div class="card stack tight"><h3>Recordatorios</h3>' +
-    '<p class="muted small">Cuándo te avisa Apix de los exámenes, los deberes y tu semana.</p>' +
-    '<div class="dos"><label class="f">El día antes a las<input id="avTarde" type="time" data-cambio="hora-aviso" value="' + c.tarde + '"></label>' +
-    '<label class="f">El mismo día a las<input id="avManana" type="time" data-cambio="hora-aviso" value="' + c.manana + '"></label></div>' +
-    interruptor("tresDias", "Avisar 3 días antes del examen") +
-    interruptor("semana", "Avisar 1 semana antes del examen") +
-    interruptor("resumen", "Resumen de tu semana (domingos a las 20:00)") +
-    interruptor("rachaAviso", "Avisarme si mi racha está en peligro (20:00)") +
-    '<h3 style="margin-top:10px">Horas de silencio</h3>' +
-    interruptor("silencio", "No avisar de noche") +
-    '<div class="dos"><label class="f">Desde<input id="avSilDesde" type="time" data-cambio="hora-silencio" value="' + c.silDesde + '"></label>' +
-    '<label class="f">Hasta<input id="avSilHasta" type="time" data-cambio="hora-silencio" value="' + c.silHasta + '"></label></div>' +
-    interruptor("silencioClases", "No avisar durante las clases de mi horario") +
-    '<p class="muted small">Si un aviso de exámenes o deberes cae en esas horas, te llega al terminar. Los planes y el horario avisan siempre a la hora que pusiste.</p>' +
-    '</div>';
+  return permisoAvisosHTML() +
+    '<div class="card stack tight"><h3>Exámenes y deberes</h3>' +
+      '<div class="dos"><label class="f">El día antes a las<input id="avTarde" type="time" data-cambio="hora-aviso" value="' + c.tarde + '"></label>' +
+      '<label class="f">El mismo día a las<input id="avManana" type="time" data-cambio="hora-aviso" value="' + c.manana + '"></label></div>' +
+      interruptor("tresDias", "También 3 días antes del examen") +
+      interruptor("semana", "También 1 semana antes del examen") + '</div>' +
+    '<div class="card stack tight"><h3>Tu estudio</h3>' +
+      interruptor("resumen", "Resumen de la semana (domingos, 20:00)") +
+      interruptor("rachaAviso", "Si mi racha está en peligro (20:00)") + '</div>' +
+    '<div class="card stack tight"><h3>Horas de silencio</h3>' +
+      interruptor("silencio", "No avisar de noche") +
+      '<div class="dos"><label class="f">Desde<input id="avSilDesde" type="time" data-cambio="hora-silencio" value="' + c.silDesde + '"></label>' +
+      '<label class="f">Hasta<input id="avSilHasta" type="time" data-cambio="hora-silencio" value="' + c.silHasta + '"></label></div>' +
+      interruptor("silencioClases", "No avisar durante mis clases") +
+      '<p class="muted small">Lo de exámenes y deberes te llega al terminar. Los planes y el horario avisan siempre a su hora.</p></div>';
 }
 
 // Al cambiar los ajustes, se vuelven a programar todos los avisos con las horas nuevas
@@ -112,7 +121,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.13.0";
+const VERSION_APP = "5.14.0";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -129,62 +138,113 @@ function ponerTema(tema) {
   document.querySelector('meta[name="theme-color"]').setAttribute("content", oscuro ? "#08080C" : "#F4F3F8");
 }
 
-function hojaAjustes() {
-  let avisos;
-  const permiso = permisoAvisos();
-  if (permiso === "granted") avisos = '<p class="small">✓ Avisos activados</p><div class="dos"><button class="btn-sec" data-act="probar-aviso">Probar aviso</button>' +
-    '<button class="btn-sec" data-act="diagnostico-avisos">Probar con la app cerrada</button></div>';
-  else if (permiso === "denied") avisos = '<p class="muted small">Has bloqueado los avisos. Actívalos en los ajustes del navegador para esta página.</p>';
-  else if (permiso === "no") avisos = '<p class="muted small">Este navegador no permite avisos.</p>';
-  else avisos = '<button class="btn" data-act="activar-avisos">Activar avisos de Apix</button>';
+// ---------- HOJA DE AJUSTES ----------
+// Primero sale una lista. Al tocar una línea se abre solo esa parte, con una flecha para volver.
+let parteAjustes = "";   // "" = la lista
 
-  // Qué estudias
-  const niveles = [["eso", "ESO"], ["bachillerato", "Bachillerato"], ["fp", "FP"], ["todos", "Otro"]].map(function (n) {
-    return '<button class="' + ((estado.nivel || "todos") === n[0] ? "on" : "") + '" data-act="nivel" data-n="' + n[0] + '">' + n[1] + '</button>';
+const PARTES_AJUSTES = {
+  perfil: { titulo: "Perfil", html: partePerfil },
+  asignaturas: { titulo: "Mis asignaturas", html: parteAsignaturas },
+  curso: { titulo: "Mi curso", html: function () { return tarjetaFechasCurso(); } },   // curso.js
+  avisos: { titulo: "Avisos", html: parteAvisos },
+  modo: { titulo: "Modo", html: parteModo },
+  datos: { titulo: "Tus datos", html: parteDatos },
+  instalar: { titulo: "Instalar en el móvil", html: function () { return '<div class="card">' + pasosInstalar() + '</div>'; } }
+};
+
+const NOMBRES_NIVEL = { eso: "ESO", bachillerato: "Bachillerato", fp: "FP", todos: "Otro" };
+const NOMBRES_TEMA = { auto: "Automático", claro: "Claro", oscuro: "Oscuro" };
+
+// Dibujos de cada línea
+const ICONOS_AJUSTES = {
+  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+  asignaturas: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  curso: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  avisos: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+  modo: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  datos: '<path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 16v4h16v-4"/>',
+  instalar: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  rangos: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1 4 3 4M16 6h3c0 3-1 4-3 4M12 13v4M8.5 20h7M12 17v3"/>',
+  opinion: '<path d="M4 5h16v11H11l-4 4v-4H4z"/>',
+  privacidad: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'
+};
+
+function lineaAjustes(icono, texto, valor, destino) {
+  const dentro = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS_AJUSTES[icono] + '</svg>' +
+    '<span class="grow">' + texto + '</span>' + (valor ? '<span class="muted small">' + esc(valor) + '</span>' : '') + '<span class="flecha-lado" aria-hidden="true">›</span>';
+  if (destino) return '<a class="linea-ajustes" ' + destino + '>' + dentro + '</a>';
+  if (icono === "rangos") return '<button class="linea-ajustes" data-act="ver-rangos">' + dentro + '</button>';
+  return '<button class="linea-ajustes" data-act="ajustes" data-parte="' + icono + '">' + dentro + '</button>';
+}
+
+// parte = la que se abre. Sin nada, se vuelve a pintar la que ya estaba
+function hojaAjustes(parte) {
+  if (parte !== undefined) parteAjustes = parte;
+  const p = PARTES_AJUSTES[parteAjustes];
+  if (p) {
+    abrirHoja('<div class="row between"><button class="icon-btn" data-act="ajustes" aria-label="Volver a Ajustes">‹</button><h2 class="grow">' + p.titulo + '</h2>' +
+      '<button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' + p.html());
+    return;
+  }
+  const mias = (estado.misAsignaturas || []).length;
+  const correo = 'href="mailto:apixgymsoporte@gmail.com?subject=' + encodeURIComponent("Opinión sobre Apix Study") + '"';
+  abrirHoja('<div class="row between"><h2>Ajustes</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
+    '<h3 class="grupo-ajustes">Tus estudios</h3><div class="card lineas">' +
+      lineaAjustes("perfil", "Perfil", [estado.nombre, NOMBRES_NIVEL[estado.nivel]].filter(Boolean).join(" · ")) +
+      lineaAjustes("asignaturas", "Mis asignaturas", mias ? String(mias) : "") +
+      lineaAjustes("curso", "Mi curso", cuantasEvaluaciones() + " evaluaciones") + '</div>' +
+    '<h3 class="grupo-ajustes">Preferencias</h3><div class="card lineas">' +
+      lineaAjustes("avisos", "Avisos", permisoAvisos() === "granted" ? "Activados" : "Desactivados") +
+      lineaAjustes("modo", "Modo", NOMBRES_TEMA[temaGuardado()]) +
+      lineaAjustes("datos", "Tus datos", "") +
+      (appInstalada() ? '' : lineaAjustes("instalar", "Instalar en el móvil", "")) + '</div>' +
+    '<h3 class="grupo-ajustes">Ayuda</h3><div class="card lineas">' +
+      lineaAjustes("rangos", "Cómo funcionan los rangos", "") +
+      lineaAjustes("opinion", "Opinar o avisar de un fallo", "", correo) +
+      lineaAjustes("privacidad", "Política de privacidad", "", 'href="privacidad.html" target="_blank" rel="noopener"') + '</div>' +
+    '<p class="muted small" style="text-align:center">Versión ' + VERSION_APP + '</p>');
+}
+
+function partePerfil() {
+  const niveles = Object.keys(NOMBRES_NIVEL).map(function (n) {
+    return '<button class="' + ((estado.nivel || "todos") === n ? "on" : "") + '" data-act="nivel" data-n="' + n + '">' + NOMBRES_NIVEL[n] + '</button>';
   }).join("");
-  const mias = estado.misAsignaturas || [];
-  const listaMias = mias.map(function (a, i) {
+  return '<div class="card stack"><label class="f">Tu nombre<input id="ajNombre" data-cambio="nombre" maxlength="20" placeholder="¿Cómo te llamas?" value="' + esc(estado.nombre || "") + '"></label>' +
+    '<div><p class="label" style="margin-bottom:8px">¿Qué estudias?</p><div class="seg">' + niveles + '</div></div></div>';
+}
+
+function parteAsignaturas() {
+  const lista = (estado.misAsignaturas || []).map(function (a, i) {
     return '<div class="item"><span class="punto-asig" style="background:' + colorAsig(a) + '"></span><span class="name grow">' + esc(a) + '</span>' +
-      '<button class="icon-btn mini" data-act="borrar-mi-asig" data-i="' + i + '" aria-label="Quitar">×</button></div>';
+      '<button class="icon-btn mini" data-act="borrar-mi-asig" data-i="' + i + '" aria-label="Quitar ' + esc(a) + '">×</button></div>';
   }).join("");
   let ayuda = "Además de estas, verás las de ESO y Bachillerato.";
   if (estado.nivel === "eso") ayuda = "Además de estas, verás las de la ESO.";
   if (estado.nivel === "bachillerato") ayuda = "Además de estas, verás las de Bachillerato.";
   if (estado.nivel === "fp") ayuda = "En FP solo verás las que añadas aquí (los módulos de tu ciclo).";
-
-  abrirHoja('<div class="row between"><h2>Ajustes</h2><button class="btn-txt" data-act="cerrar-hoja">Cerrar</button></div>' +
-    '<div class="card stack tight"><h3>Tu nombre</h3><input id="ajNombre" data-cambio="nombre" maxlength="20" placeholder="¿Cómo te llamas?" value="' + esc(estado.nombre || "") + '"></div>' +
-    '<div class="card stack tight"><h3>¿Qué estudias?</h3><div class="seg">' + niveles + '</div></div>' +
-    '<div class="card stack tight"><h3>Mis asignaturas</h3>' +
-      '<p class="muted small">' + ayuda + '</p>' +
-      (listaMias ? '<div class="list">' + listaMias + '</div>' : '') +
-      '<div class="row"><input id="nuevaAsig" class="grow" placeholder="' + (estado.nivel === "fp" ? "Ej: Redes Locales" : "Ej: Robótica") + '" maxlength="40">' +
-      '<button class="btn auto" data-act="anadir-mi-asig">Añadir</button></div>' +
-      '<p class="err" id="asigErr"></p></div>' +
-    '<div class="card stack tight"><h3>Apariencia</h3>' +
-      '<div class="seg">' +
-        ['auto', 'claro', 'oscuro'].map(function (t) {
-          const texto = { auto: "Automático", claro: "☀️ Claro", oscuro: "🌙 Oscuro" }[t];
-          return '<button class="' + (temaGuardado() === t ? "on" : "") + '" data-act="tema" data-tema="' + t + '">' + texto + '</button>';
-        }).join("") +
-      '</div><p class="muted small">Automático usa el mismo modo que tu móvil.</p></div>' +
-    tarjetaRecordatorios() +
-    tarjetaFechasCurso() +   // curso.js
-    '<div class="card stack tight"><h3>Avisos</h3><p class="muted small">Apix te avisará cuando llegue la hora de empezar a estudiar.</p>' + avisos + '</div>' +
-    // Cómo instalarla: solo sale si aún la usas desde el navegador
-    (appInstalada() ? '' : '<div class="card stack tight"><h3>Instalar en el móvil</h3>' + pasosInstalar() + '</div>') +
-    '<div class="card stack tight"><h3>Tus datos</h3><p class="muted small">Se guardan solo en este móvil. Haz una copia de vez en cuando por si lo cambias o se borra.</p>' +
-      '<p class="small">' + ((estado.copia || {}).ultima ? "💾 Última copia: " + fechaLarga(estado.copia.ultima) : "⚠️ Aún no has hecho ninguna copia") + '</p>' +
-      '<button class="interruptor ' + ((estado.copia || {}).noRecordar ? "" : "on") + '" data-act="copia-recordar"><span>Recordarme hacer copia cada mes</span><i></i></button>' +
-      '<div class="dos"><button class="btn-sec" data-act="exportar">💾 Guardar copia</button>' +
-      '<button class="btn-sec" data-act="importar">📂 Recuperar copia</button></div>' +
-      '<input type="file" id="archivoCopia" accept=".json,application/json" hidden>' +
-      '<button class="btn-sec btn-danger" data-act="borrar-todo">Borrar todos los datos</button></div>' +
-    '<a class="btn-sec full" href="mailto:apixgymsoporte@gmail.com?subject=' + encodeURIComponent("Opinión sobre Apix Study") + '" style="text-align:center;text-decoration:none">💬 Enviar opinión o avisar de un fallo</a>' +
-    '<a class="btn-txt" href="privacidad.html" target="_blank" rel="noopener" style="text-align:center">🛡️ Política de privacidad</a>' +
-    '<p class="muted small" style="text-align:center">Versión ' + VERSION_APP + '</p>');
+  return '<div class="card stack tight"><p class="muted small">' + ayuda + '</p>' +
+    '<div class="row"><input id="nuevaAsig" class="grow" aria-label="Nueva asignatura" placeholder="' + (estado.nivel === "fp" ? "Ej: Redes Locales" : "Ej: Robótica") + '" maxlength="40">' +
+    '<button class="btn auto" data-act="anadir-mi-asig">Añadir</button></div>' +
+    '<p class="err" id="asigErr"></p>' +
+    (lista ? '<div class="list">' + lista + '</div>' : '') + '</div>';
 }
 
+function parteModo() {
+  return '<div class="card stack tight"><div class="seg">' + Object.keys(NOMBRES_TEMA).map(function (t) {
+      return '<button class="' + (temaGuardado() === t ? "on" : "") + '" data-act="tema" data-tema="' + t + '">' + NOMBRES_TEMA[t] + '</button>';
+    }).join("") + '</div><p class="muted small">Automático usa el mismo modo que tu móvil.</p></div>';
+}
+
+function parteDatos() {
+  const copia = estado.copia || {};
+  return '<div class="card stack tight"><p class="muted small">Se guardan solo en este móvil. Haz una copia de vez en cuando por si lo cambias o se borra.</p>' +
+      '<p class="small">' + (copia.ultima ? "💾 Última copia: " + fechaLarga(copia.ultima) : "⚠️ Aún no has hecho ninguna copia") + '</p>' +
+      '<div class="dos"><button class="btn-sec" data-act="exportar">Guardar copia</button>' +
+      '<button class="btn-sec" data-act="importar">Recuperar copia</button></div>' +
+      '<input type="file" id="archivoCopia" accept=".json,application/json" hidden>' +
+      '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Recordármelo cada mes</span><i></i></button></div>' +
+    '<button class="btn-sec btn-danger full" data-act="borrar-todo">Borrar todos los datos</button>';
+}
 
 // Pasos para instalar la app en Android
 function pasosInstalar() {

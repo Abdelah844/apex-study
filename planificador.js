@@ -449,7 +449,7 @@ const CONSEJOS = [
     usado: function () { return (estado.horario || []).length > 0; } },
   { id: "compartir", texto: "Pasa tus tarjetas a un compañero con el botón 📤 de cada asignatura.", boton: "Ver tarjetas", act: "ir-tarjetas",
     usado: function () { return !!estado.compartido || !(estado.tarjetas || []).length; } },
-  { id: "silencio", texto: "En Ajustes puedes poner horas de silencio para que no te avise de noche ni en clase.", boton: "Ajustes", act: "ajustes",
+  { id: "silencio", texto: "En Ajustes puedes poner horas de silencio para que no te avise de noche ni en clase.", boton: "Ajustes", act: "ajustes", parte: "avisos",
     usado: function () { return false; } }
 ];
 
@@ -507,7 +507,7 @@ const ACCIONES_PLANIFICADOR = {
   "consejo-probar": function () {
     const c = cerrarConsejo();
     pintar();
-    if (c && ACCIONES[c.act]) ACCIONES[c.act]({ dataset: {} });
+    if (c && ACCIONES[c.act]) ACCIONES[c.act]({ dataset: { parte: c.parte } });
   },
   "plan-examen-min": function (b) {
     planExamen.min = Number(b.dataset.min);
