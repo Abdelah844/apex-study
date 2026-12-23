@@ -385,6 +385,7 @@ function hojaBloque(id, tipo) {
     '<button class="interruptor' + (avisarElegido ? ' on' : '') + '" data-act="avisar-bloque" id="blAvisar">Avisarme al empezar<i></i></button>' +
     '<p class="err" id="blErr"></p>' +
     '<button class="btn" data-act="guardar-bloque" data-id="' + (b ? b.id : "") + '">' + (b ? "Guardar" : "Añadir") + '</button>' +
+    (b ? '' : '<button class="btn-sec full" data-act="guardar-y-otra">Añadir y poner otra</button>') +
     (b ? '<button class="btn-sec btn-danger full" data-act="borrar-bloque" data-id="' + b.id + '">Borrar</button>' : ''));
 }
 
@@ -403,7 +404,8 @@ document.addEventListener("change", function (ev) {
   if (ev.target.id === "blFin") ajustarFin("fin");
 });
 
-function guardarBloque(id) {
+// seguir = no cerrar, para poner otra a continuación
+function guardarBloque(id, seguir) {
   const titulo = $("blTitulo").value.trim() || TIPOS[tipoElegido].nombre;   // sin nombre: "Deporte", "Academia"…
   const inicio = $("blInicio").value, fin = $("blFin").value;
   const dias = [];
@@ -431,7 +433,14 @@ function guardarBloque(id) {
   }
   for (const b of cambiados) programarAvisosBloque(b);
   diaHorario = cambiados[0].dia;
-  guardar(); cerrarHoja();
+  guardar();
+  if (seguir) {   // mismos días, y empieza cuando acaba la que acabas de poner
+    $("blTitulo").value = "";
+    $("blErr").textContent = "";
+    $("blInicio").value = fin;
+    ajustarFin("inicio");
+    $("blTitulo").focus();
+  } else cerrarHoja();
   // Si choca con otra cosa del horario, avisamos (pero se guarda igual)
   const choque = buscarChoque(titulo, inicio, fin);
   if (choque) toast("⚠️ Ojo: coincide con «" + choque.titulo + "» (" + DIAS[choque.dia] + ")");
@@ -491,6 +500,7 @@ const ACCIONES_HORARIO = {
     avisarElegido = tipoElegido === "estudio";   // el aviso que le toca por defecto
     $("blAvisar").classList.toggle("on", avisarElegido);
   },
+  "guardar-y-otra": function () { guardarBloque("", true); },
   "dura-bloque": function (b) {
     duraElegida = Number(b.dataset.min);
     ajustarFin("dura");

@@ -179,8 +179,8 @@ function abrirCreador(editando) {
   const reloj = function (id, que) { return '<input type="time" id="' + id + '" data-que="' + que + '" aria-label="' + (que === "inicio" ? "Empieza" : "Acaba") + '">'; };
   mostrarCapa('<div class="creador" id="creTodo">' +
     '<div class="creador-tabla" id="creTabla"></div>' +
-    '<div class="creador-nueva" id="creNueva" hidden><input class="grow" id="reOtra" maxlength="40" placeholder="Nombre de la asignatura" aria-label="Nombre de la asignatura" autocomplete="off">' +
-    '<button class="btn auto" data-act="poner-otra">Poner</button><button class="icon-btn" data-act="salir-rellenar" aria-label="Cancelar">✕</button></div>' +
+    '<div class="creador-nueva" id="creNueva" hidden><input class="grow" id="reOtra" maxlength="200" placeholder="Física, Latín…" aria-label="Nombre de la asignatura" autocomplete="off">' +
+    '<button class="btn auto" data-act="poner-otra">Añadir</button><button class="btn-sec" data-act="salir-rellenar">Hecho</button></div>' +
     '<div class="creador-panel"><div class="creador-cuando" id="creCuando"><b id="creDia" aria-live="polite"></b>' + reloj("creInicio", "inicio") + '<span>a</span>' + reloj("creFin", "fin") + '</div>' +
     '<div class="creador-piezas" id="crePiezas"></div></div>' +
     '<div class="creador-pie" id="crePie"></div></div>');
@@ -442,7 +442,7 @@ const ACCIONES_CREAR = {
     creador.escribiendo = false;
     pintarCreador();
   },
-  "poner-asig": function (b) { ponerEnHueco(b.dataset.a); vibrar(8); pintarCreador(); },
+  "poner-asig": function (b) { creador.escribiendo = false; ponerEnHueco(b.dataset.a); vibrar(8); pintarCreador(); },
   "poner-hueco": function () { ponerEnHueco(SIN_CLASE); vibrar(8); pintarCreador(); },
   "otra-asig": function () {
     creador.escribiendo = true;
@@ -450,20 +450,20 @@ const ACCIONES_CREAR = {
     $("reOtra").value = "";
     $("reOtra").focus();
   },
+  // Añade una o varias (separadas por comas) y la caja sigue abierta para escribir más
   "poner-otra": function () {
-    const nombre = $("reOtra").value.trim();
-    if (!nombre) { $("reOtra").focus(); return; }
-    // Si ya la tenías (aunque la escribas en minúsculas), es la misma
-    let pieza = creador.piezas.find(function (a) { return a.toLowerCase() === nombre.toLowerCase(); });
-    if (!pieza) {
-      pieza = nombre;
+    for (const trozo of $("reOtra").value.split(",")) {
+      const nombre = trozo.trim();
+      // Si ya la tenías (aunque la escribas en minúsculas), es la misma
+      const repetida = creador.piezas.some(function (a) { return a.toLowerCase() === nombre.toLowerCase(); });
+      if (!nombre || repetida || esPalabraTodas(nombre)) continue;
       creador.piezas.push(nombre);
       anadirMiAsignatura(nombre);
-      repartirColores(creador.piezas);
     }
-    creador.escribiendo = false;
-    ponerEnHueco(pieza);
+    repartirColores(creador.piezas);
     pintarCreador();
+    $("reOtra").value = "";
+    $("reOtra").focus();
   },
   "deshacer-casilla": function () { deshacer(); pintarCreador(); },
   "terminar-rellenar": function () {
