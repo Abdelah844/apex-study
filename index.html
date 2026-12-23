@@ -276,20 +276,18 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .pausa { margin-left: 52px; font-size: .78rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .pausa::after { content: ""; flex: 1; border-top: 2px dashed var(--line); }
 /* La semana */
-.semana { display: grid; gap: 4px; grid-template-columns: 38px repeat(10, minmax(0, 1fr)); }
+.semana { display: grid; gap: 4px; grid-template-columns: 38px repeat(5, minmax(0, 1fr)); }
 .semana-dia { min-height: 40px; border-radius: 12px; font-weight: 800; color: var(--muted); }
 .semana-dia.hoy { background: var(--accent); color: var(--on-accent); }
-.semana-hora { grid-column: 1; align-self: center; text-align: right; padding-right: 4px; font-size: .75rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-.semana-celda { position: relative; min-width: 0; border-radius: 10px; background: var(--k); color: #17131F; font-weight: 700; font-size: clamp(.6rem, 3vw, .85rem); line-height: 1.2; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.semana-celda.corta { background: var(--surface2); color: var(--muted); font-size: clamp(.6rem, 2.9vw, .75rem); }
+.semana-hora { grid-column: 1; align-self: center; text-align: right; padding-right: 4px; font-size: .75rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.semana-hora b, .semana-hora span { display: block; }
+.semana-hora span { color: var(--muted); }
+.semana-raya { grid-column: 1 / -1; align-self: center; width: 100%; margin: 6px 0; border: 0; border-top: 2px solid var(--line); }
+.semana-celda { position: relative; min-height: 50px; min-width: 0; border-radius: 10px; background: var(--k); color: #17131F; font-weight: 700; font-size: clamp(.6rem, 3vw, .85rem); line-height: 1.2; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.semana-celda.corta { min-height: 38px; background: var(--surface2); color: var(--muted); font-size: clamp(.6rem, 2.9vw, .75rem); }
 .semana-celda i { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #17131F; color: #fff; font-style: normal; font-size: .6rem; line-height: 14px; }
 .semana-celda i:not(:empty) { width: 14px; height: 14px; }
 .semana-celda.ahora { box-shadow: 0 0 0 3px var(--fg); }
-/* Cuando dos cosas coinciden cada una ocupa media columna: el nombre va de lado */
-.semana-celda.izquierda, .semana-celda.derecha { font-size: .66rem; }
-.semana-celda.izquierda span, .semana-celda.derecha span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
-.semana-fin-titulo { grid-column: 1 / -1; text-align: center; padding: 8px 0 0; font-size: .85rem; font-weight: 700; color: var(--muted); }
-.semana-fin { display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--accent); font-size: .92rem; font-variant-numeric: tabular-nums; }
 .finde { display: flex; flex-direction: column; gap: 8px; }
 .finde-cosa { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border-radius: 12px; background: var(--k); color: #17131F; text-align: left; }
 .finde-cosa span { flex: none; font-size: .85rem; font-variant-numeric: tabular-nums; }

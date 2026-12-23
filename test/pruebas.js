@@ -430,14 +430,19 @@ prueba("Horario", "«Sales a las» sale una vez, después de la última clase", 
   estado.horario = estado.horario.slice(0, 1);
   igual(diaHTML().match(/Sales a las [\d:]+/g), ["Sales a las 12:25"], "solo con clases");
 });
-prueba("Horario", "la hora a la que terminas todo, sea clase o actividad", function () {
-  estado.horario = [clasePrueba("a", "Som", 0, "08:30", "14:15"), { id: "g", titulo: "Gimnasio", tipo: "deporte", dia: 0, inicio: "15:00", fin: "16:30" }, clasePrueba("b", "Som", 2, "08:30", "14:15"), { id: "e", titulo: "Estudio", tipo: "estudio", dia: 2, inicio: "12:00", fin: "14:00" }];
-  igual([terminasEl(0), terminasEl(2), terminasEl(4)], ["16:30", "14:15", ""]);
+prueba("Horario", "la semana tiene una fila por hora: primero las clases y luego las actividades", function () {
+  const act = function (id, titulo, dia, inicio, fin) { return { id: id, titulo: titulo, tipo: "otro", dia: dia, inicio: inicio, fin: fin }; };
+  estado.horario = [clasePrueba("a", "Som", 0, "08:30", "09:20"), clasePrueba("b", "Web", 0, "09:20", "10:15"), clasePrueba("c", "Redes", 1, "08:30", "10:15"),
+    act("g", "Gimnasio", 0, "15:00", "16:30"), act("h", "Gimnasio", 1, "15:00", "16:30"), act("e", "Estudio", 0, "09:00", "10:00"), act("d", "Desayuno", 0, "07:30", "08:00")];
+  const f = filasSemana();
+  igual(f.map(function (x) { return x.inicio + "-" + x.fin; }), ["07:30-08:00", "08:30-09:20", "09:20-10:15", "09:00-10:00", "15:00-16:30"]);
+  igual(f[1].celdas.map(function (c) { return c.bloque.id + c.dia + c.alto; }), ["a01", "c12"], "la clase larga ocupa dos filas");
+  igual(f[4].celdas.map(function (c) { return c.bloque.id; }), ["g", "h"], "la misma hora comparte fila");
 });
-prueba("Horario", "si dos cosas coinciden, van una al lado de la otra", function () {
-  const b = function (id, inicio, fin) { return { id: id, inicio: inicio, fin: fin }; };
-  const c = ponerEnCarriles([b("a", "15:00", "16:30"), b("b", "16:00", "17:00"), b("c", "16:30", "18:30"), b("d", "19:00", "19:15")]);
-  igual(c.map(function (x) { return x.carril; }), ["izquierda", "derecha", "izquierda", "entero"]);
+prueba("Horario", "dos actividades el mismo día a la misma hora van en filas distintas", function () {
+  const act = function (id) { return { id: id, titulo: id, tipo: "otro", dia: 0, inicio: "15:00", fin: "16:00" }; };
+  estado.horario = [act("a"), act("b")];
+  igual(filasSemana().map(function (x) { return x.celdas.length; }), [1, 1]);
 });
 prueba("Horario", "la próxima clase de cada asignatura", function () {
   const pasado = (diaDeHoy() + 2) % 7;

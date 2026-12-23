@@ -253,72 +253,81 @@ function diaHTML() {
 }
 
 // ---------- La semana ----------
-// La hora a la que acabas lo último de ese día, sea clase o actividad
-function terminasEl(d) {
-  return bloquesDelDia(d).reduce(function (tarde, b) { return b.fin > tarde ? b.fin : tarde; }, "");
+// Las filas de la tabla, de lunes a viernes. Cada fila es una hora: cuándo empieza y cuándo acaba.
+// Las clases van seguidas y las actividades en sus propias filas, así nada se pisa aunque coincida
+function filasSemana() {
+  const dias = [0, 1, 2, 3, 4];
+  const esClase = function (b) { return b.tipo === "clase"; };
+  const todos = dias.map(bloquesDelDia).flat();
+  const clases = [];
+  for (const b of todos.filter(esClase)) {
+    if (!clases.some(function (f) { return f.inicio === b.inicio && f.fin === b.fin; })) clases.push({ inicio: b.inicio, fin: b.fin, clase: true, celdas: [] });
+  }
+  // Una clase de dos horas no tiene fila propia si ya están las dos horas sueltas
+  const filas = clases.filter(function (f) {
+    const empieza = clases.some(function (x) { return x.inicio === f.inicio && x.fin < f.fin; });
+    const acaba = clases.some(function (x) { return x.fin === f.fin && x.inicio > f.inicio; });
+    return !(empieza && acaba);
+  }).sort(porHora);
+  const actividades = [];
+  const ponerAparte = function (b, dia) {
+    let fila = actividades.find(function (f) {
+      return f.inicio === b.inicio && f.fin === b.fin && !f.celdas.some(function (c) { return c.dia === dia; });
+    });
+    if (!fila) { fila = { inicio: b.inicio, fin: b.fin, clase: false, celdas: [] }; actividades.push(fila); }
+    fila.celdas.push({ bloque: b, dia: dia, alto: 1 });
+  };
+  for (const dia of dias) {
+    let libre = 0;   // la primera fila que queda libre ese día
+    for (const b of juntarSeguidas(bloquesDelDia(dia).filter(esClase))) {
+      const exacta = filas.findIndex(function (f) { return f.inicio === b.inicio && f.fin === b.fin; });
+      const primera = exacta >= 0 ? exacta : filas.findIndex(function (f) { return f.inicio === b.inicio; });
+      const ultima = exacta >= 0 ? exacta : filas.map(function (f) { return f.fin; }).lastIndexOf(b.fin);
+      if (primera < libre || ultima < primera) { ponerAparte(b, dia); continue; }
+      filas[primera].celdas.push({ bloque: b, dia: dia, alto: ultima - primera + 1 });
+      libre = ultima + 1;
+    }
+    for (const b of bloquesDelDia(dia)) if (!esClase(b)) ponerAparte(b, dia);
+  }
+  actividades.sort(porHora);
+  // Lo que acaba antes de entrar a clase va arriba; lo demás, debajo
+  const antes = actividades.filter(function (f) { return filas.length && f.fin <= filas[0].inicio; });
+  const despues = actividades.filter(function (f) { return !antes.includes(f); });
+  return antes.concat(filas, despues);
 }
 
-// Si dos cosas coinciden a la misma hora, se reparten el ancho: una a la izquierda y otra a la derecha
-function ponerEnCarriles(bloques) {
-  let libreIzquierda = "";   // hasta qué hora está ocupada la izquierda
-  return bloques.map(function (b) {
-    const coincide = bloques.some(function (x) { return x !== b && x.inicio < b.fin && b.inicio < x.fin; });
-    let carril = "entero";
-    if (coincide) carril = b.inicio >= libreIzquierda ? "izquierda" : "derecha";
-    if (carril !== "derecha") libreIzquierda = b.fin;
-    return Object.assign({}, b, { carril: carril });
-  });
-}
+function porHora(a, b) { return (a.inicio + a.fin) < (b.inicio + b.fin) ? -1 : 1; }
 
 function semanaHTML() {
-  const dias = [0, 1, 2, 3, 4].map(function (d) { return ponerEnCarriles(juntarSeguidas(bloquesDelDia(d))); });
-  const todos = dias.flat();
-  // Una fila cada vez que algo empieza o acaba. Los ratos sin nada se quedan en una rayita
-  const cortes = [];
-  for (const b of bloquesDelDia(0).concat(bloquesDelDia(1), bloquesDelDia(2), bloquesDelDia(3), bloquesDelDia(4))) {
-    for (const hora of [b.inicio, b.fin]) if (!cortes.includes(hora)) cortes.push(hora);
-  }
-  cortes.sort();
-  const altos = ["40px"];
+  const filas = filasSemana();
   let html = '<span></span>';
   for (let d = 0; d < 5; d++) {
-    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" style="grid-column:' + (d * 2 + 2) + ' / span 2" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS[d].slice(0, 3) + '</button>';
+    html += '<button class="semana-dia' + (fechaDelDia(d) === hoy() ? ' hoy' : '') + '" data-act="ir-dia" data-d="' + d + '" aria-label="Ver el ' + DIAS[d].toLowerCase() + '">' + DIAS[d].slice(0, 3) + '</button>';
   }
-  cortes.slice(0, -1).forEach(function (hora, i) {
-    const minutos = aMinutos(cortes[i + 1]) - aMinutos(hora);
-    const hayAlgo = todos.some(function (b) { return b.inicio <= hora && b.fin > hora; });
-    altos.push(hayAlgo ? Math.max(20, Math.min(60, Math.round(minutos * 0.95))) + "px" : "8px");
-    if (todos.some(function (b) { return b.inicio === hora; })) html += '<span class="semana-hora" style="grid-row:' + (i + 2) + '">' + horaCorta(hora) + '</span>';
+  let linea = 2;   // la línea 1 son los días
+  filas.forEach(function (f, i) {
+    // Una raya separa las clases de las actividades
+    if (i > 0 && filas[i - 1].clase !== f.clase) { html += '<hr class="semana-raya" style="grid-row:' + linea + '">'; linea++; }
+    html += '<p class="semana-hora" style="grid-row:' + linea + '"><b>' + horaCorta(f.inicio) + '</b><span>' + horaCorta(f.fin) + '</span></p>';
+    for (const c of f.celdas) html += celdaSemana(c, linea);
+    linea++;
   });
-  dias.forEach(function (bloques, d) {
-    for (const b of bloques) html += celdaSemana(b, d, cortes);
-  });
-  // La última fila: a qué hora terminas
-  const ultima = cortes.length + 1;
-  html += '<p class="semana-fin-titulo" style="grid-row:' + ultima + '">Terminas a las</p>';
-  altos.push("auto", "36px");
-  for (let d = 0; d < 5; d++) {
-    html += '<b class="semana-fin" style="grid-row:' + (ultima + 1) + ';grid-column:' + (d * 2 + 2) + ' / span 2">' + (terminasEl(d) ? horaCorta(terminasEl(d)) : '–') + '</b>';
-  }
-  return cabeceraHorario("Horario", "Tu semana") +
-    (todos.length ? '<div class="semana" style="grid-template-rows:' + altos.join(" ") + '">' + html + '</div>' : '') + finDeSemanaHTML();
+  return cabeceraHorario("Horario", "Tu semana") + (filas.length ? '<div class="semana">' + html + '</div>' : '') + finDeSemanaHTML();
 }
 
-function celdaSemana(b, d, cortes) {
-  const f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(d));
+function celdaSemana(c, linea) {
+  const b = c.bloque, f = fichaBloque(b), marca = marcaClase(b, fechaDelDia(c.dia));
   const recreo = b.tipo === "clase" && aMinutos(b.fin) - aMinutos(b.inicio) < 45;   // en gris
-  // Cada día tiene dos columnas, para cuando coinciden dos cosas
-  const columna = d * 2 + (b.carril === "derecha" ? 3 : 2);
-  return '<button class="semana-celda ' + b.carril + (recreo ? ' corta' : '') + (fechaDelDia(d) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '"' +
-    ' aria-label="' + DIAS[d] + ', de ' + horaCorta(b.inicio) + ' a ' + horaCorta(b.fin) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
-    ' style="--k:' + f.color + ';grid-column:' + columna + ' / span ' + (b.carril === "entero" ? 2 : 1) + ';grid-row:' + (cortes.indexOf(b.inicio) + 2) + ' / ' + (cortes.indexOf(b.fin) + 2) + '">' +
+  return '<button class="semana-celda' + (recreo ? ' corta' : '') + (fechaDelDia(c.dia) === hoy() && esAhora(b) ? ' ahora' : '') + '" data-act="ver-bloque" data-id="' + b.id + '"' +
+    ' aria-label="' + DIAS[c.dia] + ', de ' + horaCorta(b.inicio) + ' a ' + horaCorta(b.fin) + ', ' + esc(b.titulo) + (marca ? ', ' + marca.toLowerCase() : '') + '"' +
+    ' style="--k:' + f.color + ';grid-column:' + (c.dia + 2) + ';grid-row:' + linea + ' / span ' + c.alto + '">' +
     '<span>' + esc(b.tipo === "clase" ? f.corto : nombreCorto(b.titulo)) + '</span>' + (marca ? '<i>' + (marca === "Examen" ? "!" : "") + '</i>' : '') + '</button>';
 }
 
 // El sábado y el domingo van aparte, para que los nombres de la tabla no salgan cortados
 function finDeSemanaHTML() {
   return [5, 6].filter(function (d) { return bloquesDelDia(d).length; }).map(function (d) {
-    return '<div class="card finde"><div class="row between"><h2>' + DIAS[d] + '</h2><p class="muted">Terminas a las <b>' + horaCorta(terminasEl(d)) + '</b></p></div>' +
+    return '<div class="card finde"><h2>' + DIAS[d] + '</h2>' +
       bloquesDelDia(d).map(function (b) {
         return '<button class="finde-cosa" style="--k:' + fichaBloque(b).color + '" data-act="ver-bloque" data-id="' + b.id + '"><b>' + esc(b.titulo) + '</b><span>' + horaCorta(b.inicio) + ' – ' + horaCorta(b.fin) + '</span></button>';
       }).join("") + '</div>';
