@@ -366,8 +366,6 @@ function hojaBloque(id, tipo) {
   tipoElegido = b ? b.tipo : tipo || "deporte";
   avisarElegido = b ? avisaBloque(b) : tipoElegido === "estudio";
   duraElegida = b ? aMinutos(b.fin) - aMinutos(b.inicio) : 60;
-  const duraciones = DURACIONES.slice();
-  if (!duraciones.some(function (d) { return d[0] === duraElegida; })) duraciones.push([duraElegida, duracionTexto(b)]);
   const tipos = ["deporte", "academia", "musica", "estudio", "otro"];
   if (!tipos.includes(tipoElegido)) tipos.push(tipoElegido);
 
@@ -379,8 +377,9 @@ function hojaBloque(id, tipo) {
     '<div><p class="label" style="margin-bottom:8px">Días</p><div class="dias-chips">' + DIAS_CORTOS.map(function (l, d) {
       return '<button class="dia-chip' + (b && b.dia === d ? ' on' : '') + '" data-act="marcar-dia" data-d="' + d + '" aria-label="' + DIAS[d] + '">' + l + '</button>';
     }).join("") + '</div></div>' +
-    '<label class="f">Empieza<input id="blInicio" type="time" value="' + (b ? b.inicio : "17:00") + '"></label>' +
-    '<div><p class="label" style="margin-bottom:8px">Dura</p><div class="chips">' + duraciones.map(function (d) {
+    '<div class="dos"><label class="f">Empieza<input id="blInicio" type="time" value="' + (b ? b.inicio : "17:00") + '"></label>' +
+    '<label class="f">Acaba<input id="blFin" type="time" value="' + (b ? b.fin : "18:00") + '"></label></div>' +
+    '<div><p class="label" style="margin-bottom:8px">Dura</p><div class="chips">' + DURACIONES.map(function (d) {
       return '<button class="chip' + (d[0] === duraElegida ? ' on' : '') + '" data-act="dura-bloque" data-min="' + d[0] + '">' + d[1] + '</button>';
     }).join("") + '</div></div>' +
     '<button class="interruptor' + (avisarElegido ? ' on' : '') + '" data-act="avisar-bloque" id="blAvisar">Avisarme al empezar<i></i></button>' +
@@ -389,15 +388,30 @@ function hojaBloque(id, tipo) {
     (b ? '<button class="btn-sec btn-danger full" data-act="borrar-bloque" data-id="' + b.id + '">Borrar</button>' : ''));
 }
 
+// "Acaba" y "Dura" dicen lo mismo: al cambiar una hora o la duración, se pone de acuerdo lo demás
+function ajustarFin(que) {
+  const inicio = $("blInicio").value, fin = $("blFin").value;
+  if (!inicio) return;
+  if (que === "fin" || duraElegida <= 0) {
+    if (fin) duraElegida = aMinutos(fin) - aMinutos(inicio);
+  } else $("blFin").value = horaGuardada(Math.min(1439, aMinutos(inicio) + duraElegida));
+  document.querySelectorAll('[data-act="dura-bloque"]').forEach(function (c) { c.classList.toggle("on", Number(c.dataset.min) === duraElegida); });
+}
+
+document.addEventListener("change", function (ev) {
+  if (ev.target.id === "blInicio") ajustarFin("inicio");
+  if (ev.target.id === "blFin") ajustarFin("fin");
+});
+
 function guardarBloque(id) {
   const titulo = $("blTitulo").value.trim() || TIPOS[tipoElegido].nombre;   // sin nombre: "Deporte", "Academia"…
-  const inicio = $("blInicio").value;
+  const inicio = $("blInicio").value, fin = $("blFin").value;
   const dias = [];
   document.querySelectorAll('[data-act="marcar-dia"].on').forEach(function (c) { dias.push(Number(c.dataset.d)); });
   if (!dias.length) { $("blErr").textContent = "Marca al menos un día."; return; }
   if (!inicio) { $("blErr").textContent = "Pon a qué hora empieza."; return; }
-  const finMin = Math.min(23 * 60 + 59, aMinutos(inicio) + duraElegida);
-  const fin = String(Math.floor(finMin / 60)).padStart(2, "0") + ":" + String(finMin % 60).padStart(2, "0");
+  if (!fin) { $("blErr").textContent = "Pon a qué hora acaba."; return; }
+  if (fin <= inicio) { $("blErr").textContent = "Tiene que acabar después de empezar."; return; }
 
   estado.horario = estado.horario || [];
   const cambiados = [];
@@ -479,7 +493,7 @@ const ACCIONES_HORARIO = {
   },
   "dura-bloque": function (b) {
     duraElegida = Number(b.dataset.min);
-    document.querySelectorAll('[data-act="dura-bloque"]').forEach(function (c) { c.classList.toggle("on", c === b); });
+    ajustarFin("dura");
   },
   "avisar-bloque": function (b) { avisarElegido = !avisarElegido; b.classList.toggle("on", avisarElegido); },
   "marcar-dia": function (b) { b.classList.toggle("on"); },
