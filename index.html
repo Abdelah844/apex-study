@@ -172,6 +172,19 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .dia-caja.hora b { font-size: 1.02rem; line-height: 1.2; }
 .dia-caja span { font-size: .65rem; text-transform: uppercase; font-weight: 800; color: var(--muted); }
 .dia-caja[style] span { color: inherit; }
+/* Apix Profe */
+.clase-profe { width: 100%; }
+.pizarra { background: #1F4D3D; border: 9px solid #A8713F; border-radius: 14px; padding: 18px 14px 46px; color: #F3FBF6; text-align: center; min-height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.pizarra span { font-weight: 700; color: #BFE3D2; font-size: .88rem; }
+.pizarra b { font-size: 1.45rem; line-height: 1.25; overflow-wrap: anywhere; }
+.aula { display: flex; align-items: flex-end; gap: 10px; margin-top: -34px; text-align: left; }
+.aula p { padding-bottom: 20px; font-weight: 600; line-height: 1.4; }
+.apix.profe { width: 150px; height: 150px; }
+.motivo-clase { text-align: center; font-weight: 600; font-size: .92rem; }
+.respuesta-clase { width: 100%; }
+.respuesta-clase p + p { font-size: 1.3rem; font-weight: 800; margin-top: 4px; overflow-wrap: anywhere; }
+.elegir-clase { display: flex; flex-wrap: wrap; gap: 8px; }
+.elegir-clase button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 700; color: #17131F; }
 /* Agenda */
 .dia-planes .name { white-space: normal; }   /* se leen enteros */
 .cuando { font-weight: 800; }
@@ -551,6 +564,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="recuperaciones.js"></script>
 <script src="boletin.js"></script>
 <script src="pau.js"></script>
+<script src="profe.js"></script>
 <script src="lector.js"></script>
 <script src="apuntes.js"></script>
 <script src="app.js"></script>

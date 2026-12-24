@@ -12,7 +12,7 @@
 // Días que espera cada caja antes de volver a preguntarte
 const DIAS_CAJA = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
 
-let vistaEstudiar = "sesion";   // "sesion" o "tarjetas"
+let vistaEstudiar = "sesion";   // "sesion", "tarjetas", "profe" o "pau"
 let repaso = null;              // el repaso en marcha: { cola, hechas, sabidas, falladas, inicio, titulo }
 let asigVerTarjetas = null;     // asignatura cuya lista de tarjetas se está viendo
 

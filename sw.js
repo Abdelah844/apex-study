@@ -9,7 +9,7 @@
 const VERSION = "apex-study-5.15.0";
 
 const ARCHIVOS = [
-  "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
+  "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
   "./mascota.js", "./asignaturas.js", "./horario.js", "./crear-horario.js", "./deberes.js", "./notas.js", "./tarjetas.js", "./sonidos.js", "./bienvenida.js",
   "./iconos/icono-192.png", "./iconos/icono-512.png",
   "./manrope.woff", "./chakra-petch-medium.woff", "./chakra-petch-semibold.woff", "./chakra-petch-bold.woff"

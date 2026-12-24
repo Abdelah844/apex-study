@@ -157,12 +157,17 @@ function pintarInicio() {
 // ===== Pestaña ESTUDIAR =====
 function pintarEstudiar() {
   const paraHoy = tarjetasParaHoy(null).length;
-  const seg = '<div class="seg">' +
-    '<button class="' + (vistaEstudiar === "sesion" ? "on" : "") + '" data-act="vista-estudiar" data-v="sesion">⏱️ Sesión</button>' +
-    '<button class="' + (vistaEstudiar === "tarjetas" ? "on" : "") + '" data-act="vista-estudiar" data-v="tarjetas">🃏 Tarjetas' + (paraHoy ? ' (' + paraHoy + ')' : '') + '</button>' +
-    (pauActiva() ? '<button class="' + (vistaEstudiar === "pau" ? "on" : "") + '" data-act="vista-estudiar" data-v="pau">🎓 PAU</button>' : '') + '</div>';
+  const pestana = function (v, icono, texto) {
+    return '<button class="' + (vistaEstudiar === v ? "on" : "") + '" data-act="vista-estudiar" data-v="' + v + '">' + (pauActiva() ? '' : icono + ' ') + texto + '</button>';   // con 4 no caben los iconos
+  };
+  const seg = '<div class="seg">' + pestana("sesion", "⏱️", "Sesión") + pestana("tarjetas", "🃏", "Tarjetas" + (paraHoy && !pauActiva() ? " (" + paraHoy + ")" : "")) +
+    pestana("profe", "🧑‍🏫", "Profe") + (pauActiva() ? pestana("pau", "", "PAU") : '') + '</div>';
   if (vistaEstudiar === "pau" && pauActiva()) {
     $("app").innerHTML = '<div class="stack">' + cabecera("Estudiar", "Modo PAU") + seg + vistaPauHTML() + '</div>';   // pau.js
+    return;
+  }
+  if (vistaEstudiar === "profe") {
+    $("app").innerHTML = '<div class="stack">' + cabecera("Estudiar", "Apix Profe") + seg + vistaProfeHTML() + '</div>';   // profe.js
     return;
   }
   if (vistaEstudiar === "tarjetas") {

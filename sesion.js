@@ -199,6 +199,7 @@ function terminarSesion() {
   let plan = estado.planes.find(function (p) { return p.id === s.planId; });
   if (!plan) plan = planesDelDia(hoy()).find(function (p) { return !p.hecho && esPlanEstudio(p); });
   if (plan) { plan.hecho = true; cancelarAvisosPlan(plan.id); }
+  const botonesClase = s.clase ? claseEstudiada() : "";   // profe.js: la segunda parte de la clase
   const textoRecu = temasDeLaSesion(s) || temaPauDeLaSesion(s);   // recuperaciones.js y pau.js: marcan el tema
 
   estado.sesionActual = null;
@@ -226,7 +227,7 @@ function terminarSesion() {
       '<label class="f">¿Qué has aprendido? <span class="muted">(una frase, opcional)</span>' +
       '<input id="finAprendido" maxlength="200" placeholder="Ej: cómo calcular la máscara de una subred"></label>' +
       '<button class="btn-sec full" data-act="guardar-aprendido">Apuntar en mi diario</button></div>' +
-    botonesDescanso(s) + '</div>');
+    (botonesClase || botonesDescanso(s)) + '</div>');
 }
 
 // =====================================================

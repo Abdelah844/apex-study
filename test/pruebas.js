@@ -1336,6 +1336,29 @@ prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);
 });
 
+prueba("Profe", "la clase de hoy es lo más urgente y, si no hay prisa, el próximo examen", function () {
+  igual(claseDeHoy(), null);
+  estado.examenes = [{ id: "e", asignatura: "Redes", tema: "Tema 4", fecha: sumarDias(hoy(), 20) }];
+  igual([claseDeHoy().asignatura, claseDeHoy().tema, claseDeHoy().min], ["Redes", "Tema 4", 25]);
+  estado.planes = [{ id: "p", objetivo: "Bucles", asignatura: "Python", fecha: hoy(), hora: "18:00", min: 45, hecho: false }];
+  igual([claseDeHoy().asignatura, claseDeHoy().min, claseDeHoy().planId], ["Python", 45, "p"]);
+  estado.clase = { fecha: sumarDias(hoy(), -1), asignatura: "Ayer" };
+  igual(claseDeHoy().asignatura, "Python", "la de ayer ya no vale");
+});
+prueba("Profe", "el repaso es solo de esa asignatura y de 8 preguntas como mucho", function () {
+  estado.tarjetas = [];
+  for (let i = 0; i < 12; i++) estado.tarjetas.push({ id: "r" + i, asignatura: "Redes", pregunta: "p", respuesta: "r", caja: 1, proxima: hoy() });
+  estado.tarjetas.push({ id: "s", asignatura: "Som", pregunta: "p", respuesta: "r", caja: 1, proxima: hoy() });
+  igual([tarjetasDeClase({ asignatura: "Redes" }).length, tarjetasDeClase({ asignatura: "Som" }).length, tarjetasDeClase({ asignatura: "Inglés" }).length], [8, 1, 0]);
+});
+prueba("Profe", "cuenta las clases de esta semana, una por día", function () {
+  estado.clases = ["2026-12-18", "2026-12-21", "2026-12-23"];
+  igual(clasesDeLaSemana("2026-12-24"), 2);
+  estado.clase = { fecha: hoy() };
+  terminarClase(); terminarClase();
+  igual(estado.clases.filter(function (f) { return f === hoy(); }).length, 1);
+});
+
 // ---------- Ejecutar todas ----------
 function ejecutarPruebas() {
   const guardado = estado;
