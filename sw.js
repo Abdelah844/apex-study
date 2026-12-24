@@ -6,7 +6,7 @@
 // Si cambias algún archivo, sube el número de VERSION.
 // =====================================================
 
-const VERSION = "apex-study-5.17.0";
+const VERSION = "apex-study-5.17.1";
 
 const ARCHIVOS = [
   "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./insistir.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
@@ -23,10 +23,15 @@ self.addEventListener("install", function (evento) {
   self.skipWaiting();
 });
 
+// Las apps Apix (Gym, Study…) comparten este espacio en el móvil: aquí solo se borran las copias viejas de Apix Study
+function esCopiaVieja(n) {
+  return n !== VERSION && (n.indexOf("apex-study-") === 0 || n.indexOf("apix-study-") === 0);
+}
+
 // 2. Activar: borra copias antiguas
 self.addEventListener("activate", function (evento) {
   evento.waitUntil(caches.keys().then(function (nombres) {
-    return Promise.all(nombres.filter(function (n) { return n !== VERSION; }).map(function (n) { return caches.delete(n); }));
+    return Promise.all(nombres.filter(esCopiaVieja).map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
 

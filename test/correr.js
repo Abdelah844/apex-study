@@ -84,6 +84,13 @@ comprobar("App instalable", "la versión de Ajustes es la misma que la de sw.js"
   const app = leer("ajustes.js").match(/VERSION_APP = "([\d.]+)"/)[1];
   if (sw !== app) throw new Error("sw.js dice " + sw + " y ajustes.js dice " + app);
 });
+comprobar("App instalable", "al actualizarse borra sus copias viejas y no las de Apix Gym", function () {
+  const guardadas = ["apex-study-1.0.0", "apix-study-1.0.0", "apix-gym-2.0.0", "apix-fotos-4", "apix-diet-1.0.0"];
+  const contexto = { self: { addEventListener: function () {} } };
+  vm.runInNewContext(leer("sw.js") + "\nthis.version = VERSION; this.vieja = esCopiaVieja;", contexto);
+  const borradas = guardadas.concat(contexto.version).filter(contexto.vieja).join();
+  if (borradas !== "apex-study-1.0.0,apix-study-1.0.0") throw new Error("borraría: " + borradas);
+});
 comprobar("Accesibilidad", "se puede hacer zoom con dos dedos", function () {
   if (/user-scalable=no|maximum-scale=1/.test(leer("index.html"))) throw new Error("el zoom está bloqueado");
 });
