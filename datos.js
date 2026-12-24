@@ -31,6 +31,7 @@ function datosVacios() {
     objetivoNota: 5,
     nivel: "todos",      // qué estudia: "eso", "bachillerato", "fp" o "todos"
     misAsignaturas: [],  // asignaturas que añade el usuario (FP, universidad...)
+    insistencias: {},    // avisos de "Apix, encima de ti" guardados en la nube (insistir.js)
     clase: null,         // la clase de hoy de Apix Profe (profe.js)
     clases: [],          // días con la clase terminada
     tarjetas: [],        // tarjetas de repaso (ver tarjetas.js)

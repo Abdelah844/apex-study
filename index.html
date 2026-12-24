@@ -172,6 +172,11 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .dia-caja.hora b { font-size: 1.02rem; line-height: 1.2; }
 .dia-caja span { font-size: .65rem; text-transform: uppercase; font-weight: 800; color: var(--muted); }
 .dia-caja[style] span { color: inherit; }
+/* Apix, encima de ti */
+.nivel-insistir { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; text-align: left; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); }
+.nivel-insistir.on { border-color: var(--accent); }
+.nivel-insistir .apix { width: 52px; height: 56px; animation: none; }
+.nivel-insistir .grow > * { display: block; }
 /* Apix Profe */
 .clase-profe { width: 100%; }
 .pizarra { background: #1F4D3D; border: 9px solid #A8713F; border-radius: 14px; padding: 18px 14px 46px; color: #F3FBF6; text-align: center; min-height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
@@ -565,6 +570,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="boletin.js"></script>
 <script src="pau.js"></script>
 <script src="profe.js"></script>
+<script src="insistir.js"></script>
 <script src="lector.js"></script>
 <script src="apuntes.js"></script>
 <script src="app.js"></script>

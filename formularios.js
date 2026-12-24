@@ -123,7 +123,7 @@ function guardarPlan(minutos, id) {
   const otro = tipoPlanElegido === "otro";
   if (!objetivo) { $("plErr").textContent = otro ? "Escribe qué tienes que hacer." : "Escribe qué vas a estudiar."; return; }
   if (!fecha || !hora) { $("plErr").textContent = "Elige el día y la hora."; return; }
-  const datos = { tipo: tipoPlanElegido, objetivo: objetivo, asignatura: otro ? "" : leerAsig("plAsig"), fecha: fecha, hora: hora, min: otro ? 0 : minutos, antes: antesElegido, avisado: false };
+  const datos = { tipo: tipoPlanElegido, objetivo: objetivo, asignatura: otro ? "" : leerAsig("plAsig"), fecha: fecha, hora: hora, min: otro ? 0 : minutos, antes: antesElegido, avisado: false, empezado: false, hoyNo: false };
   if (new Date(fecha + "T" + hora + ":00") < new Date(Date.now() - 60000)) { $("plErr").textContent = "Esa hora ya ha pasado. Elige una futura."; return; }
   let plan;
   if (id) {

@@ -40,6 +40,7 @@ function empezarSesion(objetivo, asignatura, minutos, planId) {
     objetivo: objetivo, asignatura: asignatura, min: minutos, planId: planId || null,
     inicio: Date.now(), fin: Date.now() + minutos * 60000, distracciones: 0
   };
+  dejarDeInsistir(planId);   // insistir.js
   guardar();
   abrirFoco();
 }
@@ -198,6 +199,7 @@ function terminarSesion() {
   // El plan queda cumplido: el de esta sesión, o el primero pendiente de hoy
   let plan = estado.planes.find(function (p) { return p.id === s.planId; });
   if (!plan) plan = planesDelDia(hoy()).find(function (p) { return !p.hecho && esPlanEstudio(p); });
+  if (s.corta) plan = null;   // "Solo 5 minutos": cuenta el tiempo, pero no el plan
   if (plan) { plan.hecho = true; cancelarAvisosPlan(plan.id); }
   const botonesClase = s.clase ? claseEstudiada() : "";   // profe.js: la segunda parte de la clase
   const textoRecu = temasDeLaSesion(s) || temaPauDeLaSesion(s);   // recuperaciones.js y pau.js: marcan el tema
@@ -211,23 +213,24 @@ function terminarSesion() {
   cerrarFoco();
   confeti();
   vibrar([120, 60, 120]);
-  mostrarAviso("Apix 🎉", "¡Objetivo cumplido! " + s.min + " min de " + s.objetivo + ".");
+  mostrarAviso("Apix 🎉", (s.corta ? "¡Ya has empezado! " : "¡Objetivo cumplido! ") + s.min + " min de " + s.objetivo + ".");
 
   let extra = s.distracciones ? "Saliste " + s.distracciones + (s.distracciones === 1 ? " vez" : " veces") + ". La próxima, a por 0." : "¡Sin salir ni una vez! Eres una máquina.";
   if (plan) extra = "Has cumplido tu palabra. " + extra;
+  if (s.corta) extra = "Era lo más difícil. ¿Sigues un rato?";
   const xpGanada = xpTotal() - xpAntes;
   const subida = comprobarSubida();   // "¡Subes a Oro I!" o ""
-  mostrarCapa('<div class="msg">' + apixSVG("campeon", "xl") + '<p class="label">Sesión completada</p><h1>¡Objetivo cumplido!</h1>' +
+  mostrarCapa('<div class="msg">' + apixSVG("campeon", "xl") + '<p class="label">Sesión completada</p><h1>' + (s.corta ? 'Ya has empezado' : '¡Objetivo cumplido!') + '</h1>' +
     '<p><b>' + s.min + ' min</b> de «' + esc(s.objetivo) + '»</p><p class="muted">' + extra + '</p>' +
     (textoRecu ? '<p class="small">' + esc(textoRecu) + '</p>' : '') +
     '<p class="big-num">🔥 ' + rachaActual() + ' ' + (rachaActual() === 1 ? "día" : "días") + '</p>' +
     '<p><span class="pill ok">+' + xpGanada + ' XP</span>' + (xpGanada === 0 ? ' <span class="muted small">(ya llegaste al máximo de hoy)</span>' : '') + '</p>' +
     (subida ? '<p class="subida">' + subida + '</p>' : '') +
-    '<div id="cajaAprendido" class="stack tight" style="width:100%;text-align:left">' +
+    (s.corta ? '' : '<div id="cajaAprendido" class="stack tight" style="width:100%;text-align:left">' +
       '<label class="f">¿Qué has aprendido? <span class="muted">(una frase, opcional)</span>' +
       '<input id="finAprendido" maxlength="200" placeholder="Ej: cómo calcular la máscara de una subred"></label>' +
-      '<button class="btn-sec full" data-act="guardar-aprendido">Apuntar en mi diario</button></div>' +
-    (botonesClase || botonesDescanso(s)) + '</div>');
+      '<button class="btn-sec full" data-act="guardar-aprendido">Apuntar en mi diario</button></div>') +
+    (s.corta ? botonesSoloCinco(s.planId) : botonesClase || botonesDescanso(s)) + '</div>');
 }
 
 // =====================================================

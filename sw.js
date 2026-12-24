@@ -9,7 +9,7 @@
 const VERSION = "apex-study-5.16.0";
 
 const ARCHIVOS = [
-  "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
+  "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./insistir.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
   "./mascota.js", "./asignaturas.js", "./horario.js", "./crear-horario.js", "./deberes.js", "./notas.js", "./tarjetas.js", "./sonidos.js", "./bienvenida.js",
   "./iconos/icono-192.png", "./iconos/icono-512.png",
   "./manrope.woff", "./chakra-petch-medium.woff", "./chakra-petch-semibold.woff", "./chakra-petch-bold.woff"
@@ -56,7 +56,10 @@ self.addEventListener("push", function (evento) {
     body: datos.cuerpo || "",
     icon: "iconos/icono-192.png",
     badge: "iconos/icono-192.png",
-    tag: datos.tag || "apex-study",       // misma etiqueta que el aviso local: así no sale repetido
+    // Misma etiqueta que el aviso local: así no sale repetido. Los de insistir ("-ins1", "-ins2"...)
+    // comparten la del plan, para que el nuevo sustituya al anterior y no se amontonen
+    tag: (datos.tag || "apex-study").replace(/-ins\d+$/, ""),
+    renotify: true,                       // aunque sustituya a otro, suena y vibra
     vibrate: [200, 100, 200],
     data: { plan: datos.plan || null }
   }));

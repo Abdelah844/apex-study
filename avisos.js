@@ -23,7 +23,7 @@ function mostrarAviso(titulo, texto, etiqueta) {
 
 // Mira si ha llegado la hora de algún plan. Se ejecuta al abrir, al volver y cada 20 segundos.
 function comprobarPlanes() {
-  if (estado.sesionActual || estado.descanso || repaso) return;
+  if (estado.sesionActual || estado.descanso || repaso || leccion) return;   // leccion: profe.js
   if (!$("capa").hidden) return;   // ya hay un aviso en pantalla
   comprobarExamenes();
   if (!$("capa").hidden) return;
@@ -49,6 +49,7 @@ function comprobarPlanes() {
       return;
     }
   }
+  comprobarInsistencias();   // insistir.js
 }
 
 // Texto del aviso de un plan
@@ -59,6 +60,7 @@ function textoAvisoPlan(p) {
 
 // Pantalla grande de Apix: "Tienes que cumplir con tu palabra"
 function avisoPalabra(p) {
+  if (nivelInsistir() !== "no" && esPlanEstudio(p)) { pantallaTarde(p); return; }   // insistir.js
   mostrarCapa('<div class="msg">' + apixSVG("anima", "xl") + '<p class="label">Apix · ' + p.hora + '</p>' +
     '<h1>' + FRASE_PALABRA + '</h1>' +
     (esPlanEstudio(p) ? '<p>Dijiste que ahora empezarías <b>«' + esc(p.objetivo) + '»</b> durante ' + p.min + ' min.</p>'
@@ -222,6 +224,7 @@ async function avisoNube(clave, cuando, titulo, cuerpo) {
       p_endpoint: sub.endpoint, p_suscripcion: sub, p_plan: clave,
       p_cuando: cuando.toISOString(), p_titulo: titulo, p_cuerpo: cuerpo
     });
+    return true;   // guardado
   } catch (e) {
     console.warn("No se pudo programar el aviso en la nube:", e);
   }
@@ -264,6 +267,7 @@ async function cancelarAvisoNube(planId) {
     const sub = await suscripcionPush();
     if (!sub) return;
     await llamarSupabase("study_cancelar_aviso", { p_endpoint: sub.endpoint, p_plan: planId });
+    return true;   // quitado
   } catch (e) {
     console.warn("No se pudo cancelar el aviso en la nube:", e);
   }
@@ -279,6 +283,7 @@ function programarTodosNube() {
   for (const d of estado.deberes) programarAvisosDeber(d);
   programarHorarioNube();
   programarResumenSemana();
+  sincronizarInsistencias(true);
 }
 
 // ---------- AVISOS DE EXAMEN ----------
@@ -288,6 +293,7 @@ function configAvisos() {
   return Object.assign({
     tarde: "18:00", manana: "07:30", semana: false, tresDias: true, resumen: true,
     silencio: true, silDesde: "23:00", silHasta: "07:00", silencioClases: false,   // horas de silencio
+    insistir: "no",    // "no", "suave", "normal" o "pesado" (insistir.js)
     rachaAviso: true   // aviso a las 20:00 si tu racha está en peligro
   }, estado.avisosConfig || {});
 }
@@ -332,11 +338,13 @@ function programarAvisoPlan(p) {
   } else {
     cancelarAvisoNube(p.id + "-antes");
   }
+  sincronizarInsistencias();
 }
 
 function cancelarAvisosPlan(id) {
   cancelarAvisoNube(id);
   cancelarAvisoNube(id + "-antes");
+  sincronizarInsistencias();
 }
 
 // Con la app abierta: si ha llegado la hora de un aviso de examen, lo enseña

@@ -96,10 +96,10 @@ const ACCIONES = {
   },
   "posponer": function (b) {
     const p = estado.planes.find(function (x) { return x.id === b.dataset.id; });
-    const nueva = new Date(Date.now() + 10 * 60000);
+    const nueva = new Date(Date.now() + Number(b.dataset.min || 10) * 60000);
     p.fecha = fechaISO(nueva);
     p.hora = String(nueva.getHours()).padStart(2, "0") + ":" + String(nueva.getMinutes()).padStart(2, "0");
-    p.avisado = false;
+    p.avisado = false; p.empezado = false; p.hoyNo = false;
     guardar(); cerrarCapa(); pintar();
     programarAvisoPlan(p);   // cambia la hora del aviso en la nube
     toast("⏳ Vale, a las " + p.hora + ". Ni un minuto más.");
@@ -224,7 +224,7 @@ const ACCIONES = {
 };
 
 // Añadimos los botones del horario semanal (están en horario.js)
-Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_APUNTES, ACCIONES_LECTOR, ACCIONES_CURSO, ACCIONES_RECUPERACIONES, ACCIONES_BOLETIN, ACCIONES_VACACIONES, ACCIONES_PAU, ACCIONES_CREAR, ACCIONES_PROFE);
+Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_APUNTES, ACCIONES_LECTOR, ACCIONES_CURSO, ACCIONES_RECUPERACIONES, ACCIONES_BOLETIN, ACCIONES_VACACIONES, ACCIONES_PAU, ACCIONES_CREAR, ACCIONES_PROFE, ACCIONES_INSISTIR);
 
 // Un solo "escuchador" para todos los clics de la app
 document.addEventListener("click", function (ev) {
@@ -283,7 +283,8 @@ function abrirDesdeAviso(planId) {
     if (e) { vistaAgenda = "examenes"; irA("agenda"); }
     return;
   }
-  const p = estado.planes.find(function (x) { return x.id === planId; });
+  const id = planId.replace(/-(antes|ins\d+)$/, "");   // el aviso de "antes" y los de insistir llevan un final
+  const p = estado.planes.find(function (x) { return x.id === id; });
   if (p && !p.hecho && !estado.sesionActual) { p.avisado = true; guardar(); avisoPalabra(p); }
 }
 const planDelEnlace = new URLSearchParams(location.search).get("plan");
@@ -306,7 +307,7 @@ if ("serviceWorker" in navigator) {
   // Cuando se instala una versión nueva: si acabas de abrir la app y no estás haciendo nada, recargamos
   const abiertaEn = Date.now();
   navigator.serviceWorker.addEventListener("controllerchange", function () {
-    const ocupado = estado.sesionActual || estado.descanso || repaso || !$("hoja").hidden || !$("capa").hidden;
+    const ocupado = estado.sesionActual || estado.descanso || repaso || leccion || !$("hoja").hidden || !$("capa").hidden;
     if (!ocupado && Date.now() - abiertaEn < 15000) location.reload();
   });
 }

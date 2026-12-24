@@ -107,6 +107,7 @@ function guardarConfigAvisos(cambios) {
   for (const e of proximosExamenes()) programarAvisosExamenNube(e);
   for (const d of deberesPendientes()) programarAvisosDeber(d);
   programarResumenSemana();
+  sincronizarInsistencias();
 }
 
 document.addEventListener("change", function (ev) {
@@ -148,6 +149,7 @@ const PARTES_AJUSTES = {
   curso: { titulo: "Mi curso", html: function () { return tarjetaFechasCurso(); } },   // curso.js
   avisos: { titulo: "Avisos", html: parteAvisos },
   modo: { titulo: "Modo", html: parteModo },
+  insistir: { titulo: "Apix, encima de ti", html: function () { return parteInsistir(); } },   // insistir.js
   apix: { titulo: "Apix, la mascota", html: parteApix },
   datos: { titulo: "Tus datos", html: parteDatos },
   publicidad: { titulo: "Publicidad y colaboraciones", html: partePublicidad },
@@ -167,6 +169,7 @@ const ICONOS_AJUSTES = {
   datos: '<path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 16v4h16v-4"/>',
   instalar: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   rangos: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1 4 3 4M16 6h3c0 3-1 4-3 4M12 13v4M8.5 20h7M12 17v3"/>',
+  insistir: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M4 4 2.5 5.5M20 4l1.5 1.5"/>',
   apix: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.1M15 9.5v.1"/>',
   guia: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/>',
   recomendar: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
@@ -205,6 +208,7 @@ function hojaAjustes(parte) {
       lineaAjustes("curso", "Mi curso", cuantasEvaluaciones() + " evaluaciones") + '</div>' +
     '<h3 class="grupo-ajustes">Preferencias</h3><div class="card lineas">' +
       lineaAjustes("avisos", "Avisos", permisoAvisos() === "granted" ? "Activados" : "Desactivados") +
+      lineaAjustes("insistir", "Apix, encima de ti", NIVELES_INSISTIR[nivelInsistir()].nombre) +
       lineaAjustes("modo", "Modo", NOMBRES_TEMA[temaGuardado()]) +
       lineaAjustes("apix", "Apix, la mascota", "") +
       lineaAjustes("datos", "Tus datos", "") +

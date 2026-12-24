@@ -1359,6 +1359,28 @@ prueba("Profe", "cuenta las clases de esta semana, una por día", function () {
   igual(estado.clases.filter(function (f) { return f === hoy(); }).length, 1);
 });
 
+function planPrueba(id, dia, hora) { return { id: id, tipo: "estudio", objetivo: id, asignatura: "Redes", fecha: dia, hora: hora, min: 25, hecho: false }; }
+prueba("Insistir", "cada nivel avisa las veces que dice, y por defecto ninguna", function () {
+  const p = planPrueba("p", "2026-03-10", "18:00");
+  igual(insistenciasDePlan(p).length, 0);
+  igual(["suave", "normal", "pesado"].map(function (n) { estado.avisosConfig = { insistir: n }; return insistenciasDePlan(p).length; }), [1, 3, 8]);
+  igual(insistenciasDePlan(p)[0].cuando.getTime(), new Date("2026-03-10T18:10:00").getTime());
+  igual(insistenciasDePlan(p)[0].clave, "p-ins1");
+});
+prueba("Insistir", "en las horas de silencio no insiste", function () {
+  estado.avisosConfig = { insistir: "pesado" };   // silencio de 23:00 a 07:00
+  igual(insistenciasDePlan(planPrueba("p", "2026-03-10", "22:30")).length, 2, "solo 22:40 y 22:55");
+});
+prueba("Insistir", "para si empiezas, cumples o hoy no puedes, y solo mira 5 planes", function () {
+  estado.avisosConfig = { insistir: "suave" };
+  const ahora = new Date("2026-03-10T17:00:00").getTime();
+  estado.planes = ["a", "b", "c", "d", "e", "f", "g", "h"].map(function (id) { return planPrueba(id, "2026-03-10", "18:00"); });
+  estado.planes[0].hecho = true; estado.planes[1].empezado = true; estado.planes[2].hoyNo = true;
+  igual(insistenciasPendientes(ahora).map(function (a) { return a.clave[0]; }), ["d", "e", "f", "g", "h"]);
+  estado.planes = [Object.assign(planPrueba("x", "2026-03-10", "18:00"), { tipo: "otro", min: 0 })];
+  igual(insistenciasPendientes(ahora).length, 0, "«otra cosa» no es estudiar");
+});
+
 // ---------- Ejecutar todas ----------
 function ejecutarPruebas() {
   const guardado = estado;
