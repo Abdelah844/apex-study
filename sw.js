@@ -6,7 +6,7 @@
 // Si cambias algún archivo, sube el número de VERSION.
 // =====================================================
 
-const VERSION = "apex-study-5.17.1";
+const VERSION = "apex-study-5.17.2";
 
 const ARCHIVOS = [
   "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./insistir.js", "./lector.js", "./apuntes.js", "./app.js", "./datos.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",
@@ -18,10 +18,23 @@ const ARCHIVOS = [
 // 1. Instalar: guarda los archivos
 self.addEventListener("install", function (evento) {
   evento.waitUntil(caches.open(VERSION).then(function (cache) {
-    return cache.addAll(ARCHIVOS.map(function (url) { return new Request(url, { cache: "reload" }); }));
+    // Se guardan uno a uno. Si falla alguno, no se instala y se sigue con la versión anterior
+    return Promise.all(ARCHIVOS.map(function (url) {
+      return fetch(new Request(url, { cache: "reload" })).then(function (r) {
+        if (!r.ok) throw new Error("No se ha podido guardar " + url);
+        return cache.put(url, sinRedireccion(r));
+      });
+    }));
   }));
   self.skipWaiting();
 });
+
+// Cloudflare manda "index.html" a "/" (una redirección). El navegador no deja abrir una página
+// con una copia redirigida, así que se guarda una copia limpia con el mismo contenido.
+function sinRedireccion(r) {
+  if (!r.redirected) return r;
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
+}
 
 // Las apps Apix (Gym, Study…) comparten este espacio en el móvil: aquí solo se borran las copias viejas de Apix Study
 function esCopiaVieja(n) {
@@ -44,7 +57,7 @@ self.addEventListener("fetch", function (evento) {
     return cache.match(evento.request, { ignoreSearch: true }).then(function (guardada) {
       // Pedimos la versión nueva por internet (sin esperar a que llegue)
       const deInternet = fetch(evento.request, { cache: "no-cache" }).then(function (r) {
-        if (r && r.ok) cache.put(evento.request, r.clone());
+        if (r && r.ok) cache.put(evento.request, sinRedireccion(r.clone()));
         return r;
       }).catch(function () { return guardada || cache.match("./index.html"); });
       // Si tenemos copia, la damos ya; si no, esperamos a internet

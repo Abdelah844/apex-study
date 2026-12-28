@@ -34,6 +34,13 @@ function recordarCopia() {
     '<button class="btn-txt" data-act="copia-no-recordar">No volver a recordar</button></div>');
 }
 
+// La copia puede venir de otro móvil o de la dirección vieja: allí los avisos ya estaban puestos, aquí no.
+// Se borra esa nota para que se programen todos otra vez
+function olvidarAvisosGuardados() {
+  estado.syncHorario = 0;      // horario.js
+  estado.insistencias = {};    // insistir.js
+}
+
 // Lee un archivo de copia y cambia los datos actuales por los de la copia
 function importarDatos(archivo) {
   const lector = new FileReader();
@@ -45,6 +52,7 @@ function importarDatos(archivo) {
       estado = Object.assign(datosVacios(), limpiarIds(copia.datos));
       estado.sesionActual = null;
       estado.descanso = null;
+      olvidarAvisosGuardados();
       guardar();
       cerrarHoja();
       programarTodosNube();
@@ -122,7 +130,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.17.1";
+const VERSION_APP = "5.17.2";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -277,7 +285,7 @@ function parteApix() {
 // Abre el menú de compartir del móvil. Si no hay, copia el mensaje
 async function recomendarApp() {
   const texto = "Yo me organizo los exámenes, los deberes y el horario con Apix Study. Es gratis:";
-  const enlace = "https://abdelah844.github.io/apex-study/";
+  const enlace = location.origin + location.pathname.replace("index.html", "");   // la dirección en la que estés
   try {
     if (navigator.share) { await navigator.share({ text: texto, url: enlace }); return; }
     await navigator.clipboard.writeText(texto + " " + enlace);

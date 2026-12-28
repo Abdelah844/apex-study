@@ -208,7 +208,7 @@ const ACCIONES = {
     if (permisoAvisos() === "no") { toast("Este navegador no permite avisos"); return; }
     Notification.requestPermission().then(function (p) {
       cerrarCapa();
-      if (p === "granted") { toast("✓ Avisos activados"); mostrarAviso("Apix 📚", "¡Hola! Así te avisaré cuando toque estudiar."); programarTodosNube(); }
+      if (p === "granted") { toast("✓ Avisos activados"); mostrarAviso("Apix 📚", "¡Hola! Así te avisaré cuando toque estudiar."); olvidarAvisosGuardados(); programarTodosNube(); }
       else toast("No se han activado los avisos");
       if (!$("hoja").hidden) hojaAjustes();
       pintar();
