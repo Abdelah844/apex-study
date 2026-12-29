@@ -49,7 +49,7 @@ const ACCIONES = {
   "no-he-salido": function () { noHeSalido(); },
   "pausar": function () { pausar(); },
   "seguir-estudiando": function () { seguirEstudiando(false); },
-  "estudio-rapido": function () { estudioRapido(); },
+  "estudio-rapido": function () { cerrarCapa(); estudioRapido(); },
   "guardar-aprendido": function () { guardarAprendido(); },
   "ver-sonidos": function () { $("focoSonidos").hidden = !$("focoSonidos").hidden; },
   "cambiar-aviso": function (b) {

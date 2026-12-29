@@ -1034,12 +1034,12 @@ prueba("Consejos", "enseña uno que no has usado, y el siguiente a los 2 días",
   igual(consejoDeHoy("2026-11-10").id, "tocar", "sigue saliendo hasta que lo cierras");
   cerrarConsejo("2026-11-10");
   igual(consejoDeHoy("2026-11-11"), null, "al día siguiente no");
-  igual(consejoDeHoy("2026-11-12").id, "rapido");
+  igual(consejoDeHoy("2026-11-12").id, "lista");
 });
 prueba("Consejos", "no enseña lo que ya usas", function () {
   estado.consejos = { vistos: [], ultimo: null, actual: null };
   estado.tarjetas = [{ id: "t", asignatura: "Som", caja: 1, proxima: hoy() }];
-  igual(consejoDeHoy("2026-11-10").id, "rapido");
+  igual(consejoDeHoy("2026-11-10").id, "lista");
 });
 
 

@@ -280,7 +280,7 @@ function botonCosa(c, clase) {
 // Inicio: Apix elige por dónde empezar. Un solo botón, y "Elegir otra cosa" por si no te convence
 function tarjetaEmpieza(primera) {
   const racha = '<div class="row between racha-linea"><span>🔥 <b>' + plural(rachaActual(), "día", "días") + '</b> de racha</span><span><b>' + minutosDelDia(hoy()) + ' min</b> hoy</span></div>';
-  if (!primera) return '<div class="card hero stack tight">' + racha + '<h2>Lo llevas al día</h2><button class="btn" data-act="ir" data-tab="estudiar">Estudiar algo</button></div>';
+  if (!primera) return '<div class="card hero stack tight">' + racha + '<h2>' + (estado.sesiones.length ? 'Lo llevas al día' : 'Tu primera sesión') + '</h2><button class="btn" data-act="ir" data-tab="estudiar">Estudiar algo</button></div>';
   return '<div class="card hero stack tight">' + racha +
     '<p class="label" style="margin-top:6px">Empieza por aquí</p><h2>' + esc(primera.titulo) + '</h2><p class="muted">' + esc(primera.texto) + '</p>' +
     botonCosa(primera, "") + '<button class="btn-txt" data-act="que-estudio">Elegir otra cosa</button></div>';
@@ -291,7 +291,8 @@ function avisoMasUrgente(primera) {
   const e = examenParaRepasoExpres(hoy());
   const yaEsLoPrimero = e && primera && primera.asignatura === e.asignatura;
   const repaso = yaEsLoPrimero ? "" : tarjetaRepasoExpres();   // si ya es lo primero, no se repite
-  return repaso || tarjetaRecusInicio() || tarjetaAvisoEvaluacion() || tarjetaOfrecerVacaciones() || tarjetaOfrecerPau() || tarjetaConsejo();
+  // Los que tienen fecha van antes. Las recuperaciones están siempre (también en Agenda), por eso van detrás
+  return repaso || tarjetaOfrecerVacaciones() || tarjetaAvisoEvaluacion() || tarjetaOfrecerPau() || tarjetaRecusInicio() || tarjetaConsejo();
 }
 
 function abrirQueEstudio() {
