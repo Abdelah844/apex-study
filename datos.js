@@ -392,29 +392,16 @@ function anadirMiAsignatura(nombre) {
 
 
 // ---------- COPIA DE SEGURIDAD (lógica) ----------
-// Cuántas cosas importantes hay ahora. Se apunta al hacer una copia, para saber después qué es nuevo
-function cosasDeLaCopia(e) {
-  return { notas: e.notas.length, examenes: e.examenes.length, tarjetas: e.tarjetas.length };
-}
-
-// Lo que tienes nuevo desde la última copia, en texto: "4 notas y 12 tarjetas".
-// Devuelve "" si aún es poco, si dijiste "Ahora no" hace menos de 2 semanas o si has quitado el aviso
-const COSAS_PARA_AVISAR = 10;
-function cosasSinCopia(e, fechaHoy) {
-  const c = e.copia;
-  if (c.noRecordar) return "";
-  if (c.ultimoAviso && diasEntre(c.ultimoAviso, fechaHoy) < 14) return "";
-  const ahora = cosasDeLaCopia(e);
-  const antes = c.cosas || { notas: 0, examenes: 0, tarjetas: 0 };
-  const notas = Math.max(0, ahora.notas - antes.notas);
-  const examenes = Math.max(0, ahora.examenes - antes.examenes);
-  const tarjetas = Math.max(0, ahora.tarjetas - antes.tarjetas);
-  if (notas + examenes + tarjetas < COSAS_PARA_AVISAR) return "";
-
-  const partes = [];
-  if (notas) partes.push(plural(notas, "nota", "notas"));
-  if (examenes) partes.push(plural(examenes, "examen", "exámenes"));
-  if (tarjetas) partes.push(plural(tarjetas, "tarjeta", "tarjetas"));
-  const ultima = partes.pop();
-  return partes.length ? partes.join(", ") + " y " + ultima : ultima;
+// ¿Toca que Apix recuerde hacer copia? Una vez al mes, si tienes datos que perder
+// y no has marcado "No volver a recordar".
+function tocaRecordarCopia(e, fechaHoy) {
+  const c = e.copia || {};
+  if (c.noRecordar) return false;
+  // Solo si ya hay algo que perder (al menos 5 cosas apuntadas)
+  const cosas = e.sesiones.length + e.examenes.length + e.deberes.length + e.planes.length +
+    e.horario.length + e.notas.length + e.tarjetas.length;
+  if (cosas < 5) return false;
+  if (c.ultima && diasEntre(c.ultima, fechaHoy) < 30) return false;        // hiciste copia hace menos de un mes
+  if (c.ultimoAviso && diasEntre(c.ultimoAviso, fechaHoy) < 30) return false;   // ya te avisó este mes
+  return true;
 }

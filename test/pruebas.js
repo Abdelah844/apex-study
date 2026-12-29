@@ -546,42 +546,31 @@ prueba("Asignaturas", "no se repiten (aunque cambien mayúsculas)", function () 
 });
 
 // ---------- COPIA DE SEGURIDAD ----------
-function ponerTarjetas(n) {
-  estado.tarjetas = [];
-  for (let i = 0; i < n; i++) estado.tarjetas.push({ id: "t" + i, asignatura: "Redes", pregunta: "P" + i, respuesta: "R", caja: 1, proxima: hoy() });
-}
-prueba("Copia", "avisa con 10 cosas nuevas, y con 9 no", function () {
-  ponerTarjetas(9);
-  igual(cosasSinCopia(estado, hoy()), "");
-  ponerTarjetas(10);
-  igual(cosasSinCopia(estado, hoy()), "10 tarjetas");
-  estado.examenes = [{ id: "e", asignatura: "Redes", tema: "", fecha: hoy(), hora: "" }];
-  igual(cosasSinCopia(estado, hoy()), "1 examen y 10 tarjetas");
+function llenarDatos(n) { for (let i = 0; i < n; i++) sesionHace(i); }
+prueba("Copia", "no molesta si aún no hay datos que perder", function () {
+  llenarDatos(2);
+  cierto(!tocaRecordarCopia(estado, hoy()));
 });
-prueba("Copia", "después de una copia solo cuenta lo nuevo, aunque cierres la app", function () {
-  ponerTarjetas(20);
-  estado.copia = { ultima: hoy(), ultimoAviso: null, noRecordar: false, cosas: cosasDeLaCopia(estado) };
-  estado = revisarDatos(JSON.parse(JSON.stringify(estado))).datos;   // lo que pasa al volver a abrir
-  igual(cosasSinCopia(estado, hoy()), "");
-  ponerTarjetas(32);
-  igual(cosasSinCopia(estado, hoy()), "12 tarjetas");
+prueba("Copia", "recuerda si nunca has hecho copia y ya tienes datos", function () {
+  llenarDatos(6);
+  cierto(tocaRecordarCopia(estado, hoy()));
 });
-prueba("Copia", "si hiciste una copia antes de esta novedad, no dice que falta todo", function () {
-  ponerTarjetas(20);
-  estado.copia = { ultima: "2026-12-01", ultimoAviso: null, noRecordar: false };
-  estado = revisarDatos(JSON.parse(JSON.stringify(estado))).datos;
-  igual(cosasSinCopia(estado, hoy()), "");
-  ponerTarjetas(30);
-  igual(cosasSinCopia(estado, hoy()), "10 tarjetas");
+prueba("Copia", "no recuerda si hiciste copia hace menos de un mes", function () {
+  llenarDatos(6);
+  estado.copia = { ultima: sumarDias(hoy(), -10), ultimoAviso: null, noRecordar: false };
+  cierto(!tocaRecordarCopia(estado, hoy()));
+  estado.copia.ultima = sumarDias(hoy(), -31);
+  cierto(tocaRecordarCopia(estado, hoy()), "a los 31 días sí");
 });
-prueba("Copia", "«Ahora no» lo calla dos semanas y el interruptor, siempre", function () {
-  ponerTarjetas(10);
-  estado.copia = { ultima: null, ultimoAviso: sumarDias(hoy(), -13), noRecordar: false };
-  igual(cosasSinCopia(estado, hoy()), "");
-  estado.copia.ultimoAviso = sumarDias(hoy(), -14);
-  igual(cosasSinCopia(estado, hoy()), "10 tarjetas");
-  estado.copia.noRecordar = true;
-  igual(cosasSinCopia(estado, hoy()), "");
+prueba("Copia", "solo avisa una vez al mes", function () {
+  llenarDatos(6);
+  estado.copia = { ultima: null, ultimoAviso: sumarDias(hoy(), -5), noRecordar: false };
+  cierto(!tocaRecordarCopia(estado, hoy()));
+});
+prueba("Copia", "'No volver a recordar' lo apaga para siempre", function () {
+  llenarDatos(6);
+  estado.copia = { ultima: null, ultimoAviso: null, noRecordar: true };
+  cierto(!tocaRecordarCopia(estado, hoy()));
 });
 prueba("Copia", "una copia trucada no puede meter código por los id", function () {
   const trucada = revisarDatos({ sesiones: [], examenes: [{ id: 'x" onfocus="alert(1)', asignatura: "Mates", fecha: hoy() }], notas: [{ id: "n<1>", nota: 5, examenId: "a b" }] }).datos;
@@ -1045,12 +1034,12 @@ prueba("Consejos", "enseña uno que no has usado, y el siguiente a los 2 días",
   igual(consejoDeHoy("2026-11-10").id, "tocar", "sigue saliendo hasta que lo cierras");
   cerrarConsejo("2026-11-10");
   igual(consejoDeHoy("2026-11-11"), null, "al día siguiente no");
-  igual(consejoDeHoy("2026-11-12").id, "lista");
+  igual(consejoDeHoy("2026-11-12").id, "rapido");
 });
 prueba("Consejos", "no enseña lo que ya usas", function () {
   estado.consejos = { vistos: [], ultimo: null, actual: null };
   estado.tarjetas = [{ id: "t", asignatura: "Som", caja: 1, proxima: hoy() }];
-  igual(consejoDeHoy("2026-11-10").id, "lista");
+  igual(consejoDeHoy("2026-11-10").id, "rapido");
 });
 
 

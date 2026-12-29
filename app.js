@@ -26,10 +26,11 @@ const ACCIONES = {
   "cerrar-hoja": function () { cerrarHoja(); },
   "tema": function (b) { ponerTema(b.dataset.tema); hojaAjustes(); },
   "exportar": function () { exportarDatos(); },
-  "copia-inicio": function () { exportarDatos(); pintar(); },
-  "copia-luego": function () {
-    estado.copia = Object.assign({}, estado.copia, { ultimoAviso: hoy() });
-    guardar(); pintar();
+  "copia-ahora": function () { cerrarCapa(); exportarDatos(); },
+  "copia-no-recordar": function () {
+    estado.copia = Object.assign({}, estado.copia, { noRecordar: true });
+    guardar(); cerrarCapa();
+    toast("Vale. Puedes volver a activarlo en Ajustes → Tus datos");
   },
   "recomendar-app": function () { recomendarApp(); },
   "apix-inicio": function (b) {
@@ -48,7 +49,7 @@ const ACCIONES = {
   "no-he-salido": function () { noHeSalido(); },
   "pausar": function () { pausar(); },
   "seguir-estudiando": function () { seguirEstudiando(false); },
-  "estudio-rapido": function () { cerrarCapa(); estudioRapido(); },
+  "estudio-rapido": function () { estudioRapido(); },
   "guardar-aprendido": function () { guardarAprendido(); },
   "ver-sonidos": function () { $("focoSonidos").hidden = !$("focoSonidos").hidden; },
   "cambiar-aviso": function (b) {
@@ -256,6 +257,7 @@ function abrirLoQueToque() {
   else if (location.hash.indexOf("#h=") === 0) leerDelEnlace();   // un compañero te ha pasado su horario
   else if (!estado.bienvenidaVista) abrirBienvenida();   // primera vez: Apix se presenta
   else if (estado.rangoVisto === undefined) setTimeout(presentarRangos, 1200);   // novedad: rangos (una sola vez)
+  else setTimeout(recordarCopia, 2500);                  // una vez al mes: "¿hacemos una copia?"
 }
 try {
   if (problemaAlCargar) contarProblema();   // rescate.js: qué ha pasado con los datos

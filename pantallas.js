@@ -101,9 +101,10 @@ function tarjetaApuntar(hayPlanes, hayExamenes) {
 // ===== Pestaña INICIO =====
 function pintarInicio() {
   const apix = estadoMascota();
-  const primera = queEstudioHoy(hoy())[0];   // planificador.js: por dónde empezar
-  // Apix solo lleva botón si es para otra cosa (poner una nota, marcar deberes…): el de estudiar está en la tarjeta de abajo
-  const botonApix = apix.boton && !/estudiar|tarjetas|repas/.test(apix.boton) ? apix.boton : "";
+  let botonApix = "";
+  if (apix.plan) botonApix = botonPlan(estado.planes.find(function (p) { return p.id === apix.plan; }), "Empezar ahora");
+  if (apix.boton) botonApix = apix.boton;
+  botonApix += '<button class="btn-txt" data-act="que-estudio">🤔 ¿Qué estudio hoy?</button>';   // planificador.js
 
   // Semana actual (de lunes a domingo)
   const lunes = sumarDias(hoy(), -((new Date().getDay() + 6) % 7));
@@ -120,25 +121,37 @@ function pintarInicio() {
   }
 
   const examenes = proximosExamenes().slice(0, 3);
-  const planes = proximosPlanes().filter(function (p) { return !primera || p.id !== primera.id; }).slice(0, 3);
+  const planes = proximosPlanes().slice(0, 3);
 
   $("app").innerHTML = '<div class="stack">' +
     cabecera(estado.nombre ? "Hola, " + esc(estado.nombre) : "Apix Study", fechaLarga(hoy())) +
     // Si has quitado a Apix de Inicio (Ajustes), se quedan solo sus botones
-    (estado.apixEnInicio === false ? (botonApix ? '<div class="acciones">' + botonApix + '</div>' : '') : tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix)) +
-    tarjetaEmpieza(primera) +      // planificador.js
-    // Lo de hoy: clases, deberes y planes
+    (estado.apixEnInicio === false ? '<div class="acciones">' + botonApix + '</div>' : tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix)) +
+    '<div class="card hero stack tight">' +
+      '<div class="grid3">' +
+        '<div><p class="label">Racha</p><p class="big-num num">🔥 ' + rachaActual() + '</p><p class="muted small">' + (rachaActual() === 1 ? 'día' : 'días') + '</p></div>' +
+        '<div><p class="label">Hoy</p><p class="big-num num">' + minutosDelDia(hoy()) + '</p><p class="muted small">' + (minutosDelDia(hoy()) === 1 ? 'minuto' : 'minutos') + '</p></div>' +
+        '<div><p class="label">Exámenes</p><p class="big-num num">' + proximosExamenes().length + '</p><p class="muted small">por hacer</p></div>' +
+      '</div>' +
+      tarjetaCuentaAtras() +   // curso.js
+      '<div class="dos" style="margin-top:10px"><button class="btn" data-act="ir" data-tab="estudiar">Estudiar</button>' +
+      '<button class="btn-sec" data-act="estudio-rapido">▶ 25 min ya</button></div>' +
+    '</div>' +
+    tarjetaRepasoExpres() +      // planificador.js
+    tarjetaOfrecerVacaciones() +   // vacaciones.js
+    tarjetaOfrecerPau() +        // pau.js
+    tarjetaAvisoEvaluacion() +   // curso.js
+    tarjetaRecusInicio() +     // recuperaciones.js
     tarjetaHorarioHoy() +
     tarjetaDeberesInicio() +
     (planes.length ? '<div class="card"><div class="row between"><h2>Planes</h2><button class="btn-txt" data-act="nuevo-plan">+ Nuevo</button></div>' +
       '<div class="list">' + planes.map(function (p) { return filaPlan(p, true); }).join("") + '</div></div>' : '') +
     (examenes.length ? '<div class="card"><div class="row between"><h2>Próximos exámenes</h2><button class="btn-txt" data-act="nuevo-examen">+ Nuevo</button></div>' +
       '<div class="list">' + examenes.map(function (e) { return filaExamen(e, false); }).join("") + '</div></div>' : '') +
-    avisoMasUrgente(primera) +     // planificador.js: como mucho uno
     tarjetaApuntar(planes.length, examenes.length) +
+    tarjetaConsejo() +           // planificador.js
     // Tu progreso: rango, semana y protector (abajo, para que arriba quede solo lo de hoy)
     '<div class="card stack tight"><h2>Tu progreso</h2>' +
-      tarjetaCuentaAtras() +   // curso.js
       bloqueRango() +   // rangos.js
       '<div class="week" style="margin-top:8px">' + semana + '</div>' +
       lineaProtector() +   // vacaciones.js
