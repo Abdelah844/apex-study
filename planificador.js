@@ -194,7 +194,7 @@ function queEstudioHoy(fechaHoy) {
   // Planes de hoy sin cumplir: lo prometiste
   for (const p of planesDelDia(fechaHoy)) {
     if (p.hecho || !esPlanEstudio(p)) continue;
-    cosas.push({ tipo: "plan", puntos: 95, id: p.id, titulo: p.objetivo, texto: "Lo prometiste para las " + p.hora });
+    cosas.push({ tipo: "plan", puntos: 95, id: p.id, titulo: p.objetivo, asignatura: p.asignatura || "", texto: "Lo prometiste para las " + p.hora });
   }
 
   // Deberes: cuanto antes se entreguen, más puntos
@@ -263,6 +263,37 @@ function queEstudioHoy(fechaHoy) {
   return cosas.slice(0, 3);
 }
 
+const ICONOS_COSA = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁", conoce: "👀", pau: "🎓" };
+
+// El botón para empezar con una de esas cosas. clase: "auto" (pequeño) o "" (a todo lo ancho)
+function botonCosa(c, clase) {
+  const abre = '<button class="btn ' + clase + '" data-act="';
+  if (c.tipo === "plan") return abre + 'empezar-plan" data-id="' + c.id + '">▶ Empezar</button>';
+  if (c.tipo === "deber") return abre + 'estudiar-ya" data-obj="' + esc("Hacer: " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="25">▶ Empezar</button>';
+  if (c.tipo === "examen") return abre + 'estudiar-ya" data-obj="' + esc("Repasar " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="45">▶ Empezar</button>';
+  if (c.tipo === "conoce") return abre + 'estudiar-asig" data-asig="' + esc(c.titulo) + '">▶ Empezar</button>';
+  if (c.tipo === "pau") return abre + 'estudiar-pau">▶ Empezar</button>';
+  if (c.tipo === "recu") return abre + 'estudiar-recu" data-id="' + c.id + '">▶ Empezar</button>';
+  return abre + 'repasar-ya">▶ Empezar</button>';
+}
+
+// Inicio: Apix elige por dónde empezar. Un solo botón, y "Elegir otra cosa" por si no te convence
+function tarjetaEmpieza(primera) {
+  const racha = '<div class="row between racha-linea"><span>🔥 <b>' + plural(rachaActual(), "día", "días") + '</b> de racha</span><span><b>' + minutosDelDia(hoy()) + ' min</b> hoy</span></div>';
+  if (!primera) return '<div class="card hero stack tight">' + racha + '<h2>Lo llevas al día</h2><button class="btn" data-act="ir" data-tab="estudiar">Estudiar algo</button></div>';
+  return '<div class="card hero stack tight">' + racha +
+    '<p class="label" style="margin-top:6px">Empieza por aquí</p><h2>' + esc(primera.titulo) + '</h2><p class="muted">' + esc(primera.texto) + '</p>' +
+    botonCosa(primera, "") + '<button class="btn-txt" data-act="que-estudio">Elegir otra cosa</button></div>';
+}
+
+// De todos los avisos de Inicio sale solo uno: el primero de la lista que toque (van de más a menos urgente)
+function avisoMasUrgente(primera) {
+  const e = examenParaRepasoExpres(hoy());
+  const yaEsLoPrimero = e && primera && primera.asignatura === e.asignatura;
+  const repaso = yaEsLoPrimero ? "" : tarjetaRepasoExpres();   // si ya es lo primero, no se repite
+  return repaso || tarjetaRecusInicio() || tarjetaAvisoEvaluacion() || tarjetaOfrecerVacaciones() || tarjetaOfrecerPau() || tarjetaConsejo();
+}
+
 function abrirQueEstudio() {
   const cosas = queEstudioHoy(hoy());
   if (!cosas.length) {
@@ -272,23 +303,16 @@ function abrirQueEstudio() {
       '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
     return;
   }
-  const iconos = { plan: "🤝", deber: "✏️", examen: "📅", tarjetas: "🃏", recu: "🔁", conoce: "👀", pau: "🎓" };
   const lista = cosas.map(function (c, i) {
-    let boton = "";
-    if (c.tipo === "plan") boton = '<button class="btn auto" data-act="empezar-plan" data-id="' + c.id + '">▶ Empezar</button>';
-    if (c.tipo === "deber") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Hacer: " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="25">▶ Hacerlo</button>';
-    if (c.tipo === "examen") boton = '<button class="btn auto" data-act="estudiar-ya" data-obj="' + esc("Repasar " + c.titulo) + '" data-asig="' + esc(c.asignatura) + '" data-min="45">▶ Repasar</button>';
-    if (c.tipo === "conoce") boton = c.boton;
-    if (c.tipo === "pau") boton = '<button class="btn auto" data-act="estudiar-pau">▶ Estudiar</button>';
-    if (c.tipo === "recu") boton = '<button class="btn auto" data-act="estudiar-recu" data-id="' + c.id + '">▶ Estudiar</button>';
-    if (c.tipo === "tarjetas") boton = '<button class="btn auto" data-act="repasar-ya">▶ Repasar</button>';
+    const boton = botonCosa(c, "auto");
     return '<div class="item"><div class="dia-caja"><b>' + (i + 1) + '</b></div>' +
-      '<div class="grow"><span class="name">' + iconos[c.tipo] + ' ' + esc(c.titulo) + '</span><p class="muted small">' + esc(c.texto) + '</p></div>' +
+      '<div class="grow"><span class="name">' + ICONOS_COSA[c.tipo] + ' ' + esc(c.titulo) + '</span><p class="muted small">' + esc(c.texto) + '</p></div>' +
       '<div class="acciones">' + boton + '</div></div>';
   }).join("");
   mostrarCapa('<div class="msg">' + apixSVG("estudia") +
     '<p class="label">Apix ha mirado tu agenda</p><h1>Empieza por aquí</h1>' +
     '<div class="card list" style="width:100%;text-align:left">' + lista + '</div>' +
+    '<button class="btn-sec full" data-act="estudio-rapido">▶ 25 min de lo que sea</button>' +
     '<button class="btn-txt" data-act="cerrar-capa">Cerrar</button></div>');
 }
 
@@ -441,8 +465,6 @@ function tarjetaRepasoExpres() {
 const CONSEJOS = [
   { id: "tocar", texto: "Sube tus apuntes y crea tarjetas tocando la palabra que quieres que te pregunte.", boton: "Probar", act: "tarjetas-apuntes-ir",
     usado: function () { return (estado.tarjetas || []).length > 0; } },
-  { id: "rapido", texto: "¿Sin ganas de pensar? Pulsa «▶ 25 min ya» y empiezas a estudiar al momento.", boton: "Empezar", act: "estudio-rapido",
-    usado: function () { return estado.sesiones.some(function (s) { return s.rapida; }); } },
   { id: "lista", texto: "Puedes crear muchas tarjetas de golpe pegando una lista: pregunta, guion y respuesta.", boton: "Probar", act: "pegar-tarjetas",
     usado: function () { return (estado.tarjetas || []).length >= 10; } },
   { id: "horario", texto: "Pon tu horario de clase en un minuto y te digo qué te toca cada día.", boton: "Probar", act: "ir-horario",
