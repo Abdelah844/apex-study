@@ -6,7 +6,7 @@
 // Si cambias algún archivo, sube el número de VERSION.
 // =====================================================
 
-const VERSION = "apex-study-5.21.0";
+const VERSION = "apex-study-5.21.1";
 
 const ARCHIVOS = [
   "./", "./index.html", "./privacidad.html", "./manifest.json", "./rangos.js", "./curso.js", "./vacaciones.js", "./planificador.js", "./recuperaciones.js", "./boletin.js", "./pau.js", "./profe.js", "./insistir.js", "./lector.js", "./apuntes.js", "./app.js", "./tema.js", "./revisar.js", "./datos.js", "./rescate.js", "./mudanza.js", "./pantallas.js", "./formularios.js", "./ajustes.js", "./sesion.js", "./avisos.js",

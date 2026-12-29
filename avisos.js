@@ -10,6 +10,26 @@ function permisoAvisos() {
   return Notification.permission;   // "default", "granted" o "denied"
 }
 
+// Si das el permiso desde los ajustes del móvil, la app no se entera en ese momento.
+// Al abrir o volver a la app miramos si ha cambiado y, si ya lo tenemos, programamos todos los avisos
+const CLAVE_PERMISO = "apex-study-permiso";
+async function revisarPermiso() {
+  try {
+    if (permisoAvisos() !== "granted") { localStorage.removeItem(CLAVE_PERMISO); return; }
+    if (localStorage.getItem(CLAVE_PERMISO)) return;   // ya estaba dado
+    if (!(await suscripcionPush())) return;            // sin conexión: se intenta la próxima vez
+    localStorage.setItem(CLAVE_PERMISO, "si");
+    olvidarAvisosGuardados();   // ajustes.js
+    programarTodosNube();
+  } catch (e) { console.warn("No se ha podido revisar el permiso de avisos:", e); }
+}
+
+// Dónde se desbloquean los avisos en cada móvil
+function comoDesbloquear() {
+  if (/iPhone|iPad/.test(navigator.userAgent)) return "Ajustes del iPhone → Notificaciones → Apix Study → Permitir notificaciones.";
+  return "Ajustes del móvil → Aplicaciones → Apix Study → Notificaciones. Si la usas en Chrome: el icono junto a la dirección → Permisos.";
+}
+
 function mostrarAviso(titulo, texto, etiqueta) {
   if (permisoAvisos() !== "granted") return false;
   const op = { body: texto, icon: "iconos/icono-192.png", badge: "iconos/icono-192.png", tag: etiqueta || "apex-study", vibrate: [200, 100, 200] };

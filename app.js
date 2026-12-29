@@ -274,6 +274,7 @@ if (localStorage.getItem("apex-study-resumen") !== hoy()) {
 
 comprobarPlanes();
 setInterval(comprobarPlanes, 20000);
+setTimeout(revisarPermiso, 3000);   // avisos.js: por si has dado el permiso con la app cerrada
 
 // Si se abrió la app tocando un aviso de Apix, enseña la pantalla del plan
 function abrirDesdeAviso(planId) {
@@ -325,6 +326,7 @@ document.addEventListener("visibilitychange", function () {
     // Si el descanso acabó mientras estabas fuera
     if (estado.descanso && Date.now() >= estado.descanso.fin) { terminarDescanso(true); return; }
     comprobarPlanes();
+    revisarPermiso();   // avisos.js
     if (!estado.sesionActual && $("foco").hidden) pintar();
   }
 });

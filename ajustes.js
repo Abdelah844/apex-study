@@ -101,7 +101,7 @@ document.addEventListener("change", function (ev) {
 function permisoAvisosHTML() {
   const permiso = permisoAvisos();
   if (permiso === "granted") return '<div class="card row between"><p><b>✓ Avisos activados</b></p><button class="btn-txt" data-act="diagnostico-avisos">Probar</button></div>';
-  if (permiso === "denied") return '<div class="card"><p class="small">Has bloqueado los avisos. Actívalos en los ajustes del navegador para esta página.</p></div>';
+  if (permiso === "denied") return '<div class="card"><p class="small"><b>Los avisos están bloqueados.</b> Para activarlos: ' + comoDesbloquear() + ' Después, cierra Apix y ábrela otra vez.</p></div>';
   if (permiso === "no") return '<div class="card"><p class="small">Este navegador no permite avisos.</p></div>';
   return '<button class="btn" data-act="activar-avisos">Activar avisos de Apix</button>';
 }
@@ -150,7 +150,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.21.0";
+const VERSION_APP = "5.21.1";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
