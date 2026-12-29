@@ -687,6 +687,21 @@ prueba("Textos", "singular y plural", function () {
   igual([plural(1, "día", "días"), plural(0, "día", "días"), plural(2, "día", "días")], ["1 día", "0 días", "2 días"]);
 });
 
+prueba("Mudanza", "solo sale en la dirección vieja, y al compartir se da la nueva", function () {
+  const antes = [location.hostname, location.origin, location.pathname];
+  location.hostname = "abdelah844.github.io"; location.origin = "https://abdelah844.github.io"; location.pathname = "/apex-study/";
+  localStorage.removeItem(CLAVE_MUDANZA);
+  cierto(tarjetaMudanza().includes("casa nueva"));
+  igual(direccionApp(), "https://apixstudy.pages.dev/");
+  guardarMudanza({ luego: sumarDias(hoy(), 3) });
+  igual(tarjetaMudanza(), "", "«Ahora no» la quita 3 días");
+  location.hostname = "apixstudy.pages.dev"; location.origin = "https://apixstudy.pages.dev"; location.pathname = "/";
+  localStorage.removeItem(CLAVE_MUDANZA);
+  igual(tarjetaMudanza(), "");
+  igual(direccionApp(), "https://apixstudy.pages.dev/");
+  [location.hostname, location.origin, location.pathname] = antes;
+});
+
 // ---------- SEGURIDAD ----------
 prueba("Seguridad", "esc() convierte los caracteres peligrosos", function () {
   igual(esc('<img src=x onerror="a">'), "&lt;img src=x onerror=&quot;a&quot;&gt;");

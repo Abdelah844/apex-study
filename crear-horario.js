@@ -353,7 +353,7 @@ function enlaceHorario() {
   const bytes = new TextEncoder().encode(datos);
   let texto = "";
   for (const b of bytes) texto += String.fromCharCode(b);
-  return location.origin + location.pathname + "#h=" + btoa(texto).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return direccionApp() + "#h=" + btoa(texto).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 // Lee el horario de un enlace. Si algo no cuadra devuelve null: el enlace puede venir roto o trucado

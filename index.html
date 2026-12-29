@@ -73,6 +73,17 @@ p { margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--edge); border-radius: 18px; padding: 16px; }
 .card.hero { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft), 0 10px 40px -10px var(--glow); }
 .big-num { font-family: var(--display); font-weight: 700; font-size: 1.55rem; line-height: 1.05; }
+/* La mudanza (mudanza.js) */
+.mudanza { border-color: var(--accent); }
+.mudanza .label { color: var(--accent); }
+.mudanza a.btn, .paso-mud a { text-decoration: none; }
+.paso-mud { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); }
+.paso-mud:first-child { border: 0; }
+.paso-mud > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); font-style: normal; font-weight: 800; font-size: .9rem; }
+.paso-mud.ya > i { background: #0B7A55; color: #fff; }
+.paso-mud.aqui > i { background: var(--accent); color: var(--on-accent, #fff); }
+.paso-mud b, .paso-mud span { display: block; }
+.paso-mud .btn-sec { margin-top: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .grid3 > * { min-width: 0; }
 [hidden] { display: none !important; }
@@ -565,6 +576,7 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <script src="tarjetas.js"></script>
 <script src="sonidos.js"></script>
 <script src="bienvenida.js"></script>
+<script src="mudanza.js"></script>
 <script src="pantallas.js"></script>
 <script src="formularios.js"></script>
 <script src="ajustes.js"></script>

@@ -150,7 +150,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.20.0";
+const VERSION_APP = "5.21.0";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -305,7 +305,7 @@ function parteApix() {
 // Abre el menú de compartir del móvil. Si no hay, copia el mensaje
 async function recomendarApp() {
   const texto = "Yo me organizo los exámenes, los deberes y el horario con Apix Study. Es gratis:";
-  const enlace = location.origin + location.pathname.replace("index.html", "");   // la dirección en la que estés
+  const enlace = direccionApp();   // mudanza.js
   try {
     if (navigator.share) { await navigator.share({ text: texto, url: enlace }); return; }
     await navigator.clipboard.writeText(texto + " " + enlace);

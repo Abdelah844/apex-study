@@ -161,6 +161,7 @@ function claveEnBytes(texto) {
 
 // "Dirección" de este móvil para recibir avisos (se crea la primera vez)
 async function suscripcionPush() {
+  if (avisosParados()) return null;   // mudanza.js: ya usa la app nueva
   if (permisoAvisos() !== "granted" || !("serviceWorker" in navigator) || !("PushManager" in window)) return null;
   const clave = await clavePublicaAvisos();
   const reg = await navigator.serviceWorker.ready;
