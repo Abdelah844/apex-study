@@ -27,6 +27,11 @@ const ACCIONES = {
   "tema": function (b) { ponerTema(b.dataset.tema); hojaAjustes(); },
   "exportar": function () { exportarDatos(); },
   "copia-ahora": function () { cerrarCapa(); exportarDatos(); },
+  "copia-inicio": function () { exportarDatos(); pintar(); },
+  "copia-luego": function () {
+    estado.copia = Object.assign({}, estado.copia, { ultimoAviso: hoy() });
+    guardar(); pintar();
+  },
   "copia-no-recordar": function () {
     estado.copia = Object.assign({}, estado.copia, { noRecordar: true });
     guardar(); cerrarCapa();
@@ -257,7 +262,6 @@ function abrirLoQueToque() {
   else if (location.hash.indexOf("#h=") === 0) leerDelEnlace();   // un compañero te ha pasado su horario
   else if (!estado.bienvenidaVista) abrirBienvenida();   // primera vez: Apix se presenta
   else if (estado.rangoVisto === undefined) setTimeout(presentarRangos, 1200);   // novedad: rangos (una sola vez)
-  else setTimeout(recordarCopia, 2500);                  // una vez al mes: "¿hacemos una copia?"
 }
 try {
   if (problemaAlCargar) contarProblema();   // rescate.js: qué ha pasado con los datos

@@ -292,7 +292,7 @@ function avisoMasUrgente(primera) {
   const yaEsLoPrimero = e && primera && primera.asignatura === e.asignatura;
   const repaso = yaEsLoPrimero ? "" : tarjetaRepasoExpres();   // si ya es lo primero, no se repite
   // Los que tienen fecha van antes. Las recuperaciones están siempre (también en Agenda), por eso van detrás
-  return repaso || tarjetaOfrecerVacaciones() || tarjetaAvisoEvaluacion() || tarjetaOfrecerPau() || tarjetaRecusInicio() || tarjetaConsejo();
+  return repaso || tarjetaOfrecerVacaciones() || tarjetaAvisoEvaluacion() || tarjetaCopia() || tarjetaOfrecerPau() || tarjetaRecusInicio() || tarjetaConsejo();
 }
 
 function abrirQueEstudio() {

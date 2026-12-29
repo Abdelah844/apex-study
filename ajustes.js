@@ -17,9 +17,28 @@ function descargarTexto(texto, nombre) {
 function exportarDatos() {
   const texto = JSON.stringify({ app: "apex-study", version: 1, fecha: hoy(), datos: estado }, null, 2);
   descargarTexto(texto, "apix-study-copia-" + hoy() + ".json");
-  estado.copia = Object.assign({}, estado.copia, { ultima: hoy() });
+  estado.copia = Object.assign({}, estado.copia, { ultima: hoy(), cosas: cosasDeLaCopia() });
   guardar();
   toast("💾 Copia guardada en Descargas");
+}
+
+// ---------- Aviso en Inicio: tienes cosas nuevas sin guardar ----------
+const COSAS_PARA_AVISAR = 10;
+function cosasDeLaCopia() {
+  return { notas: estado.notas.length, examenes: estado.examenes.length, tarjetas: estado.tarjetas.length };
+}
+function tarjetaCopia() {
+  const c = estado.copia || {}, ahora = cosasDeLaCopia(), antes = c.cosas || { notas: 0, examenes: 0, tarjetas: 0 };
+  if (c.noRecordar || (c.ultimoAviso && diasEntre(c.ultimoAviso, hoy()) < 14)) return "";   // "Ahora no" = 2 semanas de calma
+  const notas = Math.max(0, ahora.notas - antes.notas), examenes = Math.max(0, ahora.examenes - antes.examenes), tarjetas = Math.max(0, ahora.tarjetas - antes.tarjetas);
+  if (notas + examenes + tarjetas < COSAS_PARA_AVISAR) return "";
+  const partes = [];
+  if (notas) partes.push(plural(notas, "nota", "notas"));
+  if (examenes) partes.push(plural(examenes, "examen", "exámenes"));
+  if (tarjetas) partes.push(plural(tarjetas, "tarjeta", "tarjetas"));
+  const lista = partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0];
+  return '<div class="card stack tight consejo"><p>💾 <b>Tienes ' + lista + ' sin copia.</b> Solo están en este móvil: si lo pierdes, se pierden.</p>' +
+    '<div class="acciones"><button class="btn auto" data-act="copia-inicio">Guardar copia</button><button class="btn-txt" data-act="copia-luego">Ahora no</button></div></div>';
 }
 
 // Apix te recuerda hacer copia (una vez al mes)
