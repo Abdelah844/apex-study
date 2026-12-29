@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Apix Study: organiza exámenes, deberes y horario, estudia concentrado con Apix y cumple tu palabra.">
 <title>Apix Study</title>
+<!-- Lista de lo que la página puede cargar. Lo que no está aquí, el navegador lo bloquea:
+     así, aunque alguien cuele código en un texto, no se ejecuta ni puede enviar nada fuera.
+     Permitido: los archivos de la app, los avisos (Supabase) y las librerías que leen PDF (cdnjs) y fotos (jsdelivr) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com/ajax/libs/pdf.js/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://bwgukadlvyhogwtszlhl.supabase.co https://cdnjs.cloudflare.com/ajax/libs/pdf.js/ https://cdn.jsdelivr.net/npm/; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.json">
-<script>
-  // Pone el tema guardado lo antes posible (para que no se vea un destello blanco)
-  try { const t = localStorage.getItem("apex-study-tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}
-</script>
+<script src="tema.js"></script>
 <meta name="theme-color" content="#08080C">
 <link rel="icon" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
@@ -50,7 +51,8 @@
 
 /* ===== BASE ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45;
+/* Un enlace o una palabra larguísima se parte en dos líneas en vez de ensanchar la pantalla */
+body { overflow-wrap: break-word; margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45;
   background-image: radial-gradient(ellipse 90% 35% at 50% -8%, var(--accent-soft), transparent 70%); background-repeat: no-repeat; }
 .app { max-width: 560px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 120px; }
 h1, h2, h3 { font-family: var(--display); margin: 0; text-transform: uppercase; letter-spacing: .03em; }
@@ -62,6 +64,7 @@ p { margin: 0; }
 .small { font-size: .8rem; }
 .num { font-variant-numeric: tabular-nums; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
+.stack > *, .row > :not(.pill):not(svg), .grow > *, .tocar > :not(.pill):not(svg) { max-width: 100%; }
 .stack.tight { gap: 8px; }
 .row { display: flex; gap: 10px; align-items: center; }
 .between { justify-content: space-between; }
@@ -70,7 +73,7 @@ p { margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--edge); border-radius: 18px; padding: 16px; }
 .card.hero { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft), 0 10px 40px -10px var(--glow); }
 .big-num { font-family: var(--display); font-weight: 700; font-size: 1.55rem; line-height: 1.05; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .grid3 > * { min-width: 0; }
 [hidden] { display: none !important; }
 /* Sin zoom al tocar dos veces seguidas (con dos dedos sí se puede ampliar, para quien lo necesite) */
@@ -105,12 +108,13 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .err { color: var(--danger); font-size: .85rem; font-weight: 600; }
 
 /* ===== CABECERA ===== */
+.head > div { min-width: 0; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 
 /* ===== BARRAS Y SEMANA ===== */
 .bar { height: 7px; border-radius: 99px; background: var(--surface3); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); box-shadow: 0 0 10px var(--glow); }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .week div { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: .7rem; color: var(--muted); font-weight: 700; }
 .week i { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-style: normal; font-size: .8rem; }
 .week i.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 10px var(--glow); }
@@ -213,7 +217,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .vacio { text-align: center; padding: 18px 8px; color: var(--muted); font-size: .9rem; }
 
 /* ===== HORARIO ===== */
-.dias-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dias-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .dia-chip { position: relative; aspect-ratio: 1; max-height: 46px; border-radius: 12px; background: var(--surface2); font-weight: 800; color: var(--muted); display: grid; place-items: center; }
 .dia-chip.on { background: var(--accent); color: var(--on-accent); }
 /* Crear el horario */
@@ -221,7 +225,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .crear-horario .btn, .crear-horario .btn-sec { font-size: 1rem; }
 .crear-horario .apix { width: 112px; height: 119px; }
 /* --alto: lo que mide una hora. Se reparte lo que deja libre todo lo demás */
-.creador { --alto: clamp(36px, calc((100vh - 302px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas, 3) * 46px) / var(--horas, 6)), 58px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+.creador { overflow-wrap: normal; --alto: clamp(36px, calc((100vh - 302px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--filas, 3) * 46px) / var(--horas, 6)), 58px); position: absolute; inset: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
 .creador input { user-select: text; -webkit-user-select: text; }   /* sin esto, en iPhone no deja escribir */
 /* Arriba, la semana */
 .creador-tabla { flex: none; display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); gap: 4px; }
@@ -288,7 +292,7 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .clases { display: flex; flex-direction: column; gap: 7px; }
 .clase { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; width: 100%; text-align: left; padding: 0; }
 .clase-hora { display: flex; flex-direction: column; justify-content: center; text-align: right; font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.clase-hora b { font-size: .95rem; color: var(--fg); }
+.clase-hora b { white-space: nowrap; font-size: .95rem; color: var(--fg); }
 .clase-caja { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 9px 14px; border-radius: 16px; background: var(--k); color: #17131F; }
 .clase-icono { font-size: 1.5rem; line-height: 1; }
 .clase-caja b { display: block; font-weight: 800; font-size: 1.02rem; line-height: 1.2; }
@@ -306,6 +310,8 @@ input[type="range"] { width: 100%; min-height: 44px; padding: 0; background: non
 .pausa { margin-left: 52px; font-size: .78rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .pausa::after { content: ""; flex: 1; border-top: 2px dashed var(--line); }
 /* La semana */
+.finde-cosa > * { min-width: 0; }
+.detalle-asig > .btn-txt { overflow-wrap: anywhere; }
 .semana { display: grid; gap: 4px; grid-template-columns: 38px repeat(5, minmax(0, 1fr)); }
 .semana-dia { min-height: 40px; border-radius: 12px; font-weight: 800; color: var(--muted); }
 .semana-dia.hoy { background: var(--accent); color: var(--on-accent); }
@@ -362,7 +368,7 @@ p + .asig-notas { margin-top: 10px; }
 .fila-asig[aria-expanded="true"] .flecha { transform: rotate(180deg) translateY(-3px); }
 .detalle-asig { padding-bottom: 14px; }
 .necesitas { background: var(--surface2); border-radius: 10px; padding: 9px 11px; }
-.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tres .btn-sec { padding: 10px 4px; }
 .anillo.descanso .avance { stroke: var(--good); }
 
@@ -428,7 +434,7 @@ button:active { transform: scale(.97); }
 .check.on::before { background: var(--good); border-color: var(--good); }
 
 /* ===== CALENDARIO ===== */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal .dsem { text-align: center; font-size: .68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; padding-bottom: 4px; }
 .cal button { aspect-ratio: 1; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 700; font-size: .9rem; }
 .cal button.fuera { color: var(--muted); font-weight: 400; }
@@ -450,7 +456,7 @@ button:active { transform: scale(.97); }
 .leyenda span { display: inline-flex; align-items: center; }
 
 /* ===== GRÁFICA DE LA SEMANA ===== */
-.grafica { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 140px; }
+.grafica { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 140px; }
 .grafica div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: .7rem; font-weight: 700; color: var(--muted); }
 .grafica i { width: 100%; max-width: 30px; border-radius: 8px 8px 4px 4px; background: var(--accent); min-height: 4px; box-shadow: 0 0 10px var(--glow); }
 .grafica i.cero { background: var(--surface3); box-shadow: none; }
@@ -546,8 +552,10 @@ nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px var(-
 <!-- Mensaje corto -->
 <div id="toast" hidden></div>
 
-<!-- Orden de carga: primero los datos, al final app.js (une los botones y arranca la app) -->
+<!-- Orden de carga: primero revisar.js y los datos, al final app.js (une los botones y arranca la app) -->
+<script src="revisar.js"></script>
 <script src="datos.js"></script>
+<script src="rescate.js"></script>
 <script src="mascota.js"></script>
 <script src="asignaturas.js"></script>
 <script src="horario.js"></script>

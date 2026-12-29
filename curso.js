@@ -230,7 +230,7 @@ function abrirResumenEvaluacion(numero) {
   ];
   if (r.asignaturaTop) filas.push(fila("📚", "Tu asignatura: <b>" + esc(r.asignaturaTop) + "</b> (" + textoMinutos(r.minutosTop) + ")"));
   if (r.tests) filas.push(fila("📝", "<b>" + r.tests + "</b> " + (r.tests === 1 ? "test" : "tests") + (r.mejorNota !== null ? " · mejor nota <b>" + formatoNota(r.mejorNota) + "</b>" : "")));
-  if (r.tarjetas) filas.push(fila("🃏", "<b>" + r.tarjetas + "</b> tarjetas repasadas"));
+  if (r.tarjetas) filas.push(fila("🃏", "<b>" + r.tarjetas + "</b>" + (r.tarjetas === 1 ? " tarjeta repasada" : " tarjetas repasadas")));
   filas.push(fila(miRango().icono, "Ahora eres <b>" + miRango().nombre + "</b>"));
   const frase = !r.minutos ? "Aún no hay estudio en esta evaluación. ¡Empieza hoy y verás crecer tu resumen!"
     : r.minutos >= 1200 ? "¡Menuda evaluación! Se nota el esfuerzo." : "Cada minuto cuenta. ¡A por la siguiente!";

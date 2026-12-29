@@ -6,7 +6,6 @@
 // estado.vacaciones = [{ id, desde, hasta }]
 // =====================================================
 
-const MAX_DIAS_VACACIONES = 100;   // más o menos, un verano
 const DIAS_ATRAS = 2;              // por si te acuerdas tarde (más atrás sería revivir una racha perdida)
 
 // ---------- 1. CÁLCULOS ----------

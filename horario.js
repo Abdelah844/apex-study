@@ -643,8 +643,8 @@ function comprobarHorario() {
 function avisoBloque(b) {
   const t = TIPOS[b.tipo] || TIPOS.otro;
   const estudio = b.tipo === "estudio" || b.tipo === "deberes";
-  mostrarCapa('<div class="msg">' + apixSVG("anima", "xl") + '<p class="label">Apix · ' + b.inicio + '</p>' +
-    '<h1>' + t.icono + ' ' + esc(b.titulo) + '</h1><p>Toca hasta las ' + b.fin + '. ' + (estudio ? FRASE_PALABRA : '¡Vamos!') + '</p>' +
+  mostrarCapa('<div class="msg">' + apixSVG("anima", "xl") + '<p class="label">Apix · ' + esc(b.inicio) + '</p>' +
+    '<h1>' + t.icono + ' ' + esc(b.titulo) + '</h1><p>Toca hasta las ' + esc(b.fin) + '. ' + (estudio ? FRASE_PALABRA : '¡Vamos!') + '</p>' +
     (estudio ? '<button class="btn" data-act="empezar-bloque" data-id="' + b.id + '">Empezar ahora</button>' : '') +
     '<button class="btn-sec full" data-act="cerrar-capa">Vale</button></div>');
 }

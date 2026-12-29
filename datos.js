@@ -7,6 +7,8 @@
 
 // ---------- 1. DATOS ----------
 const CLAVE = "apex-study-v1";   // nombre con el que se guardan los datos en el navegador
+const CLAVE_COPIA = CLAVE + "-copia";     // segunda copia automática, por si la principal se estropea
+const CLAVE_DANADO = CLAVE + "-danado";   // lo que no se ha podido leer (nunca se borra solo)
 
 function datosVacios() {
   return {
@@ -51,17 +53,61 @@ function datosVacios() {
   };
 }
 
-function cargar() {
+// Lee uno de los textos guardados. Devuelve { texto, datos, quitados } (datos = null si está roto)
+function leerGuardado(clave) {
+  let texto = null;
+  try { texto = localStorage.getItem(clave); } catch (e) { /* el navegador no deja leer */ }
+  if (!texto) return { texto: "", datos: null, quitados: 0 };
   try {
-    const texto = localStorage.getItem(CLAVE);
-    if (texto) return Object.assign(datosVacios(), JSON.parse(texto));
-  } catch (e) { /* si falla, empezamos de cero */ }
+    const r = revisarDatos(JSON.parse(texto));   // revisar.js
+    if (r) return { texto: texto, datos: r.datos, quitados: r.quitados };
+  } catch (e) { /* está roto */ }
+  return { texto: texto, datos: null, quitados: 0 };
+}
+
+// Lo que está roto no se borra: se guarda aparte por si se puede arreglar a mano.
+// Solo hay sitio para uno, así que se queda el más largo (el que más datos tiene)
+function apartarRoto(texto) {
+  try {
+    const antes = localStorage.getItem(CLAVE_DANADO) || "";
+    if (texto.length > antes.length) localStorage.setItem(CLAVE_DANADO, texto);
+  } catch (e) { /* no cabe */ }
+}
+
+// Qué ha pasado al abrir (rescate.js lo cuenta en la pantalla):
+// null = todo bien, "copia" = se ha usado la segunda copia, "quitados" = faltan cosas, "perdido" = no se podía leer nada
+let problemaAlCargar = null;
+
+function cargar() {
+  problemaAlCargar = null;
+  const principal = leerGuardado(CLAVE);
+  if (principal.datos && !principal.quitados) return principal.datos;   // lo normal
+
+  // Algo va mal: miramos la segunda copia
+  const copia = leerGuardado(CLAVE_COPIA);
+  if (!principal.texto && !copia.texto) return datosVacios();           // la primera vez que se abre
+  if (principal.texto) apartarRoto(principal.texto);
+  if (principal.datos) {
+    const copiaMejor = copia.datos && copia.quitados < principal.quitados && copia.datos.sesiones.length >= principal.datos.sesiones.length;
+    problemaAlCargar = copiaMejor ? "copia" : "quitados";
+    return copiaMejor ? copia.datos : principal.datos;
+  }
+  if (copia.datos) { problemaAlCargar = "copia"; return copia.datos; }
+  if (copia.texto) apartarRoto(copia.texto);
+  problemaAlCargar = "perdido";
   return datosVacios();
 }
 
 function guardar() {
-  try { localStorage.setItem(CLAVE, JSON.stringify(estado)); }
-  catch (e) { toast("No se han podido guardar los datos"); }
+  const texto = JSON.stringify(estado);
+  try { localStorage.setItem(CLAVE, texto); }
+  catch (e) {
+    // Puede que no quepa: quitamos la segunda copia y lo intentamos otra vez
+    try { localStorage.removeItem(CLAVE_COPIA); localStorage.setItem(CLAVE, texto); }
+    catch (e2) { toast("No se han podido guardar los datos"); }
+    return;
+  }
+  try { localStorage.setItem(CLAVE_COPIA, texto); } catch (e) { /* no cabe dos veces: queda la principal */ }
 }
 
 let estado = cargar();
@@ -84,6 +130,9 @@ function esc(t) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
+
+// Un número con su palabra en singular o plural: plural(1, "día", "días") → "1 día"
+function plural(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
 
 function $(id) { return document.getElementById(id); }
 
@@ -355,53 +404,4 @@ function tocaRecordarCopia(e, fechaHoy) {
   if (c.ultima && diasEntre(c.ultima, fechaHoy) < 30) return false;        // hiciste copia hace menos de un mes
   if (c.ultimoAviso && diasEntre(c.ultimoAviso, fechaHoy) < 30) return false;   // ya te avisó este mes
   return true;
-}
-
-// Limpia una copia que viene de un archivo: los "id" solo pueden tener letras, números, "-" y "_".
-// Así un archivo trucado no puede meter código en la app a través de los id.
-function limpiarIds(datos) {
-  const listas = ["examenes", "deberes", "planes", "horario", "notas", "tarjetas", "recuperaciones", "boletin", "vacaciones"];
-  for (const nombre of listas) {
-    if (!Array.isArray(datos[nombre])) { datos[nombre] = []; continue; }
-    for (const x of datos[nombre]) {
-      x.id = String(x.id || nuevoId()).replace(/[^a-zA-Z0-9_-]/g, "");
-      if (x.examenId) x.examenId = String(x.examenId).replace(/[^a-zA-Z0-9_-]/g, "");
-      if (x.recuId) x.recuId = String(x.recuId).replace(/[^a-zA-Z0-9_-]/g, "");
-      if (x.evaluacion !== undefined) x.evaluacion = Number(x.evaluacion) || 0;
-    }
-  }
-  if (!Array.isArray(datos.boletinQuitadas)) datos.boletinQuitadas = [];
-  if (!Array.isArray(datos.diasEstudio) || !datos.diasEstudio.length) datos.diasEstudio = null;
-  if (datos.pau) {
-    const p = datos.pau;
-    p.media = Number(p.media) || 7;
-    p.objetivo = Number(p.objetivo) || 7;
-    p.asignaturas = Array.isArray(p.asignaturas) ? p.asignaturas : [];
-    for (const a of p.asignaturas) {
-      a.id = String(a.id).replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!Array.isArray(a.temas)) a.temas = [];
-    }
-  }
-  // Horario: solo días y horas que existan
-  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
-  datos.horario = datos.horario.filter(function (b) { return hora.test(b.inicio) && hora.test(b.fin) && b.inicio < b.fin && [0, 1, 2, 3, 4, 5, 6].includes(b.dia); });
-  datos.tramos = (Array.isArray(datos.tramos) ? datos.tramos : []).filter(function (t) { return t && hora.test(t.inicio) && hora.test(t.fin) && t.inicio < t.fin; });
-  datos.diasSinClase = (Array.isArray(datos.diasSinClase) ? datos.diasSinClase : []).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); });
-  if (!datos.colores || typeof datos.colores !== "object") datos.colores = {};
-  for (const n in datos.colores) datos.colores[n] = Number(datos.colores[n]) || 0;
-  // Unas vacaciones con fechas raras podrían bloquear la racha: fuera
-  datos.vacaciones = datos.vacaciones.filter(function (v) {
-    const bien = /^\d{4}-\d{2}-\d{2}$/;
-    return bien.test(v.desde) && bien.test(v.hasta) && v.desde <= v.hasta && diasEntre(v.desde, v.hasta) <= MAX_DIAS_VACACIONES;
-  });
-  for (const f of datos.boletin) {
-    f.curso = Number(f.curso) || 0;
-    for (const clave of ["ev1", "ev2", "ev3", "final"]) if (typeof f[clave] !== "number") f[clave] = null;
-  }
-  for (const r of datos.recuperaciones) {
-    if (!Array.isArray(r.temas)) r.temas = [];
-    if (r.notaAnterior === undefined) r.notaAnterior = null;
-  }
-  if (!Array.isArray(datos.sesiones)) datos.sesiones = [];
-  return datos;
 }

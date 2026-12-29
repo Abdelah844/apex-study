@@ -9,11 +9,16 @@ function pintar() {
   document.querySelectorAll("nav.tabs button").forEach(function (b) {
     b.classList.toggle("on", b.dataset.tab === tab);
   });
-  if (tab === "inicio") pintarInicio();
-  if (tab === "estudiar") pintarEstudiar();
-  if (tab === "horario") pintarHorario();   // horario.js
-  if (tab === "agenda") pintarAgenda();
-  if (tab === "progreso") pintarProgreso();
+  try { pintarPestana(tab); }
+  catch (e) { pintarRescate(e); }   // rescate.js: mejor una explicación que la pantalla en blanco
+}
+
+function pintarPestana(cual) {
+  if (cual === "inicio") pintarInicio();
+  if (cual === "estudiar") pintarEstudiar();
+  if (cual === "horario") pintarHorario();   // horario.js
+  if (cual === "agenda") pintarAgenda();
+  if (cual === "progreso") pintarProgreso();
 }
 
 function irA(nueva) { tab = nueva; window.scrollTo(0, 0); pintar(); }
@@ -67,7 +72,7 @@ function filaPlan(p, conBoton, sinDia) {
   const estudio = esPlanEstudio(p);
   let cuando = p.fecha === hoy() ? "hoy" : new Date(p.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   if (sinDia) cuando = estudio ? p.min + " min" : "";
-  let detalle = estudio ? (p.asignatura ? esc(asigEnFila(p.asignatura)) : 'Estudio') + (sinDia ? '' : ' · ' + p.min + ' min') : 'Otra cosa';
+  let detalle = estudio ? (p.asignatura ? esc(asigEnFila(p.asignatura)) : 'Estudio') + (sinDia ? '' : ' · ' + esc(p.min) + ' min') : 'Otra cosa';
   if (st.clase === "mal") detalle = '<b class="tarde">' + st.texto + '</b> · ' + detalle;
 
   const fila = '<span class="dia-caja hora"' + colorCaja(p.asignatura) + '><b>' + horaCorta(p.hora) + '</b>' + (cuando ? '<span>' + cuando + '</span>' : '') + '</span>' +
@@ -124,8 +129,8 @@ function pintarInicio() {
     (estado.apixEnInicio === false ? '<div class="acciones">' + botonApix + '</div>' : tarjetaApix(apix.humor, "Apix", apix.mensaje, botonApix)) +
     '<div class="card hero stack tight">' +
       '<div class="grid3">' +
-        '<div><p class="label">Racha</p><p class="big-num num">🔥 ' + rachaActual() + '</p><p class="muted small">días</p></div>' +
-        '<div><p class="label">Hoy</p><p class="big-num num">' + minutosDelDia(hoy()) + '</p><p class="muted small">minutos</p></div>' +
+        '<div><p class="label">Racha</p><p class="big-num num">🔥 ' + rachaActual() + '</p><p class="muted small">' + (rachaActual() === 1 ? 'día' : 'días') + '</p></div>' +
+        '<div><p class="label">Hoy</p><p class="big-num num">' + minutosDelDia(hoy()) + '</p><p class="muted small">' + (minutosDelDia(hoy()) === 1 ? 'minuto' : 'minutos') + '</p></div>' +
         '<div><p class="label">Exámenes</p><p class="big-num num">' + proximosExamenes().length + '</p><p class="muted small">por hacer</p></div>' +
       '</div>' +
       tarjetaCuentaAtras() +   // curso.js
@@ -354,9 +359,9 @@ function pintarProgreso() {
     cabecera("Progreso", "Tu constancia") + seg +
     '<div class="card">' + bloqueRango() + '</div>' +
     '<div class="grid3">' +
-      '<div class="card"><p class="label">Racha</p><p class="big-num num">' + rachaActual() + '</p><p class="muted small">mejor: ' + estado.mejorRacha + ' · 🛡️ ' + (protectorDisponible() ? "1" : "0") + '</p></div>' +
+      '<div class="card"><p class="label">Racha</p><p class="big-num num">' + rachaActual() + '</p><p class="muted small">mejor: ' + esc(estado.mejorRacha) + ' · 🛡️ ' + (protectorDisponible() ? "1" : "0") + '</p></div>' +
       '<div class="card"><p class="label">Total</p><p class="big-num num">' + (total / 60).toFixed(1).replace(".", ",") + '</p><p class="muted small">horas</p></div>' +
-      '<div class="card"><p class="label">Palabra</p><p class="big-num num">' + cumplidos + '/' + vencidos + '</p><p class="muted small">planes cumplidos</p></div>' +
+      '<div class="card"><p class="label">Palabra</p><p class="big-num num">' + cumplidos + '/' + vencidos + '</p><p class="muted small">' + (vencidos === 1 ? 'plan cumplido' : 'planes cumplidos') + '</p></div>' +
     '</div>' +
     '<div class="card stack"><h2>Últimos 7 días</h2><div class="grafica">' + barras + '</div></div>' +
     tarjetaPorAsignatura() +   // planificador.js
@@ -364,8 +369,8 @@ function pintarProgreso() {
     tarjetaResumenes() +       // curso.js
     '<div class="card"><h2>Últimas sesiones</h2><div class="list">' +
       (ultimas.length ? ultimas.map(function (s) {
-        return '<div class="item"><div class="grow"><span class="name">' + esc(s.objetivo) + '</span><p class="muted small">' + fechaCorta(s.fecha) + ' · ' + s.hora + (s.asignatura ? ' · ' + esc(s.asignatura) : '') + '</p></div>' +
-          '<span class="pill ' + (s.distracciones ? "pend" : "ok") + '">' + s.min + ' min' + (s.distracciones ? ' · ' + s.distracciones + ' salidas' : '') + '</span></div>';
+        return '<div class="item"><div class="grow"><span class="name">' + esc(s.objetivo) + '</span><p class="muted small">' + fechaCorta(s.fecha) + ' · ' + esc(s.hora) + (s.asignatura ? ' · ' + esc(s.asignatura) : '') + '</p></div>' +
+          '<span class="pill ' + (s.distracciones ? "pend" : "ok") + '">' + esc(s.min) + ' min' + (s.distracciones ? ' · ' + plural(s.distracciones, 'salida', 'salidas') : '') + '</span></div>';
       }).join("") : '<p class="vacio">Aún no hay sesiones.</p>') +
     '</div></div></div>';
 }

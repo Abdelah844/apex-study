@@ -5,15 +5,18 @@
 
 // ---------- COPIA DE SEGURIDAD ----------
 // Descarga todos tus datos en un archivo .json (texto con tus datos ordenados)
-function exportarDatos() {
-  const texto = JSON.stringify({ app: "apex-study", version: 1, fecha: hoy(), datos: estado }, null, 2);
-  const archivo = new Blob([texto], { type: "application/json" });
+function descargarTexto(texto, nombre) {
   const enlace = document.createElement("a");
-  enlace.href = URL.createObjectURL(archivo);
-  enlace.download = "apix-study-copia-" + hoy() + ".json";
+  enlace.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+  enlace.download = nombre;
   document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
+}
+
+function exportarDatos() {
+  const texto = JSON.stringify({ app: "apex-study", version: 1, fecha: hoy(), datos: estado }, null, 2);
+  descargarTexto(texto, "apix-study-copia-" + hoy() + ".json");
   estado.copia = Object.assign({}, estado.copia, { ultima: hoy() });
   guardar();
   toast("💾 Copia guardada en Descargas");
@@ -41,32 +44,49 @@ function olvidarAvisosGuardados() {
   estado.insistencias = {};    // insistir.js
 }
 
-// Lee un archivo de copia y cambia los datos actuales por los de la copia
+// Lee un archivo de copia y cambia los datos actuales por los de la copia.
+// Si la copia no vale, avisa y deja tus datos como estaban
 function importarDatos(archivo) {
   const lector = new FileReader();
   lector.onload = function () {
-    try {
-      const copia = JSON.parse(lector.result);
-      if (copia.app !== "apex-study" || !copia.datos || !Array.isArray(copia.datos.sesiones)) throw new Error("no es una copia");
-      if (!confirm("Se cambiarán tus datos actuales por los de la copia del " + copia.fecha + ". ¿Seguro?")) return;
-      estado = Object.assign(datosVacios(), limpiarIds(copia.datos));
-      estado.sesionActual = null;
-      estado.descanso = null;
-      olvidarAvisosGuardados();
-      guardar();
-      cerrarHoja();
-      programarTodosNube();
-      irA("inicio");
-      toast("📂 Copia recuperada");
-    } catch (e) {
-      toast("Ese archivo no es una copia de Apix Study");
+    const copia = leerCopia(lector.result);   // revisar.js: comprueba cada dato
+    if (!copia) { avisoCopiaMala("Ese archivo no es una copia de Apix Study o está roto."); return; }
+    let pregunta = "Se cambiarán tus datos actuales por los de la copia" + (copia.fecha ? " del " + fechaLarga(copia.fecha) : "") + ". ¿Seguro?";
+    if (copia.quitados) pregunta = "⚠️ Esta copia está dañada: " + plural(copia.quitados, "cosa no se puede leer y faltará", "cosas no se pueden leer y faltarán") + ".\n\n" + pregunta;
+    if (!confirm(pregunta)) return;
+
+    const antes = estado;
+    estado = copia.datos;
+    estado.sesionActual = null;
+    estado.descanso = null;
+    olvidarAvisosGuardados();
+    if (!pantallasFuncionan()) {              // rescate.js: si alguna pantalla no se abre, volvemos atrás
+      estado = antes;
+      pintar();
+      avisoCopiaMala("Esa copia tiene datos que la app no puede abrir.");
+      return;
     }
+    guardar();
+    cerrarHoja();
+    cerrarCapa();
+    programarTodosNube();
+    irA("inicio");
+    toast("📂 Copia recuperada");
   };
   lector.readAsText(archivo);
 }
 
+function avisoCopiaMala(motivo) {
+  mostrarCapa('<div class="msg">' + apixSVG("cuida", "lg") + '<p class="label">Copia de seguridad</p>' +
+    '<h1>No se ha podido recuperar</h1><p>' + esc(motivo) + ' <b>No se ha cambiado nada</b>: tus datos siguen como estaban.</p>' +
+    '<button class="btn" data-act="cerrar-capa">Entendido</button></div>');
+}
+
 document.addEventListener("change", function (ev) {
-  if (ev.target.id === "archivoCopia" && ev.target.files[0]) importarDatos(ev.target.files[0]);
+  if (ev.target.id === "archivoCopia" && ev.target.files[0]) {
+    importarDatos(ev.target.files[0]);
+    ev.target.value = "";   // para poder elegir otra vez el mismo archivo
+  }
   if (ev.target.dataset.cambio === "nombre") {
     estado.nombre = ev.target.value.trim();
     guardar();
@@ -130,7 +150,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.17.2";
+const VERSION_APP = "5.17.3";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -305,7 +325,7 @@ function parteDatos() {
       '<p class="small">' + (copia.ultima ? "💾 Última copia: " + fechaLarga(copia.ultima) : "⚠️ Aún no has hecho ninguna copia") + '</p>' +
       '<div class="dos"><button class="btn-sec" data-act="exportar">Guardar copia</button>' +
       '<button class="btn-sec" data-act="importar">Recuperar copia</button></div>' +
-      '<input type="file" id="archivoCopia" accept=".json,application/json" hidden>' +
+      ENTRADA_COPIA +
       '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Recordármelo cada mes</span><i></i></button></div>';
 }
 

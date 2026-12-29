@@ -275,7 +275,7 @@ function piezasCreador() {
   }
   // Ya no hay nada que poner
   const cuantas = b.celdas.reduce(function (n, fila) { return n + fila.filter(function (a) { return a && a !== SIN_CLASE; }).length; }, 0);
-  return '<div class="creador-resumen"><h2>' + (creador.editando ? 'Tu horario' : '¡Ya está!') + '</h2><p>' + cuantas + ' clases</p><p><b>Toca un + para añadir</b></p><p>Toca una clase para cambiarla</p>' +
+  return '<div class="creador-resumen"><h2>' + (creador.editando ? 'Tu horario' : '¡Ya está!') + '</h2><p>' + plural(cuantas, 'clase', 'clases') + '</p><p><b>Toca un + para añadir</b></p><p>Toca una clase para cambiarla</p>' +
     (creador.editando ? '<button class="btn-txt" data-act="horario-a-mano">Empezar de cero</button>' : '') + '</div>';
 }
 
@@ -403,7 +403,7 @@ function abrirHorarioRecibido(codigo) {
         return '<span class="mini-celda' + (f ? ' llena" style="--k:' + f.color + '"><span>' + f.icono + '</span>' + esc(f.corto) : '">') + '</span>';
       }).join("");
     }).join("") + '</div>' +
-    '<p>' + cuantas + ' clases, de ' + horaTexto(h.horas[0].inicio) + ' a ' + horaTexto(h.horas[h.horas.length - 1].fin) + '</p>' +
+    '<p>' + plural(cuantas, 'clase', 'clases') + ', de ' + horaTexto(h.horas[0].inicio) + ' a ' + horaTexto(h.horas[h.horas.length - 1].fin) + '</p>' +
     (yaTiene ? '<p class="muted small">Cambiará las clases que tienes ahora. Tus actividades se quedan.</p>' : '') +
     '<button class="btn" data-act="usar-horario">Usar este horario</button>' +
     '<button class="btn-txt" data-act="no-usar-horario">No, gracias</button></div>');

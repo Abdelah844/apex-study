@@ -219,12 +219,13 @@ const ACCIONES = {
     if (!confirm("Se eliminará todo: exámenes, horario, notas, tarjetas y sesiones. No se puede recuperar. ¿Seguro?")) return;
     cancelarAvisoNube(null);
     estado = datosVacios();
+    borrarCopiasOcultas();   // rescate.js: también la segunda copia y lo dañado
     guardar(); cerrarHoja(); irA("inicio");
   }
 };
 
 // Añadimos los botones del horario semanal (están en horario.js)
-Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_APUNTES, ACCIONES_LECTOR, ACCIONES_CURSO, ACCIONES_RECUPERACIONES, ACCIONES_BOLETIN, ACCIONES_VACACIONES, ACCIONES_PAU, ACCIONES_CREAR, ACCIONES_PROFE, ACCIONES_INSISTIR);
+Object.assign(ACCIONES, ACCIONES_HORARIO, ACCIONES_DEBERES, ACCIONES_NOTAS, ACCIONES_TARJETAS, ACCIONES_SONIDOS, ACCIONES_BIENVENIDA, ACCIONES_PLANIFICADOR, ACCIONES_RANGOS, ACCIONES_APUNTES, ACCIONES_LECTOR, ACCIONES_CURSO, ACCIONES_RECUPERACIONES, ACCIONES_BOLETIN, ACCIONES_VACACIONES, ACCIONES_PAU, ACCIONES_CREAR, ACCIONES_PROFE, ACCIONES_INSISTIR, ACCIONES_RESCATE);
 
 // Un solo "escuchador" para todos los clics de la app
 document.addEventListener("click", function (ev) {
@@ -248,13 +249,20 @@ window.addEventListener("hashchange", function () { if (location.hash.indexOf("#
 ponerTema(temaGuardado());
 pintar();
 
-// Si cerraste la app en mitad de una sesión o de un descanso, sigue donde estaba
-if (estado.sesionActual) abrirFoco();
-else if (estado.descanso) abrirDescanso();
-else if (location.hash.indexOf("#h=") === 0) leerDelEnlace();   // un compañero te ha pasado su horario
-else if (!estado.bienvenidaVista) abrirBienvenida();   // primera vez: Apix se presenta
-else if (estado.rangoVisto === undefined) setTimeout(presentarRangos, 1200);   // novedad: rangos (una sola vez)
-else setTimeout(recordarCopia, 2500);                  // una vez al mes: "¿hacemos una copia?"
+// Lo que sale encima al abrir la app
+function abrirLoQueToque() {
+  // Si cerraste la app en mitad de una sesión o de un descanso, sigue donde estaba
+  if (estado.sesionActual) abrirFoco();
+  else if (estado.descanso) abrirDescanso();
+  else if (location.hash.indexOf("#h=") === 0) leerDelEnlace();   // un compañero te ha pasado su horario
+  else if (!estado.bienvenidaVista) abrirBienvenida();   // primera vez: Apix se presenta
+  else if (estado.rangoVisto === undefined) setTimeout(presentarRangos, 1200);   // novedad: rangos (una sola vez)
+  else setTimeout(recordarCopia, 2500);                  // una vez al mes: "¿hacemos una copia?"
+}
+try {
+  if (problemaAlCargar) contarProblema();   // rescate.js: qué ha pasado con los datos
+  else abrirLoQueToque();
+} catch (e) { pintarRescate(e); }
 
 // Resumen del domingo: lo actualizamos una vez al día (con los exámenes y deberes nuevos)
 if (localStorage.getItem("apex-study-resumen") !== hoy()) {

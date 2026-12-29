@@ -23,7 +23,7 @@ vm.createContext(contexto);
 
 const raiz = path.join(__dirname, "..");
 // Solo los archivos de lógica (los de pantallas necesitan navegador)
-const LOGICA = ["datos.js", "mascota.js", "asignaturas.js", "horario.js", "crear-horario.js", "deberes.js", "notas.js", "tarjetas.js", "avisos.js", "rangos.js", "curso.js", "vacaciones.js", "planificador.js", "recuperaciones.js", "boletin.js", "pau.js", "profe.js", "insistir.js", "lector.js", "apuntes.js"];
+const LOGICA = ["revisar.js", "datos.js", "mascota.js", "asignaturas.js", "horario.js", "crear-horario.js", "deberes.js", "notas.js", "tarjetas.js", "avisos.js", "rangos.js", "curso.js", "vacaciones.js", "planificador.js", "recuperaciones.js", "boletin.js", "pau.js", "profe.js", "insistir.js", "lector.js", "apuntes.js"];
 for (const archivo of LOGICA.concat(["test/pruebas.js"])) {
   vm.runInContext(fs.readFileSync(path.join(raiz, archivo), "utf8"), contexto, { filename: archivo });
 }
@@ -50,14 +50,20 @@ comprobar("App instalable", "todo lo que guarda sw.js para usar sin internet exi
   const faltan = lista.filter(function (f) { return f && !existe(f); });
   if (faltan.length) throw new Error("faltan: " + faltan.join(", "));
 });
-comprobar("App instalable", "index.html carga todos los archivos, datos.js el primero y app.js el último", function () {
+comprobar("App instalable", "index.html carga todos los archivos en orden: tema, revisar, datos… y app.js el último", function () {
   const scripts = (leer("index.html").match(/<script src="([^"]+)"/g) || []).map(function (x) { return x.slice(13, -1); });
   for (const s of scripts) if (!existe(s)) throw new Error("falta " + s);
-  if (scripts[0] !== "datos.js") throw new Error("el primero es " + scripts[0]);
+  if (scripts.slice(0, 3).join() !== "tema.js,revisar.js,datos.js") throw new Error("los primeros son " + scripts.slice(0, 3));
   if (scripts[scripts.length - 1] !== "app.js") throw new Error("el último es " + scripts[scripts.length - 1]);
   // Y sw.js tiene que guardarlos todos
   const sw = leer("sw.js");
   for (const s of scripts) if (!sw.includes('"./' + s + '"')) throw new Error("sw.js no guarda " + s);
+});
+comprobar("Seguridad", "la página tiene su lista de permisos (CSP) y nada de código dentro del HTML", function () {
+  const html = leer("index.html");
+  if (!html.includes('http-equiv="Content-Security-Policy"')) throw new Error("falta la CSP");
+  if (/<script(?![^>]*src=)/.test(html)) throw new Error("hay un <script> sin archivo: la CSP lo bloquearía");
+  if (!html.includes(leer("avisos.js").match(/https:\/\/[a-z]+\.supabase\.co/)[0])) throw new Error("falta Supabase en la CSP");
 });
 comprobar("Botones", "cada botón (data-act) tiene su acción", function () {
   const codigo = fs.readdirSync(raiz).filter(function (f) { return f.endsWith(".js"); }).map(leer).join("\n") + leer("index.html");

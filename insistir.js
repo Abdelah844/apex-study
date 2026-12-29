@@ -94,7 +94,7 @@ function comprobarInsistencias() {
 function pantallaTarde(p) {
   const tarde = Math.floor((Date.now() - fechaHoraPlan(p).getTime()) / 60000);
   let texto = "Es la hora.";
-  if (tarde >= 5) texto = "Llevas " + tarde + " minutos tarde.";
+  if (tarde >= 5) texto = "Llevas " + plural(tarde, "minuto", "minutos") + " tarde.";
   if (tarde >= 60) texto = "Llevas más de una hora tarde.";
   mostrarCapa('<div class="msg">' + apixSVG(tarde >= 5 ? "enfadado" : "anima", "xl") + '<p class="label">' + esc(p.objetivo) + ' · ' + horaCorta(p.hora) + '</p>' +
     '<h1>Te estoy esperando</h1><p>' + texto + ' ¿Qué hacemos?</p>' +

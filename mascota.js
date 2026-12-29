@@ -138,7 +138,7 @@ function estadoMascota() {
   // 4c-bis. El protector salvó la racha ayer y hoy aún no has estudiado
   if (minutosDelDia(hoy()) === 0 && diasSalvados().includes(sumarDias(hoy(), -1))) {
     return {
-      humor: "anima", mensaje: "Ayer no estudiaste, pero el protector 🛡️ ha salvado tu racha de " + rachaActual() + " días. Hoy toca estudiar, que mañana ya no te salva.",
+      humor: "anima", mensaje: "Ayer no estudiaste, pero el protector 🛡️ ha salvado tu racha de " + plural(rachaActual(), "día", "días") + ". Hoy toca estudiar, que mañana ya no te salva.",
       boton: '<button class="btn auto" data-act="ir" data-tab="estudiar">Estudiar ahora</button>'
     };
   }
@@ -160,7 +160,7 @@ function estadoMascota() {
   // 5. Racha perdida (estudiabas y ayer no lo hiciste)
   const perdida = rachaPerdida();
   if (perdida >= 2) {
-    return { humor: "enfadado", mensaje: "¡¿Cómo que has perdido la racha?! " + perdida + " días seguidos… Hoy la recuperamos, ¿vale?" };
+    return { humor: "enfadado", mensaje: "¡¿Cómo que has perdido la racha?! " + plural(perdida, "día", "días seguidos") + "… Hoy la recuperamos, ¿vale?" };
   }
 
   if (deVacaciones) {

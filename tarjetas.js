@@ -237,7 +237,7 @@ function guardarListaTarjetas() {
   guardar();
   cerrarHoja();
   pintar();
-  toast("🃏 " + creadas + (creadas === 1 ? " tarjeta creada" : " tarjetas creadas") + (r.malas ? " · " + r.malas + " líneas sin guion no se han usado" : ""));
+  toast("🃏 " + creadas + (creadas === 1 ? " tarjeta creada" : " tarjetas creadas") + (r.malas ? " · " + (r.malas === 1 ? "1 línea sin guion no se ha usado" : r.malas + " líneas sin guion no se han usado") : ""));
 }
 
 // Cuenta en directo cuántas tarjetas saldrán

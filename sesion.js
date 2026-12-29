@@ -221,7 +221,7 @@ function terminarSesion() {
   const xpGanada = xpTotal() - xpAntes;
   const subida = comprobarSubida();   // "¡Subes a Oro I!" o ""
   mostrarCapa('<div class="msg">' + apixSVG("campeon", "xl") + '<p class="label">Sesión completada</p><h1>' + (s.corta ? 'Ya has empezado' : '¡Objetivo cumplido!') + '</h1>' +
-    '<p><b>' + s.min + ' min</b> de «' + esc(s.objetivo) + '»</p><p class="muted">' + extra + '</p>' +
+    '<p><b>' + esc(s.min) + ' min</b> de «' + esc(s.objetivo) + '»</p><p class="muted">' + extra + '</p>' +
     (textoRecu ? '<p class="small">' + esc(textoRecu) + '</p>' : '') +
     '<p class="big-num">🔥 ' + rachaActual() + ' ' + (rachaActual() === 1 ? "día" : "días") + '</p>' +
     '<p><span class="pill ok">+' + xpGanada + ' XP</span>' + (xpGanada === 0 ? ' <span class="muted small">(ya llegaste al máximo de hoy)</span>' : '') + '</p>' +

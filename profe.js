@@ -28,7 +28,7 @@ function claseParaHoy(fechaHoy) {
   if (urgente) return nueva(urgente.asignatura, urgente.titulo, urgente.texto);
 
   const examen = proximosExamenes()[0];
-  if (examen) return nueva(examen.asignatura, examen.tema, "Examen en " + diasEntre(fechaHoy, examen.fecha) + " días");
+  if (examen) return nueva(examen.asignatura, examen.tema, "Examen: " + cuentaAtras(examen.fecha).toLowerCase());
   const tarjeta = tarjetasParaHoy(null)[0];
   if (tarjeta) return nueva(tarjeta.asignatura, "", "Tienes tarjetas por repasar");
   const ultima = estado.sesiones.slice().reverse().find(function (s) { return s.asignatura; });

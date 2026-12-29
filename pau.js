@@ -117,7 +117,7 @@ function vistaPauHTML() {
   if (plan && !plan.quedan) mensaje = "¡Semana cumplida! Si te apetece adelantar, mejor.";
   if (dias < 0) mensaje = "La PAU ya ha pasado. ¡Espero que haya ido genial!";
 
-  let html = tarjetaApix(plan && !plan.quedan ? "campeon" : "estudia", "Faltan " + Math.max(0, dias) + " días para la PAU", mensaje, "");
+  let html = tarjetaApix(plan && !plan.quedan ? "campeon" : "estudia", (dias === 1 ? "Falta 1 día" : "Faltan " + Math.max(0, dias) + " días") + " para la PAU", mensaje, "");
   if (siguiente && dias >= 0) {
     html += '<button class="btn" data-act="estudiar-pau">▶ ' + esc(siguiente.asig.nombre) + ': ' + esc(siguiente.tema.texto) + '</button>';
   }
@@ -130,7 +130,7 @@ function vistaPauHTML() {
     const hechos = a.temas.filter(function (t) { return t.hecho; }).length;
     return '<button class="fila-asig" data-act="ver-pau" data-id="' + a.id + '"><span class="grow"><span class="name"><span class="punto-asig" style="background:' + colorAsig(a.nombre) + '"></span> ' + esc(a.nombre) + '</span>' +
       (a.temas.length ? '<span class="bar"><i style="width:' + Math.round(hechos / a.temas.length * 100) + '%;background:' + colorAsig(a.nombre) + '"></i></span>' : '') +
-      '<span class="muted small">' + (a.subir ? "Para subir nota · " : "") + (a.temas.length ? hechos + " de " + a.temas.length + " temas" : "Toca para escribir los temas") + '</span></span><span class="flecha-lado" aria-hidden="true">›</span></button>';
+      '<span class="muted small">' + (a.subir ? "Para subir nota · " : "") + (a.temas.length ? hechos + " de " + plural(a.temas.length, "tema", "temas") : "Toca para escribir los temas") + '</span></span><span class="flecha-lado" aria-hidden="true">›</span></button>';
   }).join("") + '</div>';
 
   const r = textoNotaPau(p.media, p.objetivo);
@@ -225,7 +225,7 @@ function hojaPauAsig(id, editando) {
     return;
   }
   const hechos = a.temas.filter(function (t) { return t.hecho; }).length;
-  abrirHoja(cabeza + '<div class="card stack tight"><p class="muted small">' + hechos + ' de ' + a.temas.length + ' temas</p>' +
+  abrirHoja(cabeza + '<div class="card stack tight"><p class="muted small">' + hechos + ' de ' + plural(a.temas.length, 'tema', 'temas') + '</p>' +
     '<div class="bar"><i style="width:' + Math.round(hechos / a.temas.length * 100) + '%"></i></div>' +
     '<div class="list">' + a.temas.map(function (t, i) {
       return '<div class="item"><button class="check' + (t.hecho ? ' on' : '') + '" data-act="tema-pau" data-id="' + id + '" data-i="' + i + '" aria-pressed="' + t.hecho + '" aria-label="Hecho: ' + esc(t.texto) + '">✓</button>' +

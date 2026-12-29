@@ -178,10 +178,10 @@ function crearPlanExamen() {
   confeti();
   if (permisoAvisos() === "default") {
     mostrarCapa('<div class="msg">' + apixSVG("anima", "lg") + '<h1>¡Plan hecho!</h1>' +
-      '<p>' + sesiones.length + ' sesiones antes del examen. Activa los avisos para que te recuerde cada una.</p>' +
+      '<p>' + plural(sesiones.length, 'sesión', 'sesiones') + ' antes del examen. Activa los avisos para que te recuerde cada una.</p>' +
       '<button class="btn" data-act="activar-avisos">Activar avisos</button><button class="btn-txt" data-act="cerrar-capa">Ahora no</button></div>');
   } else {
-    toast("🗓️ Plan creado: " + sesiones.length + " sesiones. Apix te avisará.");
+    toast("🗓️ Plan creado: " + plural(sesiones.length, "sesión", "sesiones") + ". Apix te avisará.");
   }
 }
 

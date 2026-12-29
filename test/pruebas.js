@@ -494,8 +494,8 @@ prueba("Horario", "Apix no te pone a estudiar durante el fútbol", function () {
   igual(horaLibre(dia, "18:00", 45, []), "18:00", "tu rato de estudio es justo para eso");
 });
 prueba("Horario", "una copia trucada no puede meter código por las horas", function () {
-  const d = limpiarIds({ horario: [{ id: "a", dia: 0, inicio: '08:00"><b>', fin: "09:00" }, { id: "b", dia: 9, inicio: "08:00", fin: "09:00" }, { id: "c", dia: 1, inicio: "08:00", fin: "09:00" }], tramos: [{ inicio: "<i>", fin: "09:00" }], colores: { X: "red;" }, diasSinClase: ["hoy"] });
-  igual([d.horario.map(function (b) { return b.id; }), d.tramos, d.colores, d.diasSinClase], [["c"], [], { X: 0 }, []]);
+  const d = revisarDatos({ horario: [{ id: "a", dia: 0, inicio: '08:00"><b>', fin: "09:00" }, { id: "b", dia: 9, inicio: "08:00", fin: "09:00" }, { id: "c", dia: 1, inicio: "08:00", fin: "09:00" }], tramos: [{ inicio: "<i>", fin: "09:00" }], colores: { X: "red;" }, diasSinClase: ["hoy"] }).datos;
+  igual([d.horario.map(function (b) { return b.id; }), d.tramos, d.colores, d.diasSinClase], [["c"], [], {}, []]);
 });
 
 // ---------- ASIGNATURAS ----------
@@ -573,12 +573,118 @@ prueba("Copia", "'No volver a recordar' lo apaga para siempre", function () {
   cierto(!tocaRecordarCopia(estado, hoy()));
 });
 prueba("Copia", "una copia trucada no puede meter código por los id", function () {
-  const trucada = { sesiones: [], examenes: [{ id: 'x" onfocus="alert(1)', asignatura: "Mates", fecha: hoy() }], notas: [{ id: "n<1>", examenId: "a b" }] };
-  limpiarIds(trucada);
+  const trucada = revisarDatos({ sesiones: [], examenes: [{ id: 'x" onfocus="alert(1)', asignatura: "Mates", fecha: hoy() }], notas: [{ id: "n<1>", nota: 5, examenId: "a b" }] }).datos;
   igual(trucada.examenes[0].id, "xonfocusalert1");
   igual(trucada.notas[0].id, "n1");
   igual(trucada.notas[0].examenId, "ab");
   igual(trucada.deberes, [], "listas que faltan se crean vacías");
+});
+
+// ---------- Datos a salvo (revisar.js y datos.js) ----------
+// Abre la app con estos textos guardados en el móvil y devuelve lo que carga
+function abrirCon(principal, copia) {
+  for (const k of [CLAVE, CLAVE + "-copia", CLAVE + "-danado"]) localStorage.removeItem(k);
+  if (principal !== null) localStorage.setItem(CLAVE, principal);
+  if (copia) localStorage.setItem(CLAVE + "-copia", copia);
+  return cargar();
+}
+// Los mismos datos con los campos por orden alfabético (el orden da igual al comparar)
+function orden(x) {
+  if (Array.isArray(x)) return x.map(orden);
+  if (!x || typeof x !== "object") return x;
+  const y = {};
+  for (const k of Object.keys(x).sort()) y[k] = orden(x[k]);
+  return y;
+}
+function datosDePrueba() {
+  const d = datosVacios();
+  for (let i = 0; i < 15; i++) d.sesiones.push({ fecha: sumarDias("2026-12-01", i), hora: "18:00", min: 25, objetivo: "Tema", asignatura: "Redes", distracciones: 0 });
+  d.examenes = [{ id: "e1", asignatura: "Redes", tema: "Tema 4", fecha: "2027-01-10", hora: "" }];
+  return d;
+}
+prueba("Datos a salvo", "si los datos se estropean, salen de la segunda copia (15 sesiones)", function () {
+  estado = datosDePrueba();
+  guardar();
+  const texto = localStorage.getItem(CLAVE), copia = localStorage.getItem(CLAVE + "-copia");
+  igual(abrirCon(texto.slice(0, -300), copia).sesiones.length, 15);
+  igual(problemaAlCargar, "copia");
+  igual(localStorage.getItem(CLAVE + "-danado"), texto.slice(0, -300), "lo roto se guarda aparte");
+});
+prueba("Datos a salvo", "sin segunda copia, lo roto no se pierde al volver a guardar", function () {
+  const roto = JSON.stringify(datosDePrueba()).slice(0, -300);
+  estado = abrirCon(roto);
+  guardar();
+  igual([problemaAlCargar, localStorage.getItem(CLAVE + "-danado") === roto], ["perdido", true]);
+});
+prueba("Datos a salvo", "con los datos bien no sale ningún aviso y no cambia nada", function () {
+  const d = datosDePrueba();
+  igual(orden(abrirCon(JSON.stringify(d))), orden(d));
+  igual([problemaAlCargar, localStorage.getItem(CLAVE + "-danado")], [null, null]);
+  abrirCon(null);
+  igual(problemaAlCargar, null, "la primera vez tampoco");
+});
+prueba("Datos a salvo", "un valor raro no tira lo demás", function () {
+  const d = datosDePrueba();
+  d.examenes = null; d.planes = [null, 5]; d.horario = {};
+  const r = abrirCon(JSON.stringify(d));
+  igual([r.sesiones.length, r.examenes, r.planes, r.horario, problemaAlCargar], [15, [], [], [], "quitados"]);
+});
+prueba("Datos a salvo", "si a los datos les falta algo y la segunda copia está entera, gana la copia", function () {
+  const d = datosDePrueba(), bien = JSON.stringify(d);
+  d.examenes = null;
+  igual(abrirCon(JSON.stringify(d), bien).examenes.length, 1);
+});
+prueba("Datos a salvo", "una segunda copia más vieja no quita sesiones nuevas", function () {
+  const vieja = datosDePrueba(), d = datosDePrueba();
+  vieja.sesiones.length = 3;
+  d.examenes = null;
+  igual(abrirCon(JSON.stringify(d), JSON.stringify(vieja)).sesiones.length, 15);
+});
+prueba("Datos a salvo", "revisar no cambia unos datos completos y buenos", function () {
+  const d = datosDePrueba();
+  d.planes = [{ id: "p", tipo: "estudio", objetivo: "A", asignatura: "B", fecha: "2027-01-02", hora: "18:00", min: 25, antes: 10, hecho: false, avisado: true, recuId: "r", temas: ["IP"], empezado: true, hoyNo: false }];
+  d.notas = [{ id: "n", asignatura: "B", nombre: "X", nota: 0, porcentaje: null, evaluacion: 1, peso: 1, examenId: null }];
+  d.recuperaciones = [{ id: "r", curso: 2026, asignatura: "B", evaluacion: 1, notaAnterior: null, temas: [{ texto: "IP", hecho: true }], examenId: null, recuperada: false, notaFinal: null }];
+  d.tarjetas = [{ id: "t", asignatura: "B", pregunta: "¿?", respuesta: "", caja: 3, proxima: "2027-01-02", ultimoFallo: "2026-12-20" }];
+  d.pau = { comunidad: "Aragón", media: 7.5, objetivo: 9, asignaturas: [{ id: "a", nombre: "Física", subir: true, temas: [{ texto: "Ondas", hecho: true, dia: "2026-12-01" }, { texto: "Luz", hecho: false, dia: "" }] }] };
+  d.sesionActual = { objetivo: "A", asignatura: "B", min: 25, planId: null, inicio: 1, fin: 2, distracciones: 0, pausaUsada: 0, rapida: false, corta: false, clase: true, pausa: { inicio: 1, fin: 2 } };
+  d.descanso = { fin: 9, min: 5, objetivo: "A", asignatura: "B", minEstudio: 25 };
+  d.clase = { fecha: "2026-12-01", asignatura: "B", tema: "C", motivo: "D", min: 25, planId: null, estudiado: false, hecha: false };
+  d.fechasCurso = { curso: 2026, fin2: "2027-03-20" };
+  d.consejos = { vistos: ["a"], ultimo: null, actual: null };
+  d.apuntes = { B: "Mis <apuntes>" }; d.apuntesSitio = { B: 40 }; d.repasos = { "2026-12-01": 4 }; d.colores = { B: 3 };
+  d.insistencias = { "p-ins1": "2026-12-01T10:00:00Z" }; d.diasEstudio = [1, 3]; d.pauNo = 2026; d.rangoVisto = 2;
+  const r = revisarDatos(JSON.parse(JSON.stringify(d)));
+  igual(orden(r.datos), orden(d));
+  igual(r.quitados, 0);
+});
+prueba("Datos a salvo", "4.000 datos estropeados a propósito: siempre salen datos con los tipos buenos", function () {
+  const raros = [null, 5, "x", [], {}, [null], [5], [{}], '<img src=x onerror="1">', NaN, -1, true, [[]], { a: { b: 1 } }];
+  let n = 7;
+  const azar = function (max) { n = (n * 1103515245 + 12345) % 2147483648; return Math.floor(n / 65536) % max; };
+  for (let i = 0; i < 4000; i++) {
+    const d = datosDePrueba();
+    const claves = Object.keys(d);
+    let sitio = d, clave = claves[azar(claves.length)];
+    if (azar(2)) { const lista = azar(2) ? d.sesiones : d.examenes; sitio = lista[azar(lista.length)]; const c = Object.keys(sitio); clave = c[azar(c.length)]; }
+    sitio[clave] = raros[azar(raros.length)];
+    const r = revisarDatos(JSON.parse(JSON.stringify(d))).datos;
+    for (const l of Object.keys(FICHA)) cierto(Array.isArray(r[l]), l);
+    for (const s of r.sesiones) cierto(typeof s.min === "number" && /^(\d\d:\d\d)?$/.test(s.hora) && /^\d{4}-\d\d-\d\d$/.test(s.fecha) && typeof s.objetivo === "string", JSON.stringify(s));
+    for (const e of r.examenes) cierto(/^[\w-]+$/.test(e.id) && /^\d{4}-\d\d-\d\d$/.test(e.fecha) && typeof e.asignatura === "string", JSON.stringify(e));
+    cierto(typeof r.mejorRacha === "number" && typeof r.copia === "object" && r.copia !== null, clave);
+  }
+});
+prueba("Datos a salvo", "una copia que no vale devuelve null y una dañada dice cuánto falta", function () {
+  for (const t of ["", "hola{", "null", "[]", '{"app":"otra","datos":{"sesiones":[]}}', '{"app":"apex-study"}', '{"app":"apex-study","datos":[]}', '{"app":"apex-study","datos":{"sesiones":7}}']) igual(leerCopia(t), null, t);
+  const d = datosDePrueba();
+  d.sesiones[0] = { min: "<b>" };
+  const c = leerCopia(JSON.stringify({ app: "apex-study", fecha: "<b>", datos: d }));
+  igual([c.quitados, c.datos.sesiones.length, c.fecha], [1, 14, ""]);
+});
+
+prueba("Textos", "singular y plural", function () {
+  igual([plural(1, "día", "días"), plural(0, "día", "días"), plural(2, "día", "días")], ["1 día", "0 días", "2 días"]);
 });
 
 // ---------- SEGURIDAD ----------
@@ -1066,7 +1172,7 @@ prueba("Recuperaciones", "«¿Qué estudio hoy?» propone el tema que toca, sin 
   igual(c.map(function (x) { return x.tipo + ":" + x.titulo; }), ["recu:Polinomios"]);
 });
 prueba("Recuperaciones", "una copia de seguridad antigua (sin recuperaciones) funciona", function () {
-  igual(limpiarIds({ sesiones: [], notas: [{ id: "a", nota: 5 }] }).recuperaciones, []);
+  igual(revisarDatos({ sesiones: [], notas: [{ id: "a", nota: 5 }] }).datos.recuperaciones, []);
 });
 prueba("Notas", "los porcentajes se cuentan por separado en cada evaluación", function () {
   estado.notas = [{ id: "a", asignatura: "Inglés", nota: 4, porcentaje: 100, evaluacion: 1 }, { id: "b", asignatura: "Inglés", nota: 8, porcentaje: 40, evaluacion: 2 }];
@@ -1196,7 +1302,7 @@ prueba("Vacaciones", "Apix las ofrece a su tiempo", function () {
   igual(vacacionesParaOfrecer("2026-12-22"), null);
 });
 prueba("Vacaciones", "una copia con fechas raras no bloquea la app", function () {
-  igual(limpiarIds({ vacaciones: [{ id: "a", desde: "0001-01-01", hasta: "2027-01-01" }, { id: "b", desde: "x", hasta: "y" }] }).vacaciones, []);
+  igual(revisarDatos({ vacaciones: [{ id: "a", desde: "0001-01-01", hasta: "2027-01-01" }, { id: "b", desde: "x", hasta: "y" }] }).datos.vacaciones, []);
 });
 
 // ---------- Modo PAU ----------
@@ -1238,7 +1344,7 @@ prueba("PAU", "solo sale en Bachillerato, y las copias viejas funcionan", functi
   igual(pauActiva(), true);
   estado.nivel = "eso";
   igual(pauActiva(), false);
-  igual(limpiarIds({ pau: { asignaturas: [{ id: "<x>", nombre: "A" }] } }).pau.asignaturas[0].id, "x");
+  igual(revisarDatos({ pau: { asignaturas: [{ id: "<x>", nombre: "A" }] } }).datos.pau.asignaturas[0].id, "x");
 });
 
 // ---------- Boletín ----------
@@ -1332,7 +1438,7 @@ prueba("Notas", "pone la evaluación a todas las que no la tienen, sin pasar del
   igual(estado.notas.map(function (n) { return n.evaluacion || 0; }), [1, 0, 1, 2]);
 });
 prueba("Boletín", "una copia trucada no mete texto en las notas", function () {
-  const f = limpiarIds({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).boletin[0];
+  const f = revisarDatos({ boletin: [{ id: "<b>", curso: "2026", asignatura: "A", ev1: "<img>", ev2: 5 }] }).datos.boletin[0];
   igual([f.id, f.curso, f.ev1, f.ev2, f.ev3], ["b", 2026, null, 5, null]);
 });
 
