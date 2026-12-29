@@ -17,43 +17,17 @@ function descargarTexto(texto, nombre) {
 function exportarDatos() {
   const texto = JSON.stringify({ app: "apex-study", version: 1, fecha: hoy(), datos: estado }, null, 2);
   descargarTexto(texto, "apix-study-copia-" + hoy() + ".json");
-  estado.copia = Object.assign({}, estado.copia, { ultima: hoy(), cosas: cosasDeLaCopia() });
+  estado.copia = Object.assign({}, estado.copia, { ultima: hoy(), cosas: cosasDeLaCopia(estado) });
   guardar();
   toast("💾 Copia guardada en Descargas");
 }
 
 // ---------- Aviso en Inicio: tienes cosas nuevas sin guardar ----------
-const COSAS_PARA_AVISAR = 10;
-function cosasDeLaCopia() {
-  return { notas: estado.notas.length, examenes: estado.examenes.length, tarjetas: estado.tarjetas.length };
-}
 function tarjetaCopia() {
-  const c = estado.copia || {}, ahora = cosasDeLaCopia(), antes = c.cosas || { notas: 0, examenes: 0, tarjetas: 0 };
-  if (c.noRecordar || (c.ultimoAviso && diasEntre(c.ultimoAviso, hoy()) < 14)) return "";   // "Ahora no" = 2 semanas de calma
-  const notas = Math.max(0, ahora.notas - antes.notas), examenes = Math.max(0, ahora.examenes - antes.examenes), tarjetas = Math.max(0, ahora.tarjetas - antes.tarjetas);
-  if (notas + examenes + tarjetas < COSAS_PARA_AVISAR) return "";
-  const partes = [];
-  if (notas) partes.push(plural(notas, "nota", "notas"));
-  if (examenes) partes.push(plural(examenes, "examen", "exámenes"));
-  if (tarjetas) partes.push(plural(tarjetas, "tarjeta", "tarjetas"));
-  const lista = partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0];
-  return '<div class="card stack tight consejo"><p>💾 <b>Tienes ' + lista + ' sin copia.</b> Solo están en este móvil: si lo pierdes, se pierden.</p>' +
+  const nuevas = cosasSinCopia(estado, hoy());   // datos.js
+  if (!nuevas) return "";
+  return '<div class="card stack tight consejo"><p>💾 <b>Tienes ' + nuevas + ' sin copia.</b> Solo están en este móvil: si lo pierdes, se pierden.</p>' +
     '<div class="acciones"><button class="btn auto" data-act="copia-inicio">Guardar copia</button><button class="btn-txt" data-act="copia-luego">Ahora no</button></div></div>';
-}
-
-// Apix te recuerda hacer copia (una vez al mes)
-function recordarCopia() {
-  if (!tocaRecordarCopia(estado, hoy())) return;
-  if (!$("capa").hidden || !$("hoja").hidden) return;   // no interrumpir otra cosa
-  estado.copia = Object.assign({}, estado.copia, { ultimoAviso: hoy() });
-  guardar();
-  const ultima = estado.copia.ultima ? "Tu última copia es del " + fechaLarga(estado.copia.ultima) + "." : "Todavía no has hecho ninguna copia.";
-  mostrarCapa('<div class="msg">' + apixSVG("cuida", "lg") + '<p class="label">Apix · Copia de seguridad</p>' +
-    '<h1>¿Hacemos una copia?</h1>' +
-    '<p>Tus datos solo están en este móvil. Si borras la app o cambias de móvil, los perderías. ' + ultima + '</p>' +
-    '<button class="btn" data-act="copia-ahora">💾 Guardar copia ahora</button>' +
-    '<button class="btn-sec full" data-act="cerrar-capa">Recuérdamelo el mes que viene</button>' +
-    '<button class="btn-txt" data-act="copia-no-recordar">No volver a recordar</button></div>');
 }
 
 // La copia puede venir de otro móvil o de la dirección vieja: allí los avisos ya estaban puestos, aquí no.
@@ -78,6 +52,7 @@ function importarDatos(archivo) {
     estado = copia.datos;
     estado.sesionActual = null;
     estado.descanso = null;
+    estado.copia.cosas = cosasDeLaCopia(estado);   // todo esto ya está en la copia
     olvidarAvisosGuardados();
     if (!pantallasFuncionan()) {              // rescate.js: si alguna pantalla no se abre, volvemos atrás
       estado = antes;
@@ -169,7 +144,7 @@ document.addEventListener("change", function (ev) {
 });
 
 // Número de versión (súbelo junto con VERSION en sw.js)
-const VERSION_APP = "5.18.0";
+const VERSION_APP = "5.19.0";
 
 // ---------- MODO CLARO / OSCURO ----------
 // "auto" sigue al móvil; "claro" u "oscuro" lo fuerza. Se guarda aparte de los datos.
@@ -345,7 +320,7 @@ function parteDatos() {
       '<div class="dos"><button class="btn-sec" data-act="exportar">Guardar copia</button>' +
       '<button class="btn-sec" data-act="importar">Recuperar copia</button></div>' +
       ENTRADA_COPIA +
-      '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Recordármelo cada mes</span><i></i></button></div>';
+      '<button class="interruptor ' + (copia.noRecordar ? "" : "on") + '" data-act="copia-recordar" role="switch" aria-checked="' + !copia.noRecordar + '"><span>Avisarme si tengo cosas sin copia</span><i></i></button></div>';
 }
 
 // Pasos para instalar la app en Android

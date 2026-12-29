@@ -157,6 +157,9 @@ function revisarDatos(original) {
 
   // Lo que tiene partes dentro
   if (esObjeto(original.copia)) Object.assign(datos.copia, revisarObjeto(original.copia, { ultima: ["fecha", null], ultimoAviso: ["fecha", null], noRecordar: ["siNo", false] }));
+  // Cuánto había en la última copia. Si la copia es de antes de apuntar esto, se cuenta desde ahora
+  if (esObjeto(original.copia) && esObjeto(original.copia.cosas)) datos.copia.cosas = revisarObjeto(original.copia.cosas, { notas: ["positivo", 0], examenes: ["positivo", 0], tarjetas: ["positivo", 0] });
+  else if (datos.copia.ultima) datos.copia.cosas = cosasDeLaCopia(datos);
   if (esObjeto(original.avisosConfig)) datos.avisosConfig = revisarObjeto(original.avisosConfig, FICHA_AVISOS);
   if (esObjeto(original.fechasCurso)) {
     const f = revisarObjeto(original.fechasCurso, { curso: ["positivo", OBLIGATORIO], fin1: ["fecha"], fin2: ["fecha"], fin3: ["fecha"], pau: ["fecha"] });

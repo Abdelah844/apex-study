@@ -26,16 +26,10 @@ const ACCIONES = {
   "cerrar-hoja": function () { cerrarHoja(); },
   "tema": function (b) { ponerTema(b.dataset.tema); hojaAjustes(); },
   "exportar": function () { exportarDatos(); },
-  "copia-ahora": function () { cerrarCapa(); exportarDatos(); },
   "copia-inicio": function () { exportarDatos(); pintar(); },
   "copia-luego": function () {
     estado.copia = Object.assign({}, estado.copia, { ultimoAviso: hoy() });
     guardar(); pintar();
-  },
-  "copia-no-recordar": function () {
-    estado.copia = Object.assign({}, estado.copia, { noRecordar: true });
-    guardar(); cerrarCapa();
-    toast("Vale. Puedes volver a activarlo en Ajustes → Tus datos");
   },
   "recomendar-app": function () { recomendarApp(); },
   "apix-inicio": function (b) {
